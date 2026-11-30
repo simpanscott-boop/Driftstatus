@@ -164,8 +164,11 @@
   <!-- REDIGERINGSBANNER (ADMIN) -->
   <div id="edit-banner" class="hidden bg-amber-950/90 border-b border-amber-700 px-4 py-2.5 text-amber-200 text-xs sm:text-sm">
     <div class="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-2">
-      <span><strong>Admin-läge:</strong> Lägg till, ändra eller ta bort linjer, eller byt PIN-koder.</span>
+      <span><strong>Admin-läge:</strong> Lägg till, ändra eller ta bort linjer, uppdatera toppinfo eller byt PIN-koder.</span>
       <div class="flex flex-wrap items-center gap-2">
+        <button type="button" id="btn-edit-top-banner" class="px-2.5 py-1 rounded bg-sky-700 hover:bg-sky-600 border border-sky-500 text-xs font-semibold text-white">
+          Redigera Prio &amp; Info
+        </button>
         <button type="button" id="btn-export-list" class="px-2.5 py-1 rounded bg-slate-900 hover:bg-slate-800 border border-slate-600 text-xs font-semibold text-slate-200">
           Exportera lista
         </button>
@@ -179,7 +182,7 @@
           Byt Admin-PIN
         </button>
         <button type="button" id="btn-reset-default" class="px-2.5 py-1 rounded bg-amber-900 hover:bg-amber-800 border border-amber-600 text-xs font-semibold text-white">
-          Återställ standardlista (68 st)
+          Återställ standardlista (69 st)
         </button>
         <button type="button" id="btn-done-edit" class="px-3 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white">
           Klar &amp; Lås Admin
@@ -189,7 +192,43 @@
   </div>
 
   <!-- HUVUDINNEHALL -->
-  <main class="max-w-[1600px] mx-auto px-3 py-4 sm:px-6 space-y-6">
+  <main class="max-w-[1600px] mx-auto px-3 py-4 sm:px-6 space-y-5">
+    <!-- TOPPBANNER: PRIO 1-3 + DATUM & INFOTAVLA -->
+    <section id="top-info-section" class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3 sm:p-4 space-y-3 shadow-lg">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-2">
+        <div class="bg-red-950/55 border border-red-700/70 rounded-xl px-3 py-2 flex items-center gap-2.5 min-w-0">
+          <span class="px-2 py-0.5 rounded bg-red-600 text-white text-[11px] font-extrabold uppercase tracking-wider shrink-0">Prio 1</span>
+          <span id="display-prio-1" class="text-xs sm:text-sm font-semibold text-red-100 truncate">Ingen prio 1 angiven</span>
+        </div>
+
+        <div class="bg-amber-950/50 border border-amber-700/70 rounded-xl px-3 py-2 flex items-center gap-2.5 min-w-0">
+          <span class="px-2 py-0.5 rounded bg-amber-500 text-slate-950 text-[11px] font-extrabold uppercase tracking-wider shrink-0">Prio 2</span>
+          <span id="display-prio-2" class="text-xs sm:text-sm font-semibold text-amber-100 truncate">Ingen prio 2 angiven</span>
+        </div>
+
+        <div class="bg-sky-950/50 border border-sky-700/70 rounded-xl px-3 py-2 flex items-center gap-2.5 min-w-0">
+          <span class="px-2 py-0.5 rounded bg-sky-500 text-slate-950 text-[11px] font-extrabold uppercase tracking-wider shrink-0">Prio 3</span>
+          <span id="display-prio-3" class="text-xs sm:text-sm font-semibold text-sky-100 truncate">Ingen prio 3 angiven</span>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-2.5 items-stretch">
+        <div class="lg:col-span-3 bg-slate-950/90 border border-slate-800 rounded-xl px-3.5 py-2.5 flex flex-col justify-center">
+          <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Dagens datum</span>
+          <span id="display-today-date" class="text-sm sm:text-base font-bold text-white mt-0.5">-</span>
+          <span id="display-week-num" class="text-xs text-slate-400">-</span>
+        </div>
+
+        <div class="lg:col-span-9 bg-slate-950/90 border border-slate-800 rounded-xl px-3.5 py-2.5 flex flex-col justify-center min-w-0">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-sky-400">Dagens info till mekaniker</span>
+            <button type="button" id="btn-quick-edit-info" class="hidden text-[11px] text-sky-400 hover:text-sky-300 underline">Ändra</button>
+          </div>
+          <p id="display-daily-info" class="text-xs sm:text-sm text-slate-200 whitespace-pre-line break-words mt-0.5">Inga särskilda meddelanden inlagda för idag.</p>
+        </div>
+      </div>
+    </section>
+
     <section id="active-stops-section" class="hidden">
       <div class="flex items-center gap-2 mb-2">
         <span class="w-2.5 h-2.5 rounded-full lamp-red"></span>
@@ -208,6 +247,52 @@
 
     <div id="departments-container" class="space-y-6"></div>
   </main>
+
+  <!-- MODAL: REDIGERA PRIO 1-3 & DAGENS INFO (ADMIN) -->
+  <div id="top-info-modal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 pb-16">
+    <div class="bg-slate-900 border border-slate-700 w-full max-w-lg max-h-[85vh] overflow-y-auto rounded-2xl p-4 sm:p-5 shadow-2xl space-y-3.5">
+      <div class="flex items-center justify-between gap-2">
+        <h3 class="text-lg font-bold text-white">Prio 1–3 &amp; Dagens info</h3>
+        <div class="flex items-center gap-2">
+          <button type="button" id="btn-clear-top-info" class="px-2.5 py-1 rounded-lg bg-amber-950 hover:bg-amber-900 border border-amber-700/80 text-xs font-semibold text-amber-300 transition">
+            Rensa inför ny dag
+          </button>
+          <button type="button" id="btn-close-top-info" class="w-8 h-8 rounded-full bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center">X</button>
+        </div>
+      </div>
+
+      <div class="space-y-2.5">
+        <div>
+          <label class="block text-xs font-bold text-red-400 mb-1">Prio 1</label>
+          <input type="text" id="input-prio-1" placeholder="T.ex. Akut reparation linje 304..."
+            class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-red-500" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-amber-300 mb-1">Prio 2</label>
+          <input type="text" id="input-prio-2" placeholder="T.ex. Förebyggande smörjning PVC..."
+            class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-500" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-sky-400 mb-1">Prio 3</label>
+          <input type="text" id="input-prio-3" placeholder="T.ex. Genomgång reservdelar kvarnar..."
+            class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-sky-500" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Meddelande / Infotavla till mekaniker</label>
+          <textarea id="input-daily-info" rows="3" placeholder="T.ex. Leverans kl 10:00, planerat stopp på 205 efter lunch, fastighetstekniker på plats..."
+            class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2.5 text-sm text-white focus:outline-none focus:border-sky-500"></textarea>
+        </div>
+      </div>
+
+      <div class="flex gap-2 pt-2">
+        <button type="button" id="btn-cancel-top-info" class="flex-1 py-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs sm:text-sm font-medium text-slate-300">Avbryt</button>
+        <button type="button" id="btn-save-top-info" class="flex-1 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs sm:text-sm font-bold text-white">Spara &amp; Synka</button>
+      </div>
+    </div>
+  </div>
 
   <!-- ANGRA-TOAST -->
   <div id="undo-toast" class="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 hidden w-[92%] max-w-md bg-slate-800 border border-slate-600 text-white px-4 py-2.5 rounded-xl shadow-2xl flex items-center justify-between gap-3">
@@ -450,6 +535,7 @@
       for (let i = 301; i <= 318; i += 1) {
         list.push({ id: `poex-${i}`, name: `${i}`, dept: "PoEx", status: "GREEN", note: "", updatedBy: "", stoppedAt: null, reminder: "" });
       }
+      list.push({ id: "poex-601", name: "601", dept: "PoEx", status: "GREEN", note: "", updatedBy: "", stoppedAt: null, reminder: "" });
       const formLines = [
         201, 202, 203, 204, 205, 208, 209, 211, 213, 215, 216, 218,
         219, 220, 221, 222, 223, 224, 225, 226, 227, 228, 229, 230, 231, 232
@@ -475,7 +561,31 @@
       return list;
     }
 
-    const STORAGE_KEY_MACHINES = "andon_machines_v14";
+    function ensurePermanentLines(machineList) {
+      if (!Array.isArray(machineList)) return generateDefaultMachines();
+      const has601 = machineList.some(function (m) {
+        return m && m.dept === "PoEx" && String(m.name).trim() === "601";
+      });
+      if (!has601) {
+        machineList.push({
+          id: "poex-601",
+          name: "601",
+          dept: "PoEx",
+          status: "GREEN",
+          note: "",
+          updatedBy: "",
+          stoppedAt: null,
+          reminder: ""
+        });
+        machineList.sort(function (a, b) {
+          return String(a.name).localeCompare(String(b.name), "sv", { numeric: true });
+        });
+      }
+      return machineList;
+    }
+
+    const STORAGE_KEY_MACHINES = "andon_machines_v15";
+    const STORAGE_KEY_TOP_BANNER = "andon_top_banner_v1";
     const STORAGE_KEY_USER = "andon_last_user_v1";
     const STORAGE_KEY_FB_URL = "andon_firebase_url_v1";
     const STORAGE_KEY_SOUND = "andon_sound_enabled_v1";
@@ -485,7 +595,12 @@
     const DEFAULT_ADMIN_PIN = "1979";
     const DEFAULT_MECH_PIN = "1234";
 
+    function createDefaultTopBanner() {
+      return { prio1: "", prio2: "", prio3: "", dailyInfo: "" };
+    }
+
     let machines = [];
+    let topBanner = createDefaultTopBanner();
     let currentFilter = "ALL";
     let editMode = false;
     let mechUnlocked = localStorage.getItem(STORAGE_KEY_MECH_UNLOCKED) === "true";
@@ -505,6 +620,98 @@
     let lastRedIds = new Set();
     let undoSnapshot = null;
     let undoTimer = null;
+    let isPushing = false;
+    let lastLocalSaveAt = 0;
+
+    function getIsoWeekNumber(dateObj) {
+      const target = new Date(Date.UTC(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate()));
+      const dayNum = target.getUTCDay() || 7;
+      target.setUTCDate(target.getUTCDate() + 4 - dayNum);
+      const yearStart = new Date(Date.UTC(target.getUTCFullYear(), 0, 1));
+      return Math.ceil((((target - yearStart) / 86400000) + 1) / 7);
+    }
+
+    function renderTopBanner() {
+      const p1 = (topBanner && topBanner.prio1) ? topBanner.prio1.trim() : "";
+      const p2 = (topBanner && topBanner.prio2) ? topBanner.prio2.trim() : "";
+      const p3 = (topBanner && topBanner.prio3) ? topBanner.prio3.trim() : "";
+      const info = (topBanner && topBanner.dailyInfo) ? topBanner.dailyInfo.trim() : "";
+
+      const elP1 = document.getElementById("display-prio-1");
+      const elP2 = document.getElementById("display-prio-2");
+      const elP3 = document.getElementById("display-prio-3");
+      const elInfo = document.getElementById("display-daily-info");
+      const quickEditBtn = document.getElementById("btn-quick-edit-info");
+
+      elP1.textContent = p1 || "Ingen prio 1 angiven";
+      elP1.className = p1 ? "text-xs sm:text-sm font-semibold text-white truncate" : "text-xs sm:text-sm italic text-red-200/60 truncate";
+
+      elP2.textContent = p2 || "Ingen prio 2 angiven";
+      elP2.className = p2 ? "text-xs sm:text-sm font-semibold text-white truncate" : "text-xs sm:text-sm italic text-amber-200/60 truncate";
+
+      elP3.textContent = p3 || "Ingen prio 3 angiven";
+      elP3.className = p3 ? "text-xs sm:text-sm font-semibold text-white truncate" : "text-xs sm:text-sm italic text-sky-200/60 truncate";
+
+      elInfo.textContent = info || "Inga särskilda meddelanden inlagda för idag.";
+      elInfo.className = info ? "text-xs sm:text-sm text-slate-100 whitespace-pre-line break-words mt-0.5" : "text-xs sm:text-sm italic text-slate-400 mt-0.5";
+
+      const nowDate = new Date();
+      const formattedDate = nowDate.toLocaleDateString("sv-SE", {
+        weekday: "long",
+        day: "numeric",
+        month: "short",
+        year: "numeric"
+      });
+      document.getElementById("display-today-date").textContent = formattedDate.charAt(0).toUpperCase() + formattedDate.slice(1);
+      document.getElementById("display-week-num").textContent = `Vecka ${getIsoWeekNumber(nowDate)}`;
+
+      if (editMode || adminUnlocked) {
+        quickEditBtn.classList.remove("hidden");
+      } else {
+        quickEditBtn.classList.add("hidden");
+      }
+    }
+
+    function openTopInfoModal() {
+      if (!adminUnlocked) {
+        requireAuth("ADMIN", function () {
+          openTopInfoModal();
+        });
+        return;
+      }
+      document.getElementById("input-prio-1").value = (topBanner && topBanner.prio1) || "";
+      document.getElementById("input-prio-2").value = (topBanner && topBanner.prio2) || "";
+      document.getElementById("input-prio-3").value = (topBanner && topBanner.prio3) || "";
+      document.getElementById("input-daily-info").value = (topBanner && topBanner.dailyInfo) || "";
+      document.getElementById("top-info-modal").classList.remove("hidden");
+      setTimeout(function () { document.getElementById("input-prio-1").focus(); }, 50);
+    }
+
+    function clearTopInfoFields() {
+      document.getElementById("input-prio-1").value = "";
+      document.getElementById("input-prio-2").value = "";
+      document.getElementById("input-prio-3").value = "";
+      document.getElementById("input-daily-info").value = "";
+      document.getElementById("input-prio-1").focus();
+    }
+
+    function closeTopInfoModal() {
+      document.getElementById("top-info-modal").classList.add("hidden");
+    }
+
+    function saveTopInfo() {
+      if (!adminUnlocked) return;
+      topBanner = {
+        prio1: document.getElementById("input-prio-1").value.trim(),
+        prio2: document.getElementById("input-prio-2").value.trim(),
+        prio3: document.getElementById("input-prio-3").value.trim(),
+        dailyInfo: document.getElementById("input-daily-info").value.trim()
+      };
+      saveLocal();
+      renderTopBanner();
+      closeTopInfoModal();
+      showUndoToast("Prio 1–3 och dagens info uppdaterad", null);
+    }
 
     function updateAccessUI() {
       const mechBtn = document.getElementById("btn-mech-access");
@@ -574,7 +781,9 @@
     }
 
     function saveLocal() {
+      lastLocalSaveAt = Date.now();
       localStorage.setItem(STORAGE_KEY_MACHINES, JSON.stringify(machines));
+      localStorage.setItem(STORAGE_KEY_TOP_BANNER, JSON.stringify(topBanner));
       if (firebaseUrl) pushToCloud();
     }
 
@@ -597,7 +806,8 @@
     }
 
     async function pullFromCloud() {
-      if (!firebaseUrl) return;
+      if (!firebaseUrl || isPushing) return;
+      if (Date.now() - lastLocalSaveAt < 4000) return;
       try {
         const cleanUrl = firebaseUrl.replace(/\/$/, "");
         const res = await fetch(`${cleanUrl}/andonBoard.json`);
@@ -614,13 +824,31 @@
             mechPin = data.mechPin.trim();
             localStorage.setItem(STORAGE_KEY_MECH_PIN, mechPin);
           }
+          if (data.topBanner && typeof data.topBanner === "object") {
+            const nextBanner = {
+              prio1: String(data.topBanner.prio1 || ""),
+              prio2: String(data.topBanner.prio2 || ""),
+              prio3: String(data.topBanner.prio3 || ""),
+              dailyInfo: String(data.topBanner.dailyInfo || "")
+            };
+            if (JSON.stringify(nextBanner) !== JSON.stringify(topBanner)) {
+              topBanner = nextBanner;
+              localStorage.setItem(STORAGE_KEY_TOP_BANNER, JSON.stringify(topBanner));
+              renderTopBanner();
+            }
+          }
           if (Array.isArray(data.machines)) {
-            const incomingReds = data.machines.filter(function (m) { return m.status === "RED"; }).map(function (m) { return m.id; });
+            const beforeLen = data.machines.length;
+            const mergedMachines = ensurePermanentLines(data.machines);
+            const incomingReds = mergedMachines.filter(function (m) { return m.status === "RED"; }).map(function (m) { return m.id; });
             const hasNewStop = incomingReds.some(function (id) { return !lastRedIds.has(id); });
             lastRedIds = new Set(incomingReds);
-            machines = data.machines;
+            machines = mergedMachines;
             localStorage.setItem(STORAGE_KEY_MACHINES, JSON.stringify(machines));
             changed = true;
+            if (mergedMachines.length !== beforeLen) {
+              pushToCloud();
+            }
             if (hasNewStop) playAlertChime();
           }
           if (changed) render();
@@ -634,16 +862,25 @@
 
     async function pushToCloud() {
       if (!firebaseUrl) return;
+      isPushing = true;
       try {
         const cleanUrl = firebaseUrl.replace(/\/$/, "");
         await fetch(`${cleanUrl}/andonBoard.json`, {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ machines: machines, adminPin: adminPin, mechPin: mechPin, updatedAt: Date.now() })
+          body: JSON.stringify({
+            machines: machines,
+            topBanner: topBanner,
+            adminPin: adminPin,
+            mechPin: mechPin,
+            updatedAt: Date.now()
+          })
         });
         updateSyncBadge("connected");
       } catch (err) {
         updateSyncBadge("error");
+      } finally {
+        isPushing = false;
       }
     }
 
@@ -882,6 +1119,7 @@
       document.getElementById("count-green").textContent = `${greenCount} Drift`;
       document.getElementById("count-red").textContent = `${redMachines.length} Stopp`;
 
+      renderTopBanner();
       renderSpotlight(redMachines, now);
       renderReminders(reminderMachines);
       renderDepartments(search, now);
@@ -923,7 +1161,7 @@
 
       if (level === "ADMIN") {
         document.getElementById("pin-modal-title").textContent = "Admin-behörighet";
-        document.getElementById("pin-modal-desc").textContent = "Ange Admin-lösenord för att hantera linjer eller synkinställningar.";
+        document.getElementById("pin-modal-desc").textContent = "Ange Admin-lösenord för att hantera linjer, toppinfo eller synkinställningar.";
       } else {
         document.getElementById("pin-modal-title").textContent = "Lås upp för mekaniker";
         document.getElementById("pin-modal-desc").textContent = "Tavlan är i läsläge. Ange mekaniker-PIN en gång så sparas behörigheten på denna mobil.";
@@ -960,7 +1198,6 @@
           document.getElementById("admin-pin-input").select();
         }
       } else {
-        // MECH level accepts either Mechanic PIN or Admin PIN
         if (isMechPin || isAdminPin) {
           mechUnlocked = true;
           localStorage.setItem(STORAGE_KEY_MECH_UNLOCKED, "true");
@@ -1288,7 +1525,7 @@
 
     function resetToDefaultList() {
       if (!adminUnlocked) return;
-      if (confirm("Återställa standardlistan med alla 68 maskiner/kvarnar (PVC, PoEx, Formsprutning, Bearbetning och Kvarnar)?")) {
+      if (confirm("Återställa standardlistan med alla 69 maskiner/kvarnar (inkl. linje 601 på PoEx)?")) {
         machines = generateDefaultMachines();
         saveLocal();
         render();
@@ -1348,7 +1585,7 @@
           alert("Ogiltigt format på maskinlistan.");
           return;
         }
-        machines = parsed.map(function (m, idx) {
+        machines = ensurePermanentLines(parsed.map(function (m, idx) {
           return {
             id: m.id || `imp-${idx}-${Date.now()}`,
             name: String(m.name),
@@ -1359,7 +1596,7 @@
             stoppedAt: m.stoppedAt || null,
             reminder: m.reminder || ""
           };
-        });
+        }));
         saveLocal();
         closeImportModal();
         render();
@@ -1423,6 +1660,13 @@
         });
       });
 
+      document.getElementById("btn-edit-top-banner").addEventListener("click", openTopInfoModal);
+      document.getElementById("btn-quick-edit-info").addEventListener("click", openTopInfoModal);
+      document.getElementById("btn-clear-top-info").addEventListener("click", clearTopInfoFields);
+      document.getElementById("btn-close-top-info").addEventListener("click", closeTopInfoModal);
+      document.getElementById("btn-cancel-top-info").addEventListener("click", closeTopInfoModal);
+      document.getElementById("btn-save-top-info").addEventListener("click", saveTopInfo);
+
       document.getElementById("btn-export-list").addEventListener("click", exportMachineList);
       document.getElementById("btn-open-import").addEventListener("click", openImportModal);
       document.getElementById("btn-change-mech-pin").addEventListener("click", function () { openChangePinModal("MECH"); });
@@ -1483,13 +1727,30 @@
       if (saved) {
         try {
           const parsed = JSON.parse(saved);
-          machines = Array.isArray(parsed) && parsed.length > 0 ? parsed : generateDefaultMachines();
+          machines = Array.isArray(parsed) && parsed.length > 0 ? ensurePermanentLines(parsed) : generateDefaultMachines();
         } catch (e) {
           machines = generateDefaultMachines();
         }
       } else {
         machines = generateDefaultMachines();
-        saveLocal();
+      }
+      localStorage.setItem(STORAGE_KEY_MACHINES, JSON.stringify(machines));
+
+      const savedBanner = localStorage.getItem(STORAGE_KEY_TOP_BANNER);
+      if (savedBanner) {
+        try {
+          const parsedBanner = JSON.parse(savedBanner);
+          if (parsedBanner && typeof parsedBanner === "object") {
+            topBanner = {
+              prio1: String(parsedBanner.prio1 || ""),
+              prio2: String(parsedBanner.prio2 || ""),
+              prio3: String(parsedBanner.prio3 || ""),
+              dailyInfo: String(parsedBanner.dailyInfo || "")
+            };
+          }
+        } catch (e) {
+          topBanner = createDefaultTopBanner();
+        }
       }
 
       lastRedIds = new Set(machines.filter(function (m) { return m.status === "RED"; }).map(function (m) { return m.id; }));
