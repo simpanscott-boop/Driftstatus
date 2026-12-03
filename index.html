@@ -28,7 +28,7 @@
   <header class="bg-slate-900 border-b border-slate-700 px-4 py-3 sticky top-0 z-30 shadow-lg">
     <div class="max-w-[1800px] mx-auto flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3">
-        <div class="h-3.5 w-3.5 rounded-full bg-emerald-400 animate-pulse" id="conn-dot" title="Realtidsanslutning"></div>
+        <div class="h-3.5 w-3.5 rounded-full bg-amber-400" id="conn-dot" title="Anslutningsstatus"></div>
         <h1 class="text-xl md:text-2xl font-bold tracking-tight text-white">DRIFTSTATUS <span class="text-slate-400 font-normal text-base hidden sm:inline">| Underhåll & Verkstad</span></h1>
         <span id="clock" class="text-slate-400 font-mono text-sm bg-slate-800 px-2.5 py-1 rounded border border-slate-700"></span>
       </div>
@@ -42,7 +42,6 @@
 
       <!-- KONTROLLER -->
       <div class="flex flex-wrap items-center gap-2">
-        <!-- 4. Storbildsfilter -->
         <button id="btn-filter-issues" onclick="toggleIssueFilter()" class="px-3 py-1.5 rounded-lg text-sm font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 transition">
           Visa endast avvikelser
         </button>
@@ -67,7 +66,7 @@
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
-        <input type="text" id="new-tech-input" maxlength="8" placeholder="T.ex. KAn" class="bg-slate-900 border border-slate-600 rounded px-3 py-1.5 text-sm text-white w-28 uppercase focus:outline-none focus:border-amber-400" />
+        <input type="text" id="new-tech-input" maxlength="8" placeholder="T.ex. KAn" class="bg-slate-900 border border-slate-600 rounded px-3 py-1.5 text-sm text-white w-28 focus:outline-none focus:border-amber-400" />
         <button onclick="addTechnician()" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm px-3 py-1.5 rounded transition">
           + Lägg till initial
         </button>
@@ -79,20 +78,18 @@
     </div>
   </section>
 
-  <!-- INFO-RAD: VECKOKALENDER & SENASTE ÅTGÄRDADE FEL (3. Skiftöverlämning) -->
+  <!-- INFO-RAD: VECKOKALENDER & SENASTE ÅTGÄRDADE FEL -->
   <section class="max-w-[1800px] w-full mx-auto px-4 pt-4 grid grid-cols-1 xl:grid-cols-3 gap-4">
-    <!-- Kommande 7 dagar -->
     <div class="xl:col-span-2 bg-slate-900/90 border border-slate-700 rounded-xl p-3">
       <div class="flex items-center justify-between mb-2">
         <h2 class="text-xs font-bold uppercase tracking-wider text-indigo-400">📅 Kommande händelser (7 dagar)</h2>
         <button onclick="openCalendarModal()" class="text-xs text-slate-400 hover:text-white underline">Öppna hel månad / lägg till</button>
       </div>
       <div id="upcoming-events" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 text-xs">
-        <div class="text-slate-500 italic">Laddar kalender...</div>
+        <div class="text-slate-500 italic">Inga inplanerade jobb de närmaste 7 dagarna.</div>
       </div>
     </div>
 
-    <!-- Senaste 5 stängda ärenden -->
     <div class="bg-slate-900/90 border border-slate-700 rounded-xl p-3">
       <h2 class="text-xs font-bold uppercase tracking-wider text-emerald-400 mb-2">✅ Senast åtgärdat (Skiftlogg)</h2>
       <ul id="recent-resolved" class="space-y-1.5 text-xs text-slate-300">
@@ -103,7 +100,6 @@
 
   <!-- HUVUDYTA: AVDELNINGAR & MASKINER -->
   <main id="departments-container" class="max-w-[1800px] w-full mx-auto px-4 py-4 space-y-6 flex-1">
-    <!-- Renderas via JavaScript -->
   </main>
 
   <!-- MODAL: REDIGERA MASKINSTATUS -->
@@ -119,7 +115,6 @@
 
       <input type="hidden" id="modal-machine-id" />
 
-      <!-- Statusval -->
       <div>
         <label class="block text-xs font-semibold text-slate-300 mb-1.5">Driftstatus</label>
         <div class="grid grid-cols-3 gap-2">
@@ -129,7 +124,6 @@
         </div>
       </div>
 
-      <!-- 5. Ansvarig tekniker & Uppdaterad av -->
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>
           <label class="block text-xs font-semibold text-slate-300 mb-1">Ansvarig på jobbet</label>
@@ -145,7 +139,6 @@
         </div>
       </div>
 
-      <!-- 1. Reservdelsstatus & ETA -->
       <div class="bg-slate-800/70 border border-slate-700 rounded-xl p-3 space-y-2">
         <label class="flex items-center gap-2 cursor-pointer">
           <input type="checkbox" id="modal-waiting-parts" onchange="togglePartsInput()" class="w-4 h-4 accent-orange-500" />
@@ -157,7 +150,6 @@
         </div>
       </div>
 
-      <!-- Beskrivning / Åtgärd -->
       <div>
         <label class="block text-xs font-semibold text-slate-300 mb-1">Felbeskrivning / Notering</label>
         <textarea id="modal-note" rows="3" placeholder="Beskriv felet, begränsningen eller pågående åtgärd..." class="w-full bg-slate-800 border border-slate-600 rounded-lg px-3 py-2 text-sm text-white"></textarea>
@@ -170,7 +162,7 @@
     </div>
   </div>
 
-  <!-- MODAL: KALENDER & PLANERING (2. Koppling till maskin) -->
+  <!-- MODAL: KALENDER & PLANERING -->
   <div id="calendar-modal" class="fixed inset-0 bg-black/75 hidden items-center justify-center z-50 p-4">
     <div class="bg-slate-900 border border-slate-600 rounded-2xl max-w-4xl w-full p-5 shadow-2xl max-h-[90vh] flex flex-col">
       <div class="flex items-center justify-between border-b border-slate-700 pb-3 mb-4">
@@ -179,7 +171,6 @@
       </div>
 
       <div class="grid grid-cols-1 md:grid-cols-3 gap-4 overflow-y-auto pr-1">
-        <!-- Lägg till ny kalenderhändelse -->
         <div class="bg-slate-800/80 border border-slate-700 rounded-xl p-3.5 space-y-3 h-fit">
           <h4 class="text-sm font-bold text-indigo-300">Ny planerad händelse</h4>
           <div>
@@ -207,7 +198,6 @@
           </button>
         </div>
 
-        <!-- Månadsöversikt & Lista -->
         <div class="md:col-span-2 space-y-3">
           <div class="flex items-center justify-between bg-slate-800 px-3 py-2 rounded-lg">
             <button onclick="changeMonth(-1)" class="px-2 py-1 bg-slate-700 rounded hover:bg-slate-600 text-sm">&larr;</button>
@@ -226,7 +216,7 @@
 
   <script>
     // =========================================================================
-    // 1. FIREBASE-KONFIGURATION (Byt ut mot din egen config vid behov)
+    // 1. FIREBASE-KONFIGURATION (Klistra in din egen firebaseConfig här)
     // =========================================================================
     const firebaseConfig = {
       databaseURL: "https://driftstatus-pipelife-default-rtdb.europe-west1.firebasedatabase.app"
@@ -237,7 +227,7 @@
       firebase.initializeApp(firebaseConfig);
       db = firebase.database();
     } catch (e) {
-      console.warn("Firebase körs i lokalt fallback-läge:", e);
+      console.warn("Firebase körs i lokalt läge:", e);
     }
 
     // =========================================================================
@@ -270,19 +260,26 @@
       }
     ];
 
-    // Standardlista med dina 13 tekniker/elektriker
     const DEFAULT_TECHS = ["LÅA", "HCa", "HSa", "JEr", "JOh", "JRe", "JBo", "TCa", "MLi", "GGi", "JJo", "SSc", "RSa"];
-    const ADMIN_PIN = "1234"; // Ändra till önskad pinkod
+    const ADMIN_PIN = "1234";
 
-    // Applikationens tillstånd
-    let machineStates = {};
-    let technicians = [...DEFAULT_TECHS];
-    let calendarEvents = {};
-    let recentResolved = [];
+    // Ladda sparat lokalt tillstånd direkt som grund
+    let machineStates = JSON.parse(localStorage.getItem("andon_machines") || "{}");
+    let technicians = JSON.parse(localStorage.getItem("andon_techs") || "null") || [...DEFAULT_TECHS];
+    let calendarEvents = JSON.parse(localStorage.getItem("andon_calendar") || "{}");
+    let recentResolved = JSON.parse(localStorage.getItem("andon_resolved") || "[]");
+
     let filterOnlyIssues = false;
     let isAdminUnlocked = false;
     let currentModalStatus = "ok";
     let calViewDate = new Date();
+
+    function saveLocalBackup() {
+      localStorage.setItem("andon_machines", JSON.stringify(machineStates));
+      localStorage.setItem("andon_techs", JSON.stringify(technicians));
+      localStorage.setItem("andon_calendar", JSON.stringify(calendarEvents));
+      localStorage.setItem("andon_resolved", JSON.stringify(recentResolved));
+    }
 
     // =========================================================================
     // 3. INITIERING & REALTIDSSYNK
@@ -292,43 +289,63 @@
       setInterval(updateClock, 1000);
       populateCalendarMachineDropdown();
 
+      // Fyll alltid rullistor och tavla OMEDELBART med standard/lokal data
+      renderTechnicianDropdowns();
+      renderAdminTechList();
+      renderUpcomingEvents();
+      renderResolvedLog();
+      renderBoard();
+
       if (db) {
-        // Lyssna på maskinstatus
-        db.ref("machines").on("value", (snap) => {
-          machineStates = snap.val() || {};
-          renderBoard();
+        // Anslutningsindikator
+        db.ref(".info/connected").on("value", (snap) => {
+          const dot = document.getElementById("conn-dot");
+          if (snap.val() === true) {
+            dot.className = "h-3.5 w-3.5 rounded-full bg-emerald-400 animate-pulse";
+            dot.title = "Ansluten till Firebase (Realtidssynk aktiv)";
+          } else {
+            dot.className = "h-3.5 w-3.5 rounded-full bg-amber-400";
+            dot.title = "Lokal sparläge (Kontrollera Firebase databaseURL för molnsynk)";
+          }
         });
 
-        // Lyssna på teknikerlista
+        db.ref("machines").on("value", (snap) => {
+          if (snap.val()) {
+            machineStates = snap.val();
+            saveLocalBackup();
+            renderBoard();
+          }
+        });
+
         db.ref("technicians").on("value", (snap) => {
           const val = snap.val();
           if (val && Array.isArray(val) && val.length > 0) {
             technicians = val;
+            saveLocalBackup();
+            renderTechnicianDropdowns();
+            renderAdminTechList();
           } else {
-            technicians = [...DEFAULT_TECHS];
-            db.ref("technicians").set(technicians);
+            db.ref("technicians").set(technicians).catch(() => {});
           }
-          renderTechnicianDropdowns();
-          renderAdminTechList();
         });
 
-        // Lyssna på kalenderhändelser
         db.ref("calendar").on("value", (snap) => {
-          calendarEvents = snap.val() || {};
-          renderUpcomingEvents();
-          renderCalendarGrid();
-          renderBoard(); // Uppdatera kalenderikoner på maskiner
+          if (snap.val() !== null) {
+            calendarEvents = snap.val() || {};
+            saveLocalBackup();
+            renderUpcomingEvents();
+            renderCalendarGrid();
+            renderBoard();
+          }
         });
 
-        // Lyssna på senaste 5 åtgärdade fel
         db.ref("resolvedLog").limitToLast(5).on("value", (snap) => {
-          const val = snap.val() || {};
-          recentResolved = Object.values(val).reverse();
-          renderResolvedLog();
+          if (snap.val()) {
+            recentResolved = Object.values(snap.val()).reverse();
+            saveLocalBackup();
+            renderResolvedLog();
+          }
         });
-      } else {
-        renderTechnicianDropdowns();
-        renderBoard();
       }
     }
 
@@ -369,28 +386,22 @@
         alert("Initialerna finns redan i listan.");
         return;
       }
-      const updated = [...technicians, raw];
-      if (db) {
-        db.ref("technicians").set(updated);
-      } else {
-        technicians = updated;
-        renderTechnicianDropdowns();
-        renderAdminTechList();
-      }
+      technicians = [...technicians, raw];
+      saveLocalBackup();
+      renderTechnicianDropdowns();
+      renderAdminTechList();
+      if (db) db.ref("technicians").set(technicians).catch(() => {});
       input.value = "";
     }
 
     function removeTechnician(name) {
       if (!isAdminUnlocked) return;
       if (!confirm(`Ta bort ${name} från listan?`)) return;
-      const updated = technicians.filter(t => t !== name);
-      if (db) {
-        db.ref("technicians").set(updated);
-      } else {
-        technicians = updated;
-        renderTechnicianDropdowns();
-        renderAdminTechList();
-      }
+      technicians = technicians.filter(t => t !== name);
+      saveLocalBackup();
+      renderTechnicianDropdowns();
+      renderAdminTechList();
+      if (db) db.ref("technicians").set(technicians).catch(() => {});
     }
 
     function renderAdminTechList() {
@@ -408,8 +419,13 @@
       selects.forEach(id => {
         const el = document.getElementById(id);
         if (!el) return;
-        const firstOpt = el.options[0].outerHTML;
-        el.innerHTML = firstOpt + technicians.map(t => `<option value="${t}">${t}</option>`).join("");
+        const currentVal = el.value;
+        const placeholder = id === "modal-updated-by" ? "Välj dina initialer..." : "-- Ingen vald --";
+        el.innerHTML = `<option value="">${placeholder}</option>` +
+          technicians.map(t => `<option value="${t}">${t}</option>`).join("");
+        if (currentVal && technicians.includes(currentVal)) {
+          el.value = currentVal;
+        }
       });
     }
 
@@ -446,7 +462,6 @@
       const container = document.getElementById("departments-container");
       let okCount = 0, warnCount = 0, stopCount = 0;
 
-      // Räkna totaler över alla 69 maskiner
       DEPARTMENTS.forEach(dept => {
         dept.machines.forEach(m => {
           const id = `${dept.name}_${m}`;
@@ -468,7 +483,6 @@
           const status = data.status || "ok";
           const plannedEvents = getMachineUpcomingEvents(id);
 
-          // Filtrering för storbildsläge
           if (filterOnlyIssues && status === "ok" && !data.waitingParts && plannedEvents.length === 0) {
             return "";
           }
@@ -484,7 +498,6 @@
                 <span class="text-[11px] font-bold px-1.5 py-0.5 rounded bg-black/30 text-white whitespace-nowrap">${badge}</span>
               </div>
 
-              <!-- Taggar: Ansvarig, Reservdelar, Planerat kalenderjobb -->
               <div class="flex flex-wrap gap-1 my-1.5">
                 ${data.assignee ? `<span class="text-[11px] font-bold bg-sky-900/90 text-sky-200 border border-sky-600 px-1.5 py-0.5 rounded">👷 ${data.assignee}</span>` : ""}
                 ${data.waitingParts ? `<span class="text-[11px] font-bold bg-orange-900/95 text-orange-200 border border-orange-500 px-1.5 py-0.5 rounded">📦 Delar${data.partsEta ? ": " + data.partsEta : ""}</span>` : ""}
@@ -527,6 +540,9 @@
     // 6. MODAL FÖR MASKINSTATUS & SKIFTLOGG
     // =========================================================================
     function openMachineModal(deptName, machineName) {
+      // Säkerställ att initialerna alltid är uppdaterade i rullistorna när modalen öppnas
+      renderTechnicianDropdowns();
+
       const id = `${deptName}_${machineName}`;
       const data = machineStates[id] || { status: "ok" };
 
@@ -591,7 +607,6 @@
         updatedAt: nowStr
       };
 
-      // Om maskinen gick från stopp/anmärkning till OK -> logga i skiftöverlämningen
       if ((prevData.status === "stop" || prevData.status === "warn") && currentModalStatus === "ok") {
         const [dept, mName] = id.split("_");
         const logEntry = {
@@ -600,21 +615,16 @@
           by: updatedBy,
           time: nowStr
         };
-        if (db) {
-          db.ref("resolvedLog").push(logEntry);
-        } else {
-          recentResolved.unshift(logEntry);
-          recentResolved = recentResolved.slice(0, 5);
-          renderResolvedLog();
-        }
+        recentResolved.unshift(logEntry);
+        recentResolved = recentResolved.slice(0, 5);
+        renderResolvedLog();
+        if (db) db.ref("resolvedLog").push(logEntry).catch(() => {});
       }
 
-      if (db) {
-        db.ref(`machines/${id}`).set(newData);
-      } else {
-        machineStates[id] = newData;
-        renderBoard();
-      }
+      machineStates[id] = newData;
+      saveLocalBackup();
+      renderBoard();
+      if (db) db.ref(`machines/${id}`).set(newData).catch(() => {});
       closeMachineModal();
     }
 
@@ -651,6 +661,7 @@
     }
 
     function openCalendarModal() {
+      renderTechnicianDropdowns();
       document.getElementById("cal-date").value = new Date().toISOString().slice(0, 10);
       renderCalendarGrid();
       const modal = document.getElementById("calendar-modal");
@@ -676,26 +687,22 @@
       }
 
       const ev = { id: "ev_" + Date.now(), date, machineId, assignee, title };
-      if (db) {
-        db.ref(`calendar/${ev.id}`).set(ev);
-      } else {
-        calendarEvents[ev.id] = ev;
-        renderUpcomingEvents();
-        renderCalendarGrid();
-        renderBoard();
-      }
+      calendarEvents[ev.id] = ev;
+      saveLocalBackup();
+      renderUpcomingEvents();
+      renderCalendarGrid();
+      renderBoard();
+      if (db) db.ref(`calendar/${ev.id}`).set(ev).catch(() => {});
       document.getElementById("cal-title").value = "";
     }
 
     function deleteCalendarEvent(id) {
-      if (db) {
-        db.ref(`calendar/${id}`).remove();
-      } else {
-        delete calendarEvents[id];
-        renderUpcomingEvents();
-        renderCalendarGrid();
-        renderBoard();
-      }
+      delete calendarEvents[id];
+      saveLocalBackup();
+      renderUpcomingEvents();
+      renderCalendarGrid();
+      renderBoard();
+      if (db) db.ref(`calendar/${id}`).remove().catch(() => {});
     }
 
     function renderUpcomingEvents() {
@@ -740,7 +747,7 @@
       document.getElementById("cal-month-label").textContent = label;
 
       const firstDay = new Date(year, month, 1);
-      const startOffset = (firstDay.getDay() + 6) % 7; // Måndag = 0
+      const startOffset = (firstDay.getDay() + 6) % 7;
       const daysInMonth = new Date(year, month + 1, 0).getDate();
       const monthPrefix = `${year}-${String(month + 1).padStart(2, "0")}`;
 
