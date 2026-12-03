@@ -232,6 +232,12 @@
           <span id="sync-label">Lokal</span>
         </button>
 
+        <button type="button" id="btn-layout-mode"
+          class="px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-indigo-950/90 hover:bg-indigo-900 text-indigo-200 border border-indigo-700/80 transition flex items-center gap-1">
+          <span id="layout-mode-icon">📱</span>
+          <span id="layout-mode-label">Mobil</span>
+        </button>
+
         <button type="button" id="btn-tv"
           class="px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition hidden sm:inline-flex">
           TV-läge
@@ -371,15 +377,21 @@
     </section>
 
         <section id="resolved-log-section" class="bg-slate-900/75 border border-slate-800 rounded-2xl p-3 shadow">
-      <div class="flex items-center justify-between gap-2 mb-2">
+      <div class="flex items-center justify-between gap-2">
         <div class="flex items-center gap-2">
           <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
           <h2 class="text-xs font-bold uppercase tracking-wider text-emerald-300">Senast åtgärdat (Skiftlogg)</h2>
+          <span id="resolved-log-count" class="text-[11px] text-slate-400 hidden sm:inline">Senaste 5 klarmarkeringar</span>
         </div>
-        <span class="text-[11px] text-slate-400">Senaste 5 klarmarkeringar</span>
+        <button type="button" id="btn-toggle-resolved-log"
+          class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-xs font-medium transition">
+          Minimera
+        </button>
       </div>
-      <div id="resolved-log-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2 text-xs">
-        <div class="text-slate-500 italic">Inga nyligen stängda ärenden loggade.</div>
+      <div id="resolved-log-body" class="mt-2">
+        <div id="resolved-log-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2 text-xs">
+          <div class="text-slate-500 italic">Inga nyligen stängda ärenden loggade.</div>
+        </div>
       </div>
     </section>
 
@@ -791,6 +803,10 @@
     let changingPinTarget = "ADMIN"; // "MECH" or "ADMIN"
     let adminPin = localStorage.getItem(STORAGE_KEY_ADMIN_PIN) || DEFAULT_ADMIN_PIN;
     let mechPin = localStorage.getItem(STORAGE_KEY_MECH_PIN) || DEFAULT_MECH_PIN;
+    const STORAGE_KEY_LAYOUT_MODE = "andon_layout_mode_v1";
+    const STORAGE_KEY_RESOLVED_MIN = "andon_resolved_min_v1";
+    let layoutMode = localStorage.getItem(STORAGE_KEY_LAYOUT_MODE) || (window.innerWidth < 768 ? "MOBILE" : "DESKTOP");
+    let resolvedLogMinimized = localStorage.getItem(STORAGE_KEY_RESOLVED_MIN) === "true";
     let tvMode = false;
     let selectedMachineId = null;
     let editingMachineId = null;
@@ -1822,6 +1838,7 @@
       renderSpotlight(redMachines, now);
       renderReminders(reminderMachines);
       renderDepartments(search, now);
+      updateLayoutModeUI();
     }
 
     function setFilter(f) {
@@ -2016,6 +2033,52 @@
       tvMode = !tvMode;
       document.getElementById("filter-bar").classList.toggle("hidden", tvMode);
       document.getElementById("btn-tv").textContent = tvMode ? "Avsluta TV-läge" : "TV-läge";
+    }
+
+    function updateLayoutModeUI() {
+      const isMobile = layoutMode === "MOBILE";
+      const iconEl = document.getElementById("layout-mode-icon");
+      const labelEl = document.getElementById("layout-mode-label");
+      const btnEl = document.getElementById("btn-layout-mode");
+      if (iconEl) iconEl.textContent = isMobile ? "📱" : "🖥️";
+      if (labelEl) labelEl.textContent = isMobile ? "Mobil" : "Dator";
+      if (btnEl) {
+        btnEl.className = isMobile
+          ? "px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-sky-950/90 hover:bg-sky-900 text-sky-200 border border-sky-700/80 transition flex items-center gap-1"
+          : "px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-indigo-950/90 hover:bg-indigo-900 text-indigo-200 border border-indigo-700/80 transition flex items-center gap-1";
+      }
+
+      const topInfoSec = document.getElementById("top-info-section");
+      const calSec = document.getElementById("calendar-section");
+      if (topInfoSec) topInfoSec.classList.toggle("hidden", isMobile);
+      if (calSec) calSec.classList.toggle("hidden", isMobile);
+
+      const effectiveResolvedMin = resolvedLogMinimized || isMobile;
+      const resBody = document.getElementById("resolved-log-body");
+      const resBtn = document.getElementById("btn-toggle-resolved-log");
+      if (resBody) resBody.classList.toggle("hidden", effectiveResolvedMin);
+      if (resBtn) resBtn.textContent = effectiveResolvedMin ? "Visa" : "Minimera";
+    }
+
+    function toggleLayoutMode() {
+      layoutMode = layoutMode === "MOBILE" ? "DESKTOP" : "MOBILE";
+      localStorage.setItem(STORAGE_KEY_LAYOUT_MODE, layoutMode);
+      updateLayoutModeUI();
+      render();
+    }
+
+    function toggleResolvedLogMinimize() {
+      if (layoutMode === "MOBILE") {
+        layoutMode = "DESKTOP";
+        localStorage.setItem(STORAGE_KEY_LAYOUT_MODE, layoutMode);
+        resolvedLogMinimized = false;
+        localStorage.setItem(STORAGE_KEY_RESOLVED_MIN, "false");
+        updateLayoutModeUI();
+        return;
+      }
+      resolvedLogMinimized = !resolvedLogMinimized;
+      localStorage.setItem(STORAGE_KEY_RESOLVED_MIN, String(resolvedLogMinimized));
+      updateLayoutModeUI();
     }
 
     function showUndoToast(message, previousState) {
@@ -2374,6 +2437,8 @@
       document.getElementById("btn-edit-mode").addEventListener("click", toggleEditMode);
       document.getElementById("btn-open-add").addEventListener("click", openAddModal);
       document.getElementById("btn-sync").addEventListener("click", openSyncModal);
+      document.getElementById("btn-layout-mode").addEventListener("click", toggleLayoutMode);
+      document.getElementById("btn-toggle-resolved-log").addEventListener("click", toggleResolvedLogMinimize);
       document.getElementById("btn-tv").addEventListener("click", toggleTvMode);
       document.getElementById("search-input").addEventListener("input", render);
 
