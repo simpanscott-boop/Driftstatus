@@ -1,213 +1,108 @@
 <!DOCTYPE html>
-<html lang="sv">
+<html lang="sv" class="dark">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Driftstatus – Underhåll & Fastighet</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Firebase SDK (Compat för enkel, stabil realtidssynk) -->
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-  <style>
-    body { background-color: #0f172a; color: #f8fafc; font-family: system-ui, -apple-system, sans-serif; }
-    .status-ok { background-color: #14532d; border-color: #22c55e; }
-    .status-warn { background-color: #713f12; border-color: #eab308; }
-    .status-stop { background-color: #7f1d1d; border-color: #ef4444; animation: pulse-border 2s infinite; }
-    @keyframes pulse-border {
-      0%, 100% { border-color: #ef4444; }
-      50% { border-color: #fca5a5; }
-    }
-    ::-webkit-scrollbar { width: 8px; height: 8px; }
-    ::-webkit-scrollbar-track { background: #1e293b; }
-    ::-webkit-scrollbar-thumb { background: #475569; border-radius: 4px; }
-  </style>
-</head>
-<body class="min-h-screen flex flex-col">
-
-  <!-- TOPPMENY -->
-  <header class="bg-slate-900 border-b border-slate-700 px-4 py-3 sticky top-0 z-30 shadow-lg">
-    <div class="max-w-[1800px] mx-auto flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-3">
-        <div class="h-3.5 w-3.5 rounded-full bg-amber-400" id="conn-dot" title="Anslutningsstatus"></div>
-        <h1 class="text-xl md:text-2xl font-bold tracking-tight text-white">DRIFTSTATUS <span class="text-slate-400 font-normal text-base hidden sm:inline">| Underhåll & Verkstad</span></h1>
-        <span id="clock" class="text-slate-400 font-mono text-sm bg-slate-800 px-2.5 py-1 rounded border border-slate-700"></span>
-      </div>
-
-      <!-- STATUSRÄKNARE -->
-      <div class="flex items-center gap-2 text-xs sm:text-sm font-semibold">
-        <span class="bg-emerald-950 text-emerald-300 border border-emerald-700 px-2.5 py-1 rounded-full">Drift: <b id="count-ok">0</b></span>
-        <span class="bg-amber-950 text-amber-300 border border-amber-700 px-2.5 py-1 rounded-full">Anmärkning: <b id="count-warn">0</b></span>
-        <span class="bg-red-950 text-red-300 border border-red-700 px-2.5 py-1 rounded-full">Stopp: <b id="count-stop">0</b></span>
-      </div>
-
-      <!-- KONTROLLER -->
-      <div class="flex flex-wrap items-center gap-2">
-        <button id="btn-filter-issues" onclick="toggleIssueFilter()" class="px-3 py-1.5 rounded-lg text-sm font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 transition">
-          Visa endast avvikelser
-        </button>
-
-        <button onclick="openCalendarModal()" class="px-3 py-1.5 rounded-lg text-sm font-semibold bg-indigo-600 hover:bg-indigo-500 text-white transition flex items-center gap-1.5">
-          <span>📅</span> Kalender & Planering
-        </button>
-
-        <button id="btn-admin" onclick="toggleAdminMode()" class="px-3 py-1.5 rounded-lg text-sm font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600 text-amber-300 transition flex items-center gap-1.5">
-          <span id="admin-icon">🔒</span> <span id="admin-label">Admin låst</span>
-        </button>
-      </div>
-    </div>
-  </header>
-
-  <!-- ADMIN-PANEL (Visas endast när Admin är upplåst) -->
-  <section id="admin-panel" class="hidden bg-slate-800/95 border-b border-amber-500/40 px-4 py-3">
-    <div class="max-w-[1800px] mx-auto flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-      <div>
-        <h2 class="text-sm font-bold text-amber-400 uppercase tracking-wider">Adminläge aktivt – Hantera personal & initialer</h2>
-        <p class="text-xs text-slate-300">Lägg till nya mekaniker, elektriker eller inhyrda. Ändringar sparas direkt för alla.</p>
-      </div>
-
-      <div class="flex flex-wrap items-center gap-2">
-        <input type="text" id="new-tech-input" maxlength="8" placeholder="T.ex. KAn" class="bg-slate-900 border border-slate-600 rounded px-3 py-1.5 text-sm text-white w-28 focus:outline-none focus:border-amber-400" />
-        <button onclick="addTechnician()" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm px-3 py-1.5 rounded transition">
-          + Lägg till initial
-        </button>
-      </div>
-
-      <div id="admin-tech-list" class="flex flex-wrap gap-1.5 max-w-2xl">
-        <!-- Fylls med initial-taggar + ta bort-knapp -->
-      </div>
-    </div>
-  </section>
-
-  <!-- INFO-RAD: VECKOKALENDER & SENASTE ÅTGÄRDADE FEL -->
-  <section class="max-w-[1800px] w-full mx-auto px-4 pt-4 grid grid-cols-1 xl:grid-cols-3 gap-4">
-    <div class="xl:col-span-2 bg-slate-900/90 border border-slate-700 rounded-xl p-3">
-      <div class="flex items-center justify-between mb-2">
-        <h2 class="text-xs font-bold uppercase tracking-wider text-indigo-400">📅 Kommande händelser (7 dagar)</h2>
-        <button onclick="openCalendarModal()" class="text-xs text-slate-400 hover:text-white underline">Öppna hel månad / lägg till</button>
-      </div>
-      <div id="upcoming-events" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 text-xs">
-        <div class="text-slate-500 italic">Inga inplanerade jobb de närmaste 7 dagarna.</div>
-      </div>
-    </div>
-
-    <div class="bg-slate-900/90 border border-slate-700 rounded-xl p-3">
-      <h2 class="text-xs font-bold uppercase tracking-wider text-emerald-400 mb-2">✅ Senast åtgärdat (Skiftlogg)</h2>
-      <ul id="recent-resolved" class="space-y-1.5 text-xs text-slate-300">
-        <li class="text-slate-500 italic">Inga nyligen stängda ärenden loggade.</li>
-      </ul>
-    </div>
-  </section>
-
-  <!-- HUVUDYTA: AVDELNINGAR & MASKINER -->
-  <main id="departments-container" class="max-w-[1800px] w-full mx-auto px-4 py-4 space-y-6 flex-1">
-  </main>
-
-  <!-- MODAL: REDIGERA MASKINSTATUS -->
-  <div id="machine-modal" class="fixed inset-0 bg-black/75 hidden items-center justify-center z-50 p-4">
-    <div class="bg-slate-900 border border-slate-600 rounded-2xl max-w-lg w-full p-5 shadow-2xl space-y-4">
-      <div class="flex items-center justify-between border-b border-slate-700 pb-3">
-        <div>
-          <span id="modal-dept" class="text-xs uppercase font-bold text-indigo-400"></span>
-          <h3 id="modal-title" class="text-xl font-bold text-white"></h3>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Underhåll &amp; Driftstatus - Andon</title>
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Driftstatus" />
+  <meta name="theme-color" content="#0f172a" />
+  <link id="favicon-svg" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%230f172a'/%3E%3Crect x='20' y='20' width='472' height='472' rx='96' fill='none' stroke='%23334155' stroke-width='12'/%3E%3Ccircle cx='256' cy='185' r='64' fill='%2322c55e'/%3E%3Ccircle cx='256' cy='335' r='44' fill='%23ef4444'/%3E%3C/svg%3E" />
+  <link id="apple-touch-icon" rel="apple-touch-icon" href="" />
+  <link id="png-icon" rel="icon" type="image/png" href="" />
+  <!-- MODAL: MÅNADSVY & PLANERA ARBETEN (DATOR / ADMIN) -->
+  <div id="month-planner-modal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-4 pb-16">
+    <div class="bg-slate-900 border border-slate-700 w-full max-w-5xl max-h-[88vh] overflow-y-auto rounded-2xl p-4 sm:p-5 shadow-2xl space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+        <div class="flex items-center gap-2">
+          <button type="button" id="btn-cal-prev-month" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200">&lt; Föreg</button>
+          <h3 id="cal-month-title" class="text-base sm:text-xl font-bold text-white min-w-[150px] text-center">Månad</h3>
+          <button type="button" id="btn-cal-next-month" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200">Nästa &gt;</button>
+          <button type="button" id="btn-cal-today" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-indigo-300">Idag</button>
         </div>
-        <button onclick="closeMachineModal()" class="text-slate-400 hover:text-white text-2xl leading-none">&times;</button>
+        <button type="button" id="btn-close-month-planner" class="w-8 h-8 rounded-full bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center">X</button>
       </div>
 
-      <input type="hidden" id="modal-machine-id" />
-
-      <div>
-        <label class="block text-xs font-semibold text-slate-300 mb-1.5">Driftstatus</label>
-        <div class="grid grid-cols-3 gap-2">
-          <button type="button" onclick="selectModalStatus('ok')" id="st-btn-ok" class="py-2 rounded-lg font-bold text-sm border border-emerald-600 bg-emerald-950/60 text-emerald-300">🟢 I drift</button>
-          <button type="button" onclick="selectModalStatus('warn')" id="st-btn-warn" class="py-2 rounded-lg font-bold text-sm border border-amber-600 bg-amber-950/60 text-amber-300">🟡 Anmärkning</button>
-          <button type="button" onclick="selectModalStatus('stop')" id="st-btn-stop" class="py-2 rounded-lg font-bold text-sm border border-red-600 bg-red-950/60 text-red-300">🔴 Stopp</button>
-        </div>
-      </div>
-
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <div>
-          <label class="block text-xs font-semibold text-slate-300 mb-1">Ansvarig på jobbet</label>
-          <select id="modal-assignee" class="w-full bg-slate-800 border border-slate-600 rounded-lg px-3 py-2 text-sm text-white">
-            <option value="">-- Ingen vald --</option>
-          </select>
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-300 mb-1">Uppdaterad av (Signatur) *</label>
-          <select id="modal-updated-by" class="w-full bg-slate-800 border border-slate-600 rounded-lg px-3 py-2 text-sm text-white">
-            <option value="">Välj dina initialer...</option>
-          </select>
-        </div>
-      </div>
-
-      <div class="bg-slate-800/70 border border-slate-700 rounded-xl p-3 space-y-2">
-        <label class="flex items-center gap-2 cursor-pointer">
-          <input type="checkbox" id="modal-waiting-parts" onchange="togglePartsInput()" class="w-4 h-4 accent-orange-500" />
-          <span class="text-sm font-semibold text-orange-300">📦 Väntar på reservdelar</span>
-        </label>
-        <div id="parts-eta-wrapper" class="hidden">
-          <label class="block text-xs text-slate-400 mb-1">Del / Beräknad leverans (ETA)</label>
-          <input type="text" id="modal-parts-eta" placeholder="T.ex. Givare beställd – lev tors em" class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-1.5 text-sm text-white" />
-        </div>
-      </div>
-
-      <div>
-        <label class="block text-xs font-semibold text-slate-300 mb-1">Felbeskrivning / Notering</label>
-        <textarea id="modal-note" rows="3" placeholder="Beskriv felet, begränsningen eller pågående åtgärd..." class="w-full bg-slate-800 border border-slate-600 rounded-lg px-3 py-2 text-sm text-white"></textarea>
-      </div>
-
-      <div class="flex justify-end gap-2 pt-2 border-t border-slate-700">
-        <button onclick="closeMachineModal()" class="px-4 py-2 rounded-lg text-sm bg-slate-800 hover:bg-slate-700 text-slate-300">Avbryt</button>
-        <button onclick="saveMachineStatus()" class="px-5 py-2 rounded-lg text-sm font-bold bg-emerald-600 hover:bg-emerald-500 text-white">Spara ändring</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- MODAL: KALENDER & PLANERING -->
-  <div id="calendar-modal" class="fixed inset-0 bg-black/75 hidden items-center justify-center z-50 p-4">
-    <div class="bg-slate-900 border border-slate-600 rounded-2xl max-w-4xl w-full p-5 shadow-2xl max-h-[90vh] flex flex-col">
-      <div class="flex items-center justify-between border-b border-slate-700 pb-3 mb-4">
-        <h3 class="text-xl font-bold text-white">📅 Planering & Underhållskalender</h3>
-        <button onclick="closeCalendarModal()" class="text-slate-400 hover:text-white text-2xl leading-none">&times;</button>
-      </div>
-
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 overflow-y-auto pr-1">
-        <div class="bg-slate-800/80 border border-slate-700 rounded-xl p-3.5 space-y-3 h-fit">
-          <h4 class="text-sm font-bold text-indigo-300">Ny planerad händelse</h4>
-          <div>
-            <label class="block text-xs text-slate-300 mb-1">Datum</label>
-            <input type="date" id="cal-date" class="w-full bg-slate-900 border border-slate-600 rounded px-2.5 py-1.5 text-sm text-white" />
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <!-- MÅNADSRUTNÄT -->
+        <div class="lg:col-span-8 space-y-2">
+          <div class="grid grid-cols-7 gap-1 text-center text-[11px] font-bold uppercase tracking-wider text-slate-400">
+            <div>Mån</div>
+            <div>Tis</div>
+            <div>Ons</div>
+            <div>Tor</div>
+            <div>Fre</div>
+            <div>Lör</div>
+            <div>Sön</div>
           </div>
-          <div>
-            <label class="block text-xs text-slate-300 mb-1">Koppla till maskin (valfritt)</label>
-            <select id="cal-machine" class="w-full bg-slate-900 border border-slate-600 rounded px-2.5 py-1.5 text-sm text-white">
-              <option value="">-- Allmänt / Ingen specifik maskin --</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-xs text-slate-300 mb-1">Ansvarig (valfritt)</label>
-            <select id="cal-assignee" class="w-full bg-slate-900 border border-slate-600 rounded px-2.5 py-1.5 text-sm text-white">
-              <option value="">-- Ingen vald --</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-xs text-slate-300 mb-1">Beskrivning</label>
-            <input type="text" id="cal-title" placeholder="T.ex. Service byte filter / Extern firma" class="w-full bg-slate-900 border border-slate-600 rounded px-2.5 py-1.5 text-sm text-white" />
-          </div>
-          <button onclick="addCalendarEvent()" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-2 rounded-lg text-sm transition">
-            + Spara i kalender
-          </button>
+          <div id="cal-month-grid" class="grid grid-cols-7 gap-1"></div>
         </div>
 
-        <div class="md:col-span-2 space-y-3">
-          <div class="flex items-center justify-between bg-slate-800 px-3 py-2 rounded-lg">
-            <button onclick="changeMonth(-1)" class="px-2 py-1 bg-slate-700 rounded hover:bg-slate-600 text-sm">&larr;</button>
-            <span id="cal-month-label" class="font-bold text-white capitalize"></span>
-            <button onclick="changeMonth(1)" class="px-2 py-1 bg-slate-700 rounded hover:bg-slate-600 text-sm">&rarr;</button>
+        <!-- HÄNDELSER FÖR VALT DATUM + FORMULÄR -->
+        <div class="lg:col-span-4 bg-slate-950/90 border border-slate-800 rounded-xl p-3.5 space-y-3">
+          <div class="flex items-center justify-between gap-2 border-b border-slate-800 pb-2">
+            <div>
+              <div class="text-[10px] font-bold uppercase tracking-wider text-indigo-400">Valt datum</div>
+              <div id="cal-selected-date-label" class="text-sm font-bold text-white">-</div>
+            </div>
+            <span id="cal-auth-badge" class="text-[11px] px-2 py-0.5 rounded bg-slate-800 text-slate-300">Läsläge</span>
           </div>
-          <div id="cal-grid" class="grid grid-cols-7 gap-1 text-center text-xs"></div>
-          <div class="pt-2 border-t border-slate-700">
-            <h4 class="text-xs font-bold uppercase text-slate-400 mb-2">Inlagda händelser denna månad</h4>
-            <div id="cal-month-list" class="space-y-1.5 max-h-48 overflow-y-auto text-xs"></div>
+
+          <div id="cal-day-events-list" class="space-y-2 max-h-44 overflow-y-auto"></div>
+
+          <div id="cal-editor-box" class="space-y-2.5 pt-2 border-t border-slate-800">
+            <div id="cal-locked-notice" class="hidden text-xs text-amber-300 bg-amber-950/50 border border-amber-800/70 rounded-lg p-2">
+              Lås upp Mekaniker eller Admin för att lägga in eller ändra arbeten.
+              <button type="button" id="btn-cal-unlock-prompt" class="ml-1 underline font-bold text-white">Lås upp</button>
+            </div>
+
+            <div id="cal-form-fields" class="space-y-2">
+              <div>
+                <label for="cal-event-title" class="block text-[11px] font-medium text-slate-400 mb-0.5">Arbete / Händelse</label>
+                <input type="text" id="cal-event-title" placeholder="T.ex. Tömma kylvattentankar (julstopp)"
+                  class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs sm:text-sm text-white focus:outline-none focus:border-indigo-500" />
+              </div>
+
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label for="cal-event-date" class="block text-[11px] font-medium text-slate-400 mb-0.5">Datum</label>
+                  <input type="date" id="cal-event-date"
+                    class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500" />
+                </div>
+                <div>
+                  <label for="cal-event-cat" class="block text-[11px] font-medium text-slate-400 mb-0.5">Typ</label>
+                  <select id="cal-event-cat"
+                    class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500">
+                    <option value="Stoppjobb">Stoppjobb</option>
+                    <option value="Extern firma">Extern firma</option>
+                    <option value="Fastighet">Fastighet</option>
+                    <option value="Leverans">Leverans</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label for="cal-event-machine" class="block text-[11px] font-medium text-slate-400 mb-0.5">Koppla till maskin / linje (valfritt)</label>
+                <select id="cal-event-machine"
+                  class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500">
+                  <option value="">-- Allmänt / Ingen specifik linje --</option>
+                </select>
+              </div>
+
+              <div>
+                <label for="cal-event-note" class="block text-[11px] font-medium text-slate-400 mb-0.5">Anteckning (valfritt)</label>
+                <input type="text" id="cal-event-note" placeholder="T.ex. Kontaktperson, avstängning, kylvatten..."
+                  class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500" />
+              </div>
+
+              <div class="flex gap-2 pt-1">
+                <button type="button" id="btn-cal-cancel-edit" class="hidden px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-300">Avbryt</button>
+                <button type="button" id="btn-cal-save-event" class="flex-1 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white">
+                  Lägg till arbete
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -215,582 +110,2443 @@
   </div>
 
   <script>
-    // =========================================================================
-    // 1. FIREBASE-KONFIGURATION (Klistra in din egen firebaseConfig här)
-    // =========================================================================
-    const firebaseConfig = {
-      databaseURL: "https://driftstatus-pipelife-default-rtdb.europe-west1.firebasedatabase.app"
-    };
+    (function generateAppIcon() {
+      try {
+        var canvas = document.createElement("canvas");
+        canvas.width = 512;
+        canvas.height = 512;
+        var ctx = canvas.getContext("2d");
 
-    let db = null;
-    try {
-      firebase.initializeApp(firebaseConfig);
-      db = firebase.database();
-    } catch (e) {
-      console.warn("Firebase körs i lokalt läge:", e);
+        ctx.fillStyle = "#0f172a";
+        ctx.fillRect(0, 0, 512, 512);
+
+        ctx.strokeStyle = "#1e293b";
+        ctx.lineWidth = 16;
+        ctx.strokeRect(24, 24, 464, 464);
+
+        ctx.fillStyle = "#1e293b";
+        ctx.beginPath();
+        ctx.roundRect(176, 68, 160, 268, 36);
+        ctx.fill();
+        ctx.strokeStyle = "#475569";
+        ctx.lineWidth = 6;
+        ctx.stroke();
+
+        ctx.save();
+        ctx.shadowColor = "#22c55e";
+        ctx.shadowBlur = 28;
+        ctx.fillStyle = "#22c55e";
+        ctx.beginPath();
+        ctx.arc(256, 144, 44, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        ctx.save();
+        ctx.shadowColor = "#ef4444";
+        ctx.shadowBlur = 18;
+        ctx.fillStyle = "#ef4444";
+        ctx.beginPath();
+        ctx.arc(256, 258, 38, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        ctx.fillStyle = "#f8fafc";
+        ctx.font = "bold 54px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("ANDON", 256, 412);
+
+        ctx.fillStyle = "#94a3b8";
+        ctx.font = "600 28px sans-serif";
+        ctx.fillText("DRIFTSTATUS", 256, 454);
+
+        var dataUrl = canvas.toDataURL("image/png");
+        var appleLink = document.getElementById("apple-touch-icon");
+        var pngLink = document.getElementById("png-icon");
+        if (appleLink) appleLink.href = dataUrl;
+        if (pngLink) pngLink.href = dataUrl;
+      } catch (e) {}
+    })();
+  </script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @keyframes pulse-fast {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(1.15); }
+    }
+    .lamp-red {
+      background-color: #ef4444;
+      box-shadow: 0 0 10px #ef4444, 0 0 20px rgba(239, 68, 68, 0.7);
+      animation: pulse-fast 1.2s infinite ease-in-out;
+    }
+    .lamp-green {
+      background-color: #22c55e;
+      box-shadow: 0 0 8px rgba(34, 197, 94, 0.75);
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen font-sans selection:bg-blue-500 selection:text-white pb-20">
+
+  <div id="error-banner" class="hidden bg-red-900 border-b border-red-500 text-white px-4 py-2 text-xs font-mono"></div>
+
+  <!-- TOPPBAR -->
+  <header class="sticky top-0 z-30 bg-slate-900/95 backdrop-blur border-b border-slate-800 px-3 py-2.5 sm:px-6">
+    <div class="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-2">
+
+      <div class="flex items-center gap-2.5 sm:gap-3">
+        <div class="flex items-center gap-2">
+          <span class="w-3 h-3 rounded-full bg-emerald-500 inline-block"></span>
+          <h1 class="text-base sm:text-xl font-bold tracking-tight text-white">DRIFTSTATUS</h1>
+        </div>
+        <div class="flex items-center gap-1.5 text-xs sm:text-sm font-semibold">
+          <span id="count-green" class="bg-emerald-950 text-emerald-400 border border-emerald-800/70 px-2 py-0.5 rounded-md">0 Drift</span>
+          <span id="count-red" class="bg-red-950 text-red-400 border border-red-800/70 px-2 py-0.5 rounded-md">0 Stopp</span>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+        <button type="button" id="btn-mech-access"
+          class="px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-amber-950/90 hover:bg-amber-900 text-amber-300 border border-amber-700/80 transition flex items-center gap-1">
+          <span id="mech-lock-icon">🔒</span>
+          <span id="mech-access-label">Läsläge (Lås upp)</span>
+        </button>
+
+        <button type="button" id="btn-sound"
+          class="px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
+          <span id="sound-label">Ljud: AV</span>
+        </button>
+
+        <button type="button" id="btn-edit-mode"
+          class="px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition flex items-center gap-1">
+          <span id="admin-lock-icon" class="text-amber-400">🔒</span>
+          <span id="edit-mode-label">Admin / Linjer</span>
+        </button>
+
+        <button type="button" id="btn-open-add"
+          class="hidden px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-blue-600 hover:bg-blue-500 text-white transition">
+          + Ny
+        </button>
+
+        <button type="button" id="btn-sync"
+          class="px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition flex items-center gap-1.5">
+          <span id="sync-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+          <span id="sync-label">Lokal</span>
+        </button>
+
+        <button type="button" id="btn-tv"
+          class="px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition hidden sm:inline-flex">
+          TV-läge
+        </button>
+      </div>
+    </div>
+
+    <!-- FILTER & SOK -->
+    <div id="filter-bar" class="max-w-[1600px] mx-auto mt-2.5 pt-2.5 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-1 overflow-x-auto pb-0.5">
+        <button type="button" data-filter="ALL" class="filter-btn px-3 py-1 rounded-md text-xs font-semibold bg-blue-600 text-white">Alla</button>
+        <button type="button" data-filter="RED" class="filter-btn px-3 py-1 rounded-md text-xs font-semibold bg-slate-800 text-red-400 hover:bg-slate-700">Endast Stopp</button>
+        <button type="button" data-filter="PVC" class="filter-btn px-3 py-1 rounded-md text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700">PVC</button>
+        <button type="button" data-filter="PoEx" class="filter-btn px-3 py-1 rounded-md text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700">PoEx</button>
+        <button type="button" data-filter="Formsprutning" class="filter-btn px-3 py-1 rounded-md text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700">Formsprutning</button>
+        <button type="button" data-filter="Bearbetning" class="filter-btn px-3 py-1 rounded-md text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700">Bearbetning</button>
+        <button type="button" data-filter="Kvarnar" class="filter-btn px-3 py-1 rounded-md text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700">Kvarnar</button>
+        <button type="button" data-filter="REMINDER" class="filter-btn px-3 py-1 rounded-md text-xs font-semibold bg-slate-800 text-amber-300 hover:bg-slate-700">Påminnelser</button>
+      </div>
+
+      <div class="w-full sm:w-auto">
+        <input type="text" id="search-input" placeholder="Sök maskin / kvarn..."
+          class="w-full sm:w-48 bg-slate-950 border border-slate-700 rounded-md px-2.5 py-1 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500" />
+      </div>
+    </div>
+  </header>
+
+  <!-- REDIGERINGSBANNER (ADMIN) -->
+  <div id="edit-banner" class="hidden bg-amber-950/90 border-b border-amber-700 px-4 py-2.5 text-amber-200 text-xs sm:text-sm">
+    <div class="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-2">
+      <span><strong>Admin-läge:</strong> Lägg till, ändra eller ta bort linjer, uppdatera toppinfo eller byt PIN-koder.</span>
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" id="btn-edit-top-banner" class="px-2.5 py-1 rounded bg-sky-700 hover:bg-sky-600 border border-sky-500 text-xs font-semibold text-white">
+          Redigera Prio &amp; Info
+        </button>
+        <button type="button" id="btn-manage-techs" class="px-2.5 py-1 rounded bg-indigo-800 hover:bg-indigo-700 border border-indigo-500 text-xs font-semibold text-white">
+          Initialer (13 st)
+        </button>
+        <button type="button" id="btn-export-list" class="px-2.5 py-1 rounded bg-slate-900 hover:bg-slate-800 border border-slate-600 text-xs font-semibold text-slate-200">
+          Exportera lista
+        </button>
+        <button type="button" id="btn-open-import" class="px-2.5 py-1 rounded bg-slate-900 hover:bg-slate-800 border border-slate-600 text-xs font-semibold text-slate-200">
+          Importera lista
+        </button>
+        <button type="button" id="btn-change-mech-pin" class="px-2.5 py-1 rounded bg-slate-900 hover:bg-slate-800 border border-slate-600 text-xs font-semibold text-emerald-300">
+          Byt Mekaniker-PIN
+        </button>
+        <button type="button" id="btn-change-pin" class="px-2.5 py-1 rounded bg-slate-900 hover:bg-slate-800 border border-slate-600 text-xs font-semibold text-amber-300">
+          Byt Admin-PIN
+        </button>
+        <button type="button" id="btn-reset-default" class="px-2.5 py-1 rounded bg-amber-900 hover:bg-amber-800 border border-amber-600 text-xs font-semibold text-white">
+          Återställ standardlista (69 st)
+        </button>
+        <button type="button" id="btn-done-edit" class="px-3 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white">
+          Klar &amp; Lås Admin
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- HUVUDINNEHALL -->
+  <main class="max-w-[1600px] mx-auto px-3 py-4 sm:px-6 space-y-5">
+    <!-- TOPPBANNER: PRIO 1-3 + DATUM & INFOTAVLA -->
+    <section id="top-info-section" class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3 sm:p-4 space-y-3 shadow-lg">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-2">
+        <div class="bg-red-950/55 border border-red-700/70 rounded-xl px-3 py-2 flex items-center gap-2.5 min-w-0">
+          <span class="px-2 py-0.5 rounded bg-red-600 text-white text-[11px] font-extrabold uppercase tracking-wider shrink-0">Prio 1</span>
+          <span id="display-prio-1" class="text-xs sm:text-sm font-semibold text-red-100 truncate">Ingen prio 1 angiven</span>
+        </div>
+
+        <div class="bg-amber-950/50 border border-amber-700/70 rounded-xl px-3 py-2 flex items-center gap-2.5 min-w-0">
+          <span class="px-2 py-0.5 rounded bg-amber-500 text-slate-950 text-[11px] font-extrabold uppercase tracking-wider shrink-0">Prio 2</span>
+          <span id="display-prio-2" class="text-xs sm:text-sm font-semibold text-amber-100 truncate">Ingen prio 2 angiven</span>
+        </div>
+
+        <div class="bg-sky-950/50 border border-sky-700/70 rounded-xl px-3 py-2 flex items-center gap-2.5 min-w-0">
+          <span class="px-2 py-0.5 rounded bg-sky-500 text-slate-950 text-[11px] font-extrabold uppercase tracking-wider shrink-0">Prio 3</span>
+          <span id="display-prio-3" class="text-xs sm:text-sm font-semibold text-sky-100 truncate">Ingen prio 3 angiven</span>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-2.5 items-stretch">
+        <div class="lg:col-span-3 bg-slate-950/90 border border-slate-800 rounded-xl px-3.5 py-2.5 flex flex-col justify-center">
+          <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Dagens datum</span>
+          <span id="display-today-date" class="text-sm sm:text-base font-bold text-white mt-0.5">-</span>
+          <span id="display-week-num" class="text-xs text-slate-400">-</span>
+        </div>
+
+        <div class="lg:col-span-9 bg-slate-950/90 border border-slate-800 rounded-xl px-3.5 py-2.5 flex flex-col justify-center min-w-0">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-sky-400">Dagens info till mekaniker</span>
+            <button type="button" id="btn-quick-edit-info" class="hidden text-[11px] text-sky-400 hover:text-sky-300 underline">Ändra</button>
+          </div>
+          <p id="display-daily-info" class="text-xs sm:text-sm text-slate-200 whitespace-pre-line break-words mt-0.5">Inga särskilda meddelanden inlagda för idag.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- KALENDER / PLANERING: AKTIV VECKA (MOBIL) + MÅNADSVY (DATOR/ADMIN) -->
+    <section id="calendar-section" class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3 sm:p-4 space-y-3 shadow-lg">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-indigo-400"></span>
+          <h2 id="cal-week-heading" class="text-xs sm:text-sm font-bold uppercase tracking-wider text-indigo-300">Aktiva veckan</h2>
+          <span id="cal-week-range" class="text-xs text-slate-400"></span>
+        </div>
+
+        <div class="flex items-center gap-1.5">
+          <button type="button" id="btn-open-month-planner"
+            class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition">
+            Månadsvy &amp; Lägg in jobb
+          </button>
+          <button type="button" id="btn-toggle-week-compact"
+            class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-xs font-medium transition">
+            Fäll ihop
+          </button>
+        </div>
+      </div>
+
+      <div id="cal-week-body" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-2"></div>
+    </section>
+
+    <section id="active-stops-section" class="hidden">
+      <div class="flex items-center gap-2 mb-2">
+        <span class="w-2.5 h-2.5 rounded-full lamp-red"></span>
+        <h2 class="text-xs sm:text-sm font-bold uppercase tracking-wider text-red-400">Aktiva maskinstopp</h2>
+      </div>
+      <div id="active-stops-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2.5"></div>
+    </section>
+
+    <section id="reminders-section" class="hidden">
+      <div class="flex items-center gap-2 mb-2">
+        <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+        <h2 class="text-xs sm:text-sm font-bold uppercase tracking-wider text-amber-300">Sparade jobb vid nästa stopp</h2>
+      </div>
+      <div id="reminders-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2.5"></div>
+    </section>
+
+        <section id="resolved-log-section" class="bg-slate-900/75 border border-slate-800 rounded-2xl p-3 shadow">
+      <div class="flex items-center justify-between gap-2 mb-2">
+        <div class="flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+          <h2 class="text-xs font-bold uppercase tracking-wider text-emerald-300">Senast åtgärdat (Skiftlogg)</h2>
+        </div>
+        <span class="text-[11px] text-slate-400">Senaste 5 klarmarkeringar</span>
+      </div>
+      <div id="resolved-log-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2 text-xs">
+        <div class="text-slate-500 italic">Inga nyligen stängda ärenden loggade.</div>
+      </div>
+    </section>
+
+    <div id="departments-container" class="space-y-6"></div>
+  </main>
+
+  <!-- MODAL: REDIGERA PRIO 1-3 & DAGENS INFO (ADMIN) -->
+  <div id="top-info-modal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 pb-16">
+    <div class="bg-slate-900 border border-slate-700 w-full max-w-lg max-h-[85vh] overflow-y-auto rounded-2xl p-4 sm:p-5 shadow-2xl space-y-3.5">
+      <div class="flex items-center justify-between gap-2">
+        <h3 class="text-lg font-bold text-white">Prio 1–3 &amp; Dagens info</h3>
+        <div class="flex items-center gap-2">
+          <button type="button" id="btn-clear-top-info" class="px-2.5 py-1 rounded-lg bg-amber-950 hover:bg-amber-900 border border-amber-700/80 text-xs font-semibold text-amber-300 transition">
+            Rensa inför ny dag
+          </button>
+          <button type="button" id="btn-close-top-info" class="w-8 h-8 rounded-full bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center">X</button>
+        </div>
+      </div>
+
+      <div class="space-y-2.5">
+        <div>
+          <label class="block text-xs font-bold text-red-400 mb-1">Prio 1</label>
+          <input type="text" id="input-prio-1" placeholder="T.ex. Akut reparation linje 304..."
+            class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-red-500" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-amber-300 mb-1">Prio 2</label>
+          <input type="text" id="input-prio-2" placeholder="T.ex. Förebyggande smörjning PVC..."
+            class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-500" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-sky-400 mb-1">Prio 3</label>
+          <input type="text" id="input-prio-3" placeholder="T.ex. Genomgång reservdelar kvarnar..."
+            class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-sky-500" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Meddelande / Infotavla till mekaniker</label>
+          <textarea id="input-daily-info" rows="3" placeholder="T.ex. Leverans kl 10:00, planerat stopp på 205 efter lunch, fastighetstekniker på plats..."
+            class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2.5 text-sm text-white focus:outline-none focus:border-sky-500"></textarea>
+        </div>
+      </div>
+
+      <div class="flex gap-2 pt-2">
+        <button type="button" id="btn-cancel-top-info" class="flex-1 py-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs sm:text-sm font-medium text-slate-300">Avbryt</button>
+        <button type="button" id="btn-save-top-info" class="flex-1 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs sm:text-sm font-bold text-white">Spara &amp; Synka</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ANGRA-TOAST -->
+  <div id="undo-toast" class="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 hidden w-[92%] max-w-md bg-slate-800 border border-slate-600 text-white px-4 py-2.5 rounded-xl shadow-2xl flex items-center justify-between gap-3">
+    <span id="undo-text" class="text-xs sm:text-sm font-medium truncate">Status ändrad</span>
+    <button type="button" id="btn-undo" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs sm:text-sm shrink-0">
+      Ångra
+    </button>
+  </div>
+
+  <!-- MODAL: ANDRA STATUS (MEKANIKER) -->
+  <div id="status-modal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-2.5 pb-16 sm:p-4">
+    <div class="bg-slate-900 border border-slate-700 w-full max-w-md max-h-[82vh] overflow-y-auto rounded-2xl p-3.5 sm:p-5 shadow-2xl space-y-2.5 sm:space-y-4">
+      <div class="flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <span id="modal-dept" class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Avdelning</span>
+          <h3 id="modal-title" class="text-lg sm:text-2xl font-bold text-white truncate">Maskin 201</h3>
+        </div>
+        <button type="button" id="btn-close-status" class="w-8 h-8 rounded-full bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center shrink-0">X</button>
+      </div>
+
+      <div id="modal-stop-info" class="hidden bg-red-950/60 border border-red-800/80 rounded-lg p-2.5 text-xs sm:text-sm text-red-200 space-y-1.5">
+        <div class="flex justify-between font-semibold">
+          <span>Pågående stopp:</span>
+          <span id="modal-timer" class="font-mono text-red-400">00:00</span>
+        </div>
+        <div id="modal-current-note" class="text-xs text-red-300"></div>
+        <div id="modal-stop-reminder-alert" class="hidden bg-amber-500/95 text-slate-950 rounded-md px-2.5 py-1.5 text-xs font-bold flex items-center justify-between gap-2">
+          <span id="modal-stop-reminder-text" class="truncate">PASSA PÅ: </span>
+          <button type="button" id="btn-done-reminder-on-stop" class="px-2 py-0.5 rounded bg-slate-950 text-amber-300 text-[10px] uppercase shrink-0">Klar</button>
+        </div>
+      </div>
+
+      <div class="space-y-2 sm:space-y-3">
+        <div>
+          <label class="block text-[11px] font-medium text-slate-400 mb-1">Snabbval / Orsak</label>
+          <div class="flex flex-wrap gap-1">
+            <button type="button" data-quick-note="Mek på plats" class="quick-note-btn px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[11px] text-slate-200 border border-slate-700">Mek på plats</button>
+            <button type="button" data-quick-note="Elfel / Givare" class="quick-note-btn px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[11px] text-slate-200 border border-slate-700">Elfel / Givare</button>
+            <button type="button" data-quick-note="Mekaniskt haveri" class="quick-note-btn px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[11px] text-slate-200 border border-slate-700">Mekaniskt haveri</button>
+            <button type="button" data-quick-note="Väntar på reservdel" class="quick-note-btn px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[11px] text-slate-200 border border-slate-700">Väntar på reservdel</button>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-medium text-slate-400 mb-0.5">Kommentar (valfritt)</label>
+          <input type="text" id="modal-note-input" placeholder="T.ex. Byter magnetventil..."
+            class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-sm text-white focus:outline-none focus:border-blue-500" />
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <label class="block text-[11px] font-medium text-slate-400">Ditt namn / Signatur</label>
+            <span class="text-[10px] text-slate-500">Snabbval initialer</span>
+          </div>
+          <div id="quick-tech-pills" class="flex flex-wrap gap-1 mb-1.5"></div>
+          <input type="text" id="modal-user-input" placeholder="T.ex. LÅA eller valfri signatur"
+            class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-sm text-white focus:outline-none focus:border-blue-500" />
+        </div>
+
+        <div class="bg-orange-950/30 border border-orange-800/60 rounded-xl p-2.5 space-y-2">
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input type="checkbox" id="modal-waiting-parts" class="w-4 h-4 accent-orange-500 rounded" />
+            <span class="text-xs font-semibold text-orange-300">Väntar på reservdel</span>
+          </label>
+          <div id="modal-parts-eta-wrap" class="hidden">
+            <label for="modal-parts-eta-input" class="block text-[11px] text-orange-200/80 mb-0.5">Artikel / Beräknad leverans (ETA)</label>
+            <input type="text" id="modal-parts-eta-input" placeholder="T.ex. Magnetventil beställd – lev tors em"
+              class="w-full bg-slate-950 border border-orange-700/60 rounded-lg px-2.5 py-1.5 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-orange-400" />
+          </div>
+        </div>
+
+        <div class="bg-amber-950/35 border border-amber-800/60 rounded-xl p-2.5 space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <label for="modal-reminder-input" class="text-[11px] font-semibold uppercase tracking-wider text-amber-300">Påminnelse (jobb vid stopp)</label>
+            <button type="button" id="btn-clear-reminder" class="text-[11px] text-amber-300/80 hover:text-amber-200 underline">Rensa</button>
+          </div>
+          <div class="flex flex-wrap gap-1">
+            <button type="button" data-quick-reminder="Smörjning" class="quick-reminder-btn px-2 py-1 rounded bg-amber-950 hover:bg-amber-900 text-[11px] text-amber-200 border border-amber-700/70">Smörjning</button>
+            <button type="button" data-quick-reminder="Byt givare / ventil" class="quick-reminder-btn px-2 py-1 rounded bg-amber-950 hover:bg-amber-900 text-[11px] text-amber-200 border border-amber-700/70">Byt givare / ventil</button>
+            <button type="button" data-quick-reminder="Rengöring" class="quick-reminder-btn px-2 py-1 rounded bg-amber-950 hover:bg-amber-900 text-[11px] text-amber-200 border border-amber-700/70">Rengöring</button>
+            <button type="button" data-quick-reminder="Kontrollera slitage / lager" class="quick-reminder-btn px-2 py-1 rounded bg-amber-950 hover:bg-amber-900 text-[11px] text-amber-200 border border-amber-700/70">Slitage / lager</button>
+          </div>
+          <input type="text" id="modal-reminder-input" placeholder="T.ex. Byt lager eller smörj kedja vid stopp..."
+            class="w-full bg-slate-950 border border-amber-700/60 rounded-lg px-2.5 py-1.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-400" />
+          <button type="button" id="btn-save-reminder"
+            class="w-full py-2 rounded-lg bg-amber-600 hover:bg-amber-500 text-slate-950 font-bold text-xs transition">
+            SPARA PÅMINNELSE PÅ LINJEN
+          </button>
+        </div>
+      </div>
+
+      <div class="pt-1 space-y-1.5 sticky bottom-0 bg-slate-900">
+        <button type="button" id="btn-set-red"
+          class="w-full py-2.5 sm:py-3 rounded-xl bg-red-600 hover:bg-red-500 active:bg-red-700 text-white font-bold text-xs sm:text-base transition">
+          RAPPORTERA FEL / STOPP (RÖD)
+        </button>
+
+        <button type="button" id="btn-update-red"
+          class="hidden w-full py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-bold text-xs sm:text-sm transition">
+          UPPDATERA KOMMENTAR
+        </button>
+
+        <button type="button" id="btn-set-green"
+          class="hidden w-full py-2.5 sm:py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white font-bold text-xs sm:text-base transition">
+          KLARMARKERA (SLÅ TILL GRÖN)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: LAGG TILL / REDIGERA MASKIN (ADMIN) -->
+  <div id="machine-modal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 pb-16">
+    <div class="bg-slate-900 border border-slate-700 w-full max-w-sm max-h-[82vh] overflow-y-auto rounded-2xl p-4 sm:p-5 shadow-2xl space-y-3 sm:space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="machine-modal-title" class="text-lg font-bold text-white">Lägg till maskin / linje</h3>
+        <button type="button" id="btn-close-machine" class="w-8 h-8 rounded-full bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center">X</button>
+      </div>
+
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-medium text-slate-400 mb-1">Avdelning</label>
+          <select id="machine-dept-input" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500">
+            <option value="PVC">PVC</option>
+            <option value="PoEx">PoEx</option>
+            <option value="Formsprutning">Formsprutning</option>
+            <option value="Bearbetning">Bearbetning</option>
+            <option value="Kvarnar">Kvarnar</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-slate-400 mb-1">Maskinnummer / Namn</label>
+          <input type="text" id="machine-name-input" placeholder="T.ex. 722 eller Kvarn 6"
+            class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500" />
+        </div>
+      </div>
+
+      <div class="flex gap-2 pt-2">
+        <button type="button" id="btn-cancel-machine" class="flex-1 py-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-sm font-medium text-slate-300">Avbryt</button>
+        <button type="button" id="btn-save-machine" class="flex-1 py-2.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-sm font-bold text-white">Spara</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: IMPORTERA LISTA (ADMIN) -->
+  <div id="import-modal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 pb-16">
+    <div class="bg-slate-900 border border-slate-700 w-full max-w-lg max-h-[82vh] overflow-y-auto rounded-2xl p-4 sm:p-5 shadow-2xl space-y-3 sm:space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-bold text-white">Importera maskinlista</h3>
+        <button type="button" id="btn-close-import" class="w-8 h-8 rounded-full bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center">X</button>
+      </div>
+
+      <input type="file" id="import-file-input" accept=".json,application/json"
+        class="block w-full text-xs text-slate-300 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-blue-600 file:text-white hover:file:bg-blue-500" />
+
+      <textarea id="import-text-input" rows="4" placeholder="Klistra in exporterad JSON-text här..."
+        class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2.5 text-xs font-mono text-slate-200 focus:outline-none focus:border-blue-500"></textarea>
+
+      <div class="flex justify-end gap-2">
+        <button type="button" id="btn-cancel-import" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-300">Avbryt</button>
+        <button type="button" id="btn-apply-import" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white">Läs in lista</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: SYNK (ADMIN) -->
+  <div id="sync-modal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 pb-16">
+    <div class="bg-slate-900 border border-slate-700 w-full max-w-lg max-h-[82vh] overflow-y-auto rounded-2xl p-4 sm:p-5 shadow-2xl space-y-3 sm:space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-bold text-white">Realtidssynk mellan mobiler (Admin)</h3>
+        <button type="button" id="btn-close-sync" class="w-8 h-8 rounded-full bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center">X</button>
+      </div>
+
+      <p class="text-xs text-slate-300 leading-relaxed">
+        Klistra in din Firebase Realtime Database URL nedan när ni vill synka mellan flera telefoner och TV-skärm.
+      </p>
+
+      <input type="text" id="firebase-url-input" placeholder="https://....firebasedatabase.app"
+        class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500" />
+
+      <div class="flex items-center justify-between pt-2 gap-2">
+        <button type="button" id="btn-disconnect-sync" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-400">Kör lokalt</button>
+        <div class="flex gap-2">
+          <button type="button" id="btn-cancel-sync" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-300">Stäng</button>
+          <button type="button" id="btn-save-sync" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white">Spara &amp; Anslut</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: PIN-INLOGGNING (MEKANIKER & ADMIN) -->
+  <div id="pin-modal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 pb-16">
+    <div class="bg-slate-900 border border-slate-700 w-full max-w-xs rounded-2xl p-4 sm:p-5 shadow-2xl space-y-3.5">
+      <div class="flex items-center justify-between">
+        <h3 id="pin-modal-title" class="text-base sm:text-lg font-bold text-white">Lås upp</h3>
+        <button type="button" id="btn-close-pin" class="w-8 h-8 rounded-full bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center">X</button>
+      </div>
+      <p id="pin-modal-desc" class="text-xs text-slate-300">
+        Tavlan är i läsläge. Ange mekaniker-PIN en gång för att kunna rapportera stopp och påminnelser.
+      </p>
+      <div>
+        <input type="password" inputmode="numeric" pattern="[0-9]*" id="admin-pin-input" placeholder="Ange PIN-kod..."
+          class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2.5 text-center text-lg tracking-widest font-mono text-white focus:outline-none focus:border-amber-500" />
+        <p id="pin-error-msg" class="hidden text-xs text-red-400 mt-1.5 font-medium">Fel PIN-kod. Försök igen.</p>
+      </div>
+      <div class="flex gap-2 pt-1">
+        <button type="button" id="btn-cancel-pin" class="flex-1 py-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs sm:text-sm font-medium text-slate-300">Avbryt</button>
+        <button type="button" id="btn-submit-pin" class="flex-1 py-2.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-xs sm:text-sm font-bold text-slate-950">Lås upp</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: BYT PIN (MEKANIKER ELLER ADMIN) -->
+  <div id="change-pin-modal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 pb-16">
+    <div class="bg-slate-900 border border-slate-700 w-full max-w-xs rounded-2xl p-4 sm:p-5 shadow-2xl space-y-3.5">
+      <div class="flex items-center justify-between">
+        <h3 id="change-pin-title" class="text-base sm:text-lg font-bold text-white">Byt PIN-kod</h3>
+        <button type="button" id="btn-close-change-pin" class="w-8 h-8 rounded-full bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center">X</button>
+      </div>
+      <p id="change-pin-desc" class="text-xs text-slate-300">
+        Välj en ny PIN-kod (minst 4 siffror). Synkas till Firebase och sparas lokalt.
+      </p>
+      <div>
+        <input type="password" inputmode="numeric" pattern="[0-9]*" id="new-pin-input" placeholder="Ny PIN-kod (minst 4 tecken)"
+          class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-center text-base tracking-widest font-mono text-white focus:outline-none focus:border-amber-500" />
+        <p id="change-pin-error" class="hidden text-xs text-red-400 mt-1.5 font-medium">Ange minst 4 tecken.</p>
+      </div>
+      <div class="flex gap-2 pt-1">
+        <button type="button" id="btn-cancel-change-pin" class="flex-1 py-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-300">Avbryt</button>
+        <button type="button" id="btn-save-new-pin" class="flex-1 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white">Spara PIN</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: HANTERA INITIALER (ADMIN) -->
+  <div id="tech-modal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 pb-16">
+    <div class="bg-slate-900 border border-slate-700 w-full max-w-md max-h-[82vh] overflow-y-auto rounded-2xl p-4 sm:p-5 shadow-2xl space-y-3.5">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-bold text-white">Hantera signaturer / initialer</h3>
+        <button type="button" id="btn-close-tech" class="w-8 h-8 rounded-full bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center">X</button>
+      </div>
+      <p class="text-xs text-slate-300">Snabbvalen visas direkt i mekanikerns statusruta. Standardlistan innehåller alla 13 initialer.</p>
+      <div class="flex gap-2">
+        <input type="text" id="new-tech-code-input" maxlength="8" placeholder="T.ex. KAn"
+          class="flex-1 bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500" />
+        <button type="button" id="btn-add-tech-code" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white">Lägg till</button>
+      </div>
+      <div id="admin-tech-chips" class="flex flex-wrap gap-1.5 pt-1"></div>
+      <div class="flex justify-end gap-2 pt-2 border-t border-slate-800">
+        <button type="button" id="btn-reset-techs" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-amber-300">Återställ 13 standard</button>
+        <button type="button" id="btn-done-tech" class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-xs font-bold text-white">Klar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    window.addEventListener("error", function (ev) {
+      const banner = document.getElementById("error-banner");
+      if (banner) {
+        banner.classList.remove("hidden");
+        banner.textContent = `Skriptfel: ${ev.message || "Okänt fel"}`;
+      }
+    });
+
+    function createEl(tag, className, textContent) {
+      const el = document.createElement(tag);
+      if (className) el.className = className;
+      if (textContent !== undefined && textContent !== null) el.textContent = String(textContent);
+      return el;
     }
 
-    // =========================================================================
-    // 2. FAST MASKINLISTA (69 enheter inkl. låst linje 601 på PoEx)
-    // =========================================================================
-    const DEPARTMENTS = [
-      {
-        name: "Formsprutning",
-        machines: ["201","202","203","204","205","208","209","211","213","215","216","218","219","220","221","222","223","224","225","226","227","228","229","230","231","232"]
-      },
-      {
-        name: "PVC",
-        machines: ["101","102","103","104","105","106","107","108","109","110","111","112"]
-      },
-      {
-        name: "PoEx",
-        machines: ["601","602","603","604","605","606","607","608","609","610","611","612"] // 601 permanent låst i kod
-      },
-      {
-        name: "Granulering",
-        machines: ["G1","G2","G3","G4","G5","G6"]
-      },
-      {
-        name: "Kvarnar",
-        machines: ["Kvarn 1","Kvarn 2","Kvarn 3","Kvarn 4","Kvarn 5","Kvarn 6","Kvarn 7"]
-      },
-      {
-        name: "Bearbetning",
-        machines: ["B1","B2","B3","B4","B5","B6"]
+    function generateDefaultMachines() {
+      const list = [];
+      for (let i = 401; i <= 411; i += 1) {
+        list.push({ id: `pvc-${i}`, name: `${i}`, dept: "PVC", status: "GREEN", note: "", updatedBy: "", stoppedAt: null, reminder: "" });
       }
-    ];
+      for (let i = 301; i <= 318; i += 1) {
+        list.push({ id: `poex-${i}`, name: `${i}`, dept: "PoEx", status: "GREEN", note: "", updatedBy: "", stoppedAt: null, reminder: "" });
+      }
+      list.push({ id: "poex-601", name: "601", dept: "PoEx", status: "GREEN", note: "", updatedBy: "", stoppedAt: null, reminder: "" });
+      const formLines = [
+        201, 202, 203, 204, 205, 208, 209, 211, 213, 215, 216, 218,
+        219, 220, 221, 222, 223, 224, 225, 226, 227, 228, 229, 230, 231, 232
+      ];
+      formLines.forEach(function (num) {
+        list.push({ id: `form-${num}`, name: `${num}`, dept: "Formsprutning", status: "GREEN", note: "", updatedBy: "", stoppedAt: null, reminder: "" });
+      });
+      const bearbetningLines = [502, 707, 711, 712, 715, 716, 721];
+      bearbetningLines.forEach(function (num) {
+        list.push({ id: `bearb-${num}`, name: `${num}`, dept: "Bearbetning", status: "GREEN", note: "", updatedBy: "", stoppedAt: null, reminder: "" });
+      });
+      const kvarnar = [
+        { id: "kvarn-1", name: "Kvarn 1" },
+        { id: "kvarn-2", name: "Kvarn 2" },
+        { id: "kvarn-3", name: "Kvarn 3" },
+        { id: "kvarn-4", name: "Kvarn 4" },
+        { id: "kvarn-5", name: "Kvarn 5" },
+        { id: "kvarn-fransson", name: "Fransson shredder" }
+      ];
+      kvarnar.forEach(function (k) {
+        list.push({ id: k.id, name: k.name, dept: "Kvarnar", status: "GREEN", note: "", updatedBy: "", stoppedAt: null, reminder: "" });
+      });
+      return list;
+    }
+
+    function ensurePermanentLines(machineList) {
+      if (!Array.isArray(machineList)) return generateDefaultMachines();
+      const has601 = machineList.some(function (m) {
+        return m && m.dept === "PoEx" && String(m.name).trim() === "601";
+      });
+      if (!has601) {
+        machineList.push({
+          id: "poex-601",
+          name: "601",
+          dept: "PoEx",
+          status: "GREEN",
+          note: "",
+          updatedBy: "",
+          stoppedAt: null,
+          reminder: ""
+        });
+        machineList.sort(function (a, b) {
+          return String(a.name).localeCompare(String(b.name), "sv", { numeric: true });
+        });
+      }
+      return machineList;
+    }
+
+    const STORAGE_KEY_MACHINES = "andon_machines_v15";
+    const STORAGE_KEY_TOP_BANNER = "andon_top_banner_v1";
+    const STORAGE_KEY_CAL_EVENTS = "andon_calendar_events_v1";
+    const STORAGE_KEY_USER = "andon_last_user_v1";
+    const STORAGE_KEY_FB_URL = "andon_firebase_url_v1";
+    const STORAGE_KEY_SOUND = "andon_sound_enabled_v1";
+    const STORAGE_KEY_ADMIN_PIN = "andon_admin_pin_v1";
+    const STORAGE_KEY_MECH_PIN = "andon_mech_pin_v1";
+    const STORAGE_KEY_MECH_UNLOCKED = "andon_mech_unlocked_v1";
+    const DEFAULT_ADMIN_PIN = "1979";
+    const DEFAULT_MECH_PIN = "1234";
+
+    function createDefaultTopBanner() {
+      return { prio1: "", prio2: "", prio3: "", dailyInfo: "" };
+    }
+
+    let machines = [];
+    let topBanner = createDefaultTopBanner();
+    let calendarEvents = [];
+    let calCompactWeek = false;
+    let calViewDate = new Date();
+    let calSelectedIso = toIsoDateStr(new Date());
+    let editingEventId = null;
+    let currentFilter = "ALL";
+    let editMode = false;
+    let mechUnlocked = localStorage.getItem(STORAGE_KEY_MECH_UNLOCKED) === "true";
+    let adminUnlocked = false;
+    let pendingAuthLevel = null; // "MECH" or "ADMIN"
+    let pendingAuthAction = null;
+    let changingPinTarget = "ADMIN"; // "MECH" or "ADMIN"
+    let adminPin = localStorage.getItem(STORAGE_KEY_ADMIN_PIN) || DEFAULT_ADMIN_PIN;
+    let mechPin = localStorage.getItem(STORAGE_KEY_MECH_PIN) || DEFAULT_MECH_PIN;
+    let tvMode = false;
+    let selectedMachineId = null;
+    let editingMachineId = null;
+    const DEFAULT_FIREBASE_URL = "https://andon-d24b0-default-rtdb.europe-west1.firebasedatabase.app";
+    let firebaseUrl = localStorage.getItem(STORAGE_KEY_FB_URL) || DEFAULT_FIREBASE_URL;
+    let soundEnabled = localStorage.getItem(STORAGE_KEY_SOUND) === "true";
+    let syncInterval = null;
+    let lastRedIds = new Set();
+    let undoSnapshot = null;
+    let undoTimer = null;
+    let isPushing = false;
+    let lastLocalSaveAt = 0;
+
 
     const DEFAULT_TECHS = ["LÅA", "HCa", "HSa", "JEr", "JOh", "JRe", "JBo", "TCa", "MLi", "GGi", "JJo", "SSc", "RSa"];
-    const ADMIN_PIN = "1234";
+    const STORAGE_KEY_TECHS = "andon_techs_v1";
+    const STORAGE_KEY_RESOLVED = "andon_resolved_log_v1";
+    let technicians = [];
+    let resolvedLog = [];
 
-    // Ladda sparat lokalt tillstånd direkt som grund
-    let machineStates = JSON.parse(localStorage.getItem("andon_machines") || "{}");
-    let technicians = JSON.parse(localStorage.getItem("andon_techs") || "null") || [...DEFAULT_TECHS];
-    let calendarEvents = JSON.parse(localStorage.getItem("andon_calendar") || "{}");
-    let recentResolved = JSON.parse(localStorage.getItem("andon_resolved") || "[]");
-
-    let filterOnlyIssues = false;
-    let isAdminUnlocked = false;
-    let currentModalStatus = "ok";
-    let calViewDate = new Date();
-
-    function saveLocalBackup() {
-      localStorage.setItem("andon_machines", JSON.stringify(machineStates));
-      localStorage.setItem("andon_techs", JSON.stringify(technicians));
-      localStorage.setItem("andon_calendar", JSON.stringify(calendarEvents));
-      localStorage.setItem("andon_resolved", JSON.stringify(recentResolved));
-    }
-
-    // =========================================================================
-    // 3. INITIERING & REALTIDSSYNK
-    // =========================================================================
-    function init() {
-      updateClock();
-      setInterval(updateClock, 1000);
-      populateCalendarMachineDropdown();
-
-      // Fyll alltid rullistor och tavla OMEDELBART med standard/lokal data
-      renderTechnicianDropdowns();
-      renderAdminTechList();
-      renderUpcomingEvents();
-      renderResolvedLog();
-      renderBoard();
-
-      if (db) {
-        // Anslutningsindikator
-        db.ref(".info/connected").on("value", (snap) => {
-          const dot = document.getElementById("conn-dot");
-          if (snap.val() === true) {
-            dot.className = "h-3.5 w-3.5 rounded-full bg-emerald-400 animate-pulse";
-            dot.title = "Ansluten till Firebase (Realtidssynk aktiv)";
-          } else {
-            dot.className = "h-3.5 w-3.5 rounded-full bg-amber-400";
-            dot.title = "Lokal sparläge (Kontrollera Firebase databaseURL för molnsynk)";
-          }
-        });
-
-        db.ref("machines").on("value", (snap) => {
-          if (snap.val()) {
-            machineStates = snap.val();
-            saveLocalBackup();
-            renderBoard();
-          }
-        });
-
-        db.ref("technicians").on("value", (snap) => {
-          const val = snap.val();
-          if (val && Array.isArray(val) && val.length > 0) {
-            technicians = val;
-            saveLocalBackup();
-            renderTechnicianDropdowns();
-            renderAdminTechList();
-          } else {
-            db.ref("technicians").set(technicians).catch(() => {});
-          }
-        });
-
-        db.ref("calendar").on("value", (snap) => {
-          if (snap.val() !== null) {
-            calendarEvents = snap.val() || {};
-            saveLocalBackup();
-            renderUpcomingEvents();
-            renderCalendarGrid();
-            renderBoard();
-          }
-        });
-
-        db.ref("resolvedLog").limitToLast(5).on("value", (snap) => {
-          if (snap.val()) {
-            recentResolved = Object.values(snap.val()).reverse();
-            saveLocalBackup();
-            renderResolvedLog();
-          }
-        });
-      }
-    }
-
-    function updateClock() {
-      const now = new Date();
-      document.getElementById("clock").textContent = now.toLocaleTimeString("sv-SE", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-    }
-
-    // =========================================================================
-    // 4. ADMIN-LÄGE & HANTERING AV INITIALER
-    // =========================================================================
-    function toggleAdminMode() {
-      if (isAdminUnlocked) {
-        isAdminUnlocked = false;
-        document.getElementById("admin-panel").classList.add("hidden");
-        document.getElementById("admin-icon").textContent = "🔒";
-        document.getElementById("admin-label").textContent = "Admin låst";
-        return;
-      }
-      const pin = prompt("Ange Admin-PIN för att hantera personal:");
-      if (pin === ADMIN_PIN) {
-        isAdminUnlocked = true;
-        document.getElementById("admin-panel").classList.remove("hidden");
-        document.getElementById("admin-icon").textContent = "🔓";
-        document.getElementById("admin-label").textContent = "Lås Admin";
-        renderAdminTechList();
-      } else if (pin !== null) {
-        alert("Fel PIN-kod.");
-      }
-    }
-
-    function addTechnician() {
-      if (!isAdminUnlocked) return;
-      const input = document.getElementById("new-tech-input");
-      const raw = input.value.trim();
-      if (!raw) return;
-      if (technicians.some(t => t.toLowerCase() === raw.toLowerCase())) {
-        alert("Initialerna finns redan i listan.");
-        return;
-      }
-      technicians = [...technicians, raw];
-      saveLocalBackup();
-      renderTechnicianDropdowns();
-      renderAdminTechList();
-      if (db) db.ref("technicians").set(technicians).catch(() => {});
-      input.value = "";
-    }
-
-    function removeTechnician(name) {
-      if (!isAdminUnlocked) return;
-      if (!confirm(`Ta bort ${name} från listan?`)) return;
-      technicians = technicians.filter(t => t !== name);
-      saveLocalBackup();
-      renderTechnicianDropdowns();
-      renderAdminTechList();
-      if (db) db.ref("technicians").set(technicians).catch(() => {});
-    }
-
-    function renderAdminTechList() {
-      const container = document.getElementById("admin-tech-list");
-      container.innerHTML = technicians.map(t => `
-        <span class="inline-flex items-center gap-1 bg-slate-900 border border-slate-600 text-slate-200 text-xs px-2 py-1 rounded-md">
-          <b>${t}</b>
-          <button onclick="removeTechnician('${t}')" class="text-red-400 hover:text-red-300 font-bold ml-1" title="Ta bort">&times;</button>
-        </span>
-      `).join("");
-    }
-
-    function renderTechnicianDropdowns() {
-      const selects = ["modal-assignee", "modal-updated-by", "cal-assignee"];
-      selects.forEach(id => {
-        const el = document.getElementById(id);
-        if (!el) return;
-        const currentVal = el.value;
-        const placeholder = id === "modal-updated-by" ? "Välj dina initialer..." : "-- Ingen vald --";
-        el.innerHTML = `<option value="">${placeholder}</option>` +
-          technicians.map(t => `<option value="${t}">${t}</option>`).join("");
-        if (currentVal && technicians.includes(currentVal)) {
-          el.value = currentVal;
+    function loadTechnicians() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_TECHS);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) return parsed;
         }
-      });
+      } catch (e) {}
+      return [...DEFAULT_TECHS];
     }
 
-    // =========================================================================
-    // 5. RENDERING AV DRIFTSTATUS-TAVLAN
-    // =========================================================================
-    function toggleIssueFilter() {
-      filterOnlyIssues = !filterOnlyIssues;
-      const btn = document.getElementById("btn-filter-issues");
-      if (filterOnlyIssues) {
-        btn.classList.remove("bg-slate-800", "text-slate-200");
-        btn.classList.add("bg-amber-500", "text-slate-950", "border-amber-400");
-        btn.textContent = "Visar endast avvikelser (Klicka för alla)";
-      } else {
-        btn.classList.add("bg-slate-800", "text-slate-200");
-        btn.classList.remove("bg-amber-500", "text-slate-950", "border-amber-400");
-        btn.textContent = "Visa endast avvikelser";
-      }
-      renderBoard();
+    function saveTechnicians() {
+      lastLocalSaveAt = Date.now();
+      localStorage.setItem(STORAGE_KEY_TECHS, JSON.stringify(technicians));
+      if (firebaseUrl) pushToCloud();
     }
 
-    function getMachineUpcomingEvents(machineId) {
-      const todayStr = new Date().toISOString().slice(0, 10);
-      const nextWeek = new Date();
-      nextWeek.setDate(nextWeek.getDate() + 7);
-      const nextWeekStr = nextWeek.toISOString().slice(0, 10);
-
-      return Object.values(calendarEvents).filter(ev =>
-        ev.machineId === machineId && ev.date >= todayStr && ev.date <= nextWeekStr
-      );
-    }
-
-    function renderBoard() {
-      const container = document.getElementById("departments-container");
-      let okCount = 0, warnCount = 0, stopCount = 0;
-
-      DEPARTMENTS.forEach(dept => {
-        dept.machines.forEach(m => {
-          const id = `${dept.name}_${m}`;
-          const st = (machineStates[id] && machineStates[id].status) || "ok";
-          if (st === "ok") okCount++;
-          else if (st === "warn") warnCount++;
-          else if (st === "stop") stopCount++;
+    function renderQuickTechPills() {
+      const wrap = document.getElementById("quick-tech-pills");
+      if (!wrap) return;
+      wrap.replaceChildren();
+      const currentVal = document.getElementById("modal-user-input").value.trim();
+      technicians.forEach(function (code) {
+        const active = currentVal.toLowerCase() === code.toLowerCase();
+        const cls = active
+          ? "px-2 py-0.5 rounded text-[11px] font-bold bg-blue-600 text-white border border-blue-400 cursor-pointer"
+          : "px-2 py-0.5 rounded text-[11px] font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 cursor-pointer";
+        const b = createEl("button", cls, code);
+        b.type = "button";
+        b.addEventListener("click", function () {
+          document.getElementById("modal-user-input").value = code;
+          localStorage.setItem(STORAGE_KEY_USER, code);
+          renderQuickTechPills();
         });
-      });
-
-      document.getElementById("count-ok").textContent = okCount;
-      document.getElementById("count-warn").textContent = warnCount;
-      document.getElementById("count-stop").textContent = stopCount;
-
-      container.innerHTML = DEPARTMENTS.map(dept => {
-        const cards = dept.machines.map(m => {
-          const id = `${dept.name}_${m}`;
-          const data = machineStates[id] || { status: "ok" };
-          const status = data.status || "ok";
-          const plannedEvents = getMachineUpcomingEvents(id);
-
-          if (filterOnlyIssues && status === "ok" && !data.waitingParts && plannedEvents.length === 0) {
-            return "";
-          }
-
-          const statusClass = status === "stop" ? "status-stop" : status === "warn" ? "status-warn" : "status-ok";
-          const badge = status === "stop" ? "🔴 STOPP" : status === "warn" ? "🟡 ANM" : "🟢 OK";
-
-          return `
-            <div onclick="openMachineModal('${dept.name}', '${m}')"
-                 class="${statusClass} border-2 rounded-xl p-3 cursor-pointer hover:brightness-110 transition flex flex-col justify-between min-h-[105px] shadow">
-              <div class="flex items-start justify-between gap-1">
-                <span class="font-extrabold text-lg text-white leading-tight">${m}</span>
-                <span class="text-[11px] font-bold px-1.5 py-0.5 rounded bg-black/30 text-white whitespace-nowrap">${badge}</span>
-              </div>
-
-              <div class="flex flex-wrap gap-1 my-1.5">
-                ${data.assignee ? `<span class="text-[11px] font-bold bg-sky-900/90 text-sky-200 border border-sky-600 px-1.5 py-0.5 rounded">👷 ${data.assignee}</span>` : ""}
-                ${data.waitingParts ? `<span class="text-[11px] font-bold bg-orange-900/95 text-orange-200 border border-orange-500 px-1.5 py-0.5 rounded">📦 Delar${data.partsEta ? ": " + data.partsEta : ""}</span>` : ""}
-                ${plannedEvents.length > 0 ? `<span class="text-[11px] font-bold bg-indigo-900/95 text-indigo-200 border border-indigo-400 px-1.5 py-0.5 rounded" title="${plannedEvents.map(e => e.date + ': ' + e.title).join(', ')}">📅 ${plannedEvents[0].date.slice(5)}</span>` : ""}
-              </div>
-
-              ${data.note ? `<p class="text-xs text-slate-100 line-clamp-2 bg-black/25 rounded px-1.5 py-1 mt-1">${data.note}</p>` : ""}
-
-              ${data.updatedAt ? `
-                <div class="text-[10px] text-slate-300/80 mt-1.5 pt-1 border-t border-white/10 flex justify-between">
-                  <span>${data.updatedBy ? "Av: " + data.updatedBy : ""}</span>
-                  <span>${data.updatedAt}</span>
-                </div>
-              ` : ""}
-            </div>
-          `;
-        }).join("");
-
-        if (!cards.trim()) return "";
-
-        return `
-          <section class="bg-slate-900/60 border border-slate-800 rounded-2xl p-3.5">
-            <div class="flex items-center justify-between mb-3">
-              <h2 class="text-base font-bold uppercase tracking-wider text-slate-200">${dept.name}</h2>
-              <span class="text-xs text-slate-400">${dept.machines.length} enheter</span>
-            </div>
-            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8 gap-2.5">
-              ${cards}
-            </div>
-          </section>
-        `;
-      }).join("");
-
-      if (!container.innerHTML.trim()) {
-        container.innerHTML = `<div class="text-center py-16 text-slate-400 text-lg">🎉 Inga aktiva stopp, anmärkningar eller avvikelser just nu!</div>`;
-      }
-    }
-
-    // =========================================================================
-    // 6. MODAL FÖR MASKINSTATUS & SKIFTLOGG
-    // =========================================================================
-    function openMachineModal(deptName, machineName) {
-      // Säkerställ att initialerna alltid är uppdaterade i rullistorna när modalen öppnas
-      renderTechnicianDropdowns();
-
-      const id = `${deptName}_${machineName}`;
-      const data = machineStates[id] || { status: "ok" };
-
-      document.getElementById("modal-machine-id").value = id;
-      document.getElementById("modal-dept").textContent = deptName;
-      document.getElementById("modal-title").textContent = `Maskin / Linje ${machineName}`;
-
-      selectModalStatus(data.status || "ok");
-      document.getElementById("modal-assignee").value = data.assignee || "";
-      document.getElementById("modal-updated-by").value = data.updatedBy || "";
-      document.getElementById("modal-waiting-parts").checked = !!data.waitingParts;
-      document.getElementById("modal-parts-eta").value = data.partsEta || "";
-      document.getElementById("modal-note").value = data.note || "";
-      togglePartsInput();
-
-      const modal = document.getElementById("machine-modal");
-      modal.classList.remove("hidden");
-      modal.classList.add("flex");
-    }
-
-    function closeMachineModal() {
-      const modal = document.getElementById("machine-modal");
-      modal.classList.add("hidden");
-      modal.classList.remove("flex");
-    }
-
-    function selectModalStatus(st) {
-      currentModalStatus = st;
-      ["ok", "warn", "stop"].forEach(s => {
-        const btn = document.getElementById(`st-btn-${s}`);
-        if (s === st) {
-          btn.classList.add("ring-2", "ring-white", "scale-[1.02]");
-        } else {
-          btn.classList.remove("ring-2", "ring-white", "scale-[1.02]");
-        }
+        wrap.appendChild(b);
       });
     }
 
-    function togglePartsInput() {
-      const checked = document.getElementById("modal-waiting-parts").checked;
-      document.getElementById("parts-eta-wrapper").classList.toggle("hidden", !checked);
+    function openTechModal() {
+      if (!adminUnlocked) return;
+      renderAdminTechChips();
+      document.getElementById("new-tech-code-input").value = "";
+      document.getElementById("tech-modal").classList.remove("hidden");
     }
 
-    function saveMachineStatus() {
-      const id = document.getElementById("modal-machine-id").value;
-      const updatedBy = document.getElementById("modal-updated-by").value;
-      if (!updatedBy) {
-        alert("Välj dina initialer under 'Uppdaterad av' så skiftet ser vem som uppdaterat.");
-        return;
-      }
+    function closeTechModal() {
+      document.getElementById("tech-modal").classList.add("hidden");
+    }
 
-      const prevData = machineStates[id] || { status: "ok" };
-      const nowStr = new Date().toLocaleString("sv-SE", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
+    function renderAdminTechChips() {
+      const box = document.getElementById("admin-tech-chips");
+      if (!box) return;
+      box.replaceChildren();
+      const btn = document.getElementById("btn-manage-techs");
+      if (btn) btn.textContent = `Initialer (${technicians.length} st)`;
+      technicians.forEach(function (code) {
+        const chip = createEl("span", "inline-flex items-center gap-1.5 bg-slate-950 border border-slate-700 text-xs text-slate-200 px-2.5 py-1 rounded-lg");
+        chip.appendChild(createEl("b", "", code));
+        const del = createEl("button", "text-red-400 hover:text-red-300 font-bold leading-none", "x");
+        del.type = "button";
+        del.addEventListener("click", function () {
+          technicians = technicians.filter(function (t) { return t !== code; });
+          saveTechnicians();
+          renderAdminTechChips();
+          renderQuickTechPills();
+        });
+        chip.appendChild(del);
+        box.appendChild(chip);
+      });
+    }
 
-      const newData = {
-        status: currentModalStatus,
-        assignee: currentModalStatus === "ok" ? "" : document.getElementById("modal-assignee").value,
-        waitingParts: currentModalStatus === "ok" ? false : document.getElementById("modal-waiting-parts").checked,
-        partsEta: currentModalStatus === "ok" ? "" : document.getElementById("modal-parts-eta").value.trim(),
-        note: currentModalStatus === "ok" ? "" : document.getElementById("modal-note").value.trim(),
-        updatedBy: updatedBy,
-        updatedAt: nowStr
-      };
-
-      if ((prevData.status === "stop" || prevData.status === "warn") && currentModalStatus === "ok") {
-        const [dept, mName] = id.split("_");
-        const logEntry = {
-          machine: `${dept} ${mName}`,
-          note: prevData.note || "Åtgärdad",
-          by: updatedBy,
-          time: nowStr
-        };
-        recentResolved.unshift(logEntry);
-        recentResolved = recentResolved.slice(0, 5);
-        renderResolvedLog();
-        if (db) db.ref("resolvedLog").push(logEntry).catch(() => {});
-      }
-
-      machineStates[id] = newData;
-      saveLocalBackup();
-      renderBoard();
-      if (db) db.ref(`machines/${id}`).set(newData).catch(() => {});
-      closeMachineModal();
+    function togglePartsEtaField() {
+      const chk = document.getElementById("modal-waiting-parts");
+      const wrap = document.getElementById("modal-parts-eta-wrap");
+      if (!chk || !wrap) return;
+      wrap.classList.toggle("hidden", !chk.checked);
     }
 
     function renderResolvedLog() {
-      const list = document.getElementById("recent-resolved");
-      if (!recentResolved.length) {
-        list.innerHTML = `<li class="text-slate-500 italic">Inga nyligen stängda ärenden loggade.</li>`;
+      const listEl = document.getElementById("resolved-log-list");
+      if (!listEl) return;
+      listEl.replaceChildren();
+      if (!Array.isArray(resolvedLog) || resolvedLog.length === 0) {
+        listEl.appendChild(createEl("div", "text-slate-500 italic col-span-full", "Inga nyligen stängda ärenden loggade."));
         return;
       }
-      list.innerHTML = recentResolved.map(item => `
-        <li class="flex items-center justify-between bg-slate-800/70 px-2.5 py-1 rounded border border-slate-700/70">
-          <span class="truncate pr-2"><b class="text-emerald-300">${item.machine}:</b> ${item.note}</span>
-          <span class="text-[11px] text-slate-400 whitespace-nowrap">${item.by} • ${item.time}</span>
-        </li>
-      `).join("");
-    }
-
-    // =========================================================================
-    // 7. KALENDER & MASKINKOPPLING
-    // =========================================================================
-    function populateCalendarMachineDropdown() {
-      const sel = document.getElementById("cal-machine");
-      DEPARTMENTS.forEach(dept => {
-        const group = document.createElement("optgroup");
-        group.label = dept.name;
-        dept.machines.forEach(m => {
-          const opt = document.createElement("option");
-          opt.value = `${dept.name}_${m}`;
-          opt.textContent = `${dept.name} – ${m}`;
-          group.appendChild(opt);
-        });
-        sel.appendChild(group);
+      resolvedLog.slice(0, 5).forEach(function (item) {
+        const card = createEl("div", "bg-slate-950/90 border border-slate-800 rounded-xl px-2.5 py-2 space-y-0.5 min-w-0");
+        const top = createEl("div", "flex items-center justify-between gap-1");
+        top.appendChild(createEl("span", "font-bold text-emerald-300 truncate", item.machine || ""));
+        top.appendChild(createEl("span", "text-[10px] text-slate-400 shrink-0", item.time || ""));
+        card.appendChild(top);
+        card.appendChild(createEl("div", "text-[11px] text-slate-200 truncate", item.note || "Åtgärdad"));
+        if (item.by) {
+          card.appendChild(createEl("div", "text-[10px] text-slate-400 truncate", `Av: ${item.by}`));
+        }
+        listEl.appendChild(card);
       });
     }
 
-    function openCalendarModal() {
-      renderTechnicianDropdowns();
-      document.getElementById("cal-date").value = new Date().toISOString().slice(0, 10);
-      renderCalendarGrid();
-      const modal = document.getElementById("calendar-modal");
-      modal.classList.remove("hidden");
-      modal.classList.add("flex");
+    function populateCalendarMachineOptions() {
+      const sel = document.getElementById("cal-event-machine");
+      if (!sel) return;
+      const prev = sel.value;
+      while (sel.options.length > 1) sel.remove(1);
+      machines.forEach(function (m) {
+        const opt = document.createElement("option");
+        opt.value = m.id;
+        opt.textContent = `${m.dept} – ${m.name}`;
+        sel.appendChild(opt);
+      });
+      if (prev) sel.value = prev;
     }
 
-    function closeCalendarModal() {
-      const modal = document.getElementById("calendar-modal");
-      modal.classList.add("hidden");
-      modal.classList.remove("flex");
+    function getIsoWeekNumber(dateObj) {
+      const target = new Date(Date.UTC(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate()));
+      const dayNum = target.getUTCDay() || 7;
+      target.setUTCDate(target.getUTCDate() + 4 - dayNum);
+      const yearStart = new Date(Date.UTC(target.getUTCFullYear(), 0, 1));
+      return Math.ceil((((target - yearStart) / 86400000) + 1) / 7);
     }
 
-    function addCalendarEvent() {
-      const date = document.getElementById("cal-date").value;
-      const machineId = document.getElementById("cal-machine").value;
-      const assignee = document.getElementById("cal-assignee").value;
-      const title = document.getElementById("cal-title").value.trim();
+    function renderTopBanner() {
+      const p1 = (topBanner && topBanner.prio1) ? topBanner.prio1.trim() : "";
+      const p2 = (topBanner && topBanner.prio2) ? topBanner.prio2.trim() : "";
+      const p3 = (topBanner && topBanner.prio3) ? topBanner.prio3.trim() : "";
+      const info = (topBanner && topBanner.dailyInfo) ? topBanner.dailyInfo.trim() : "";
 
-      if (!date || !title) {
-        alert("Fyll i datum och beskrivning.");
+      const elP1 = document.getElementById("display-prio-1");
+      const elP2 = document.getElementById("display-prio-2");
+      const elP3 = document.getElementById("display-prio-3");
+      const elInfo = document.getElementById("display-daily-info");
+      const quickEditBtn = document.getElementById("btn-quick-edit-info");
+
+      elP1.textContent = p1 || "Ingen prio 1 angiven";
+      elP1.className = p1 ? "text-xs sm:text-sm font-semibold text-white truncate" : "text-xs sm:text-sm italic text-red-200/60 truncate";
+
+      elP2.textContent = p2 || "Ingen prio 2 angiven";
+      elP2.className = p2 ? "text-xs sm:text-sm font-semibold text-white truncate" : "text-xs sm:text-sm italic text-amber-200/60 truncate";
+
+      elP3.textContent = p3 || "Ingen prio 3 angiven";
+      elP3.className = p3 ? "text-xs sm:text-sm font-semibold text-white truncate" : "text-xs sm:text-sm italic text-sky-200/60 truncate";
+
+      elInfo.textContent = info || "Inga särskilda meddelanden inlagda för idag.";
+      elInfo.className = info ? "text-xs sm:text-sm text-slate-100 whitespace-pre-line break-words mt-0.5" : "text-xs sm:text-sm italic text-slate-400 mt-0.5";
+
+      const nowDate = new Date();
+      const formattedDate = nowDate.toLocaleDateString("sv-SE", {
+        weekday: "long",
+        day: "numeric",
+        month: "short",
+        year: "numeric"
+      });
+      document.getElementById("display-today-date").textContent = formattedDate.charAt(0).toUpperCase() + formattedDate.slice(1);
+      document.getElementById("display-week-num").textContent = `Vecka ${getIsoWeekNumber(nowDate)}`;
+
+      if (editMode || adminUnlocked) {
+        quickEditBtn.classList.remove("hidden");
+      } else {
+        quickEditBtn.classList.add("hidden");
+      }
+    }
+
+    function openTopInfoModal() {
+      if (!adminUnlocked) {
+        requireAuth("ADMIN", function () {
+          openTopInfoModal();
+        });
+        return;
+      }
+      document.getElementById("input-prio-1").value = (topBanner && topBanner.prio1) || "";
+      document.getElementById("input-prio-2").value = (topBanner && topBanner.prio2) || "";
+      document.getElementById("input-prio-3").value = (topBanner && topBanner.prio3) || "";
+      document.getElementById("input-daily-info").value = (topBanner && topBanner.dailyInfo) || "";
+      document.getElementById("top-info-modal").classList.remove("hidden");
+      setTimeout(function () { document.getElementById("input-prio-1").focus(); }, 50);
+    }
+
+    function clearTopInfoFields() {
+      document.getElementById("input-prio-1").value = "";
+      document.getElementById("input-prio-2").value = "";
+      document.getElementById("input-prio-3").value = "";
+      document.getElementById("input-daily-info").value = "";
+      document.getElementById("input-prio-1").focus();
+    }
+
+    function closeTopInfoModal() {
+      document.getElementById("top-info-modal").classList.add("hidden");
+    }
+
+    function saveTopInfo() {
+      if (!adminUnlocked) return;
+      topBanner = {
+        prio1: document.getElementById("input-prio-1").value.trim(),
+        prio2: document.getElementById("input-prio-2").value.trim(),
+        prio3: document.getElementById("input-prio-3").value.trim(),
+        dailyInfo: document.getElementById("input-daily-info").value.trim()
+      };
+      saveLocal();
+      renderTopBanner();
+      closeTopInfoModal();
+      showUndoToast("Prio 1–3 och dagens info uppdaterad", null);
+    }
+
+    function updateAccessUI() {
+      const mechBtn = document.getElementById("btn-mech-access");
+      const mechIcon = document.getElementById("mech-lock-icon");
+      const mechLabel = document.getElementById("mech-access-label");
+      const addBtn = document.getElementById("btn-open-add");
+
+      if (mechUnlocked) {
+        mechBtn.className = "px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-emerald-950/90 hover:bg-emerald-900 text-emerald-300 border border-emerald-700/80 transition flex items-center gap-1";
+        mechIcon.textContent = "🔓";
+        mechLabel.textContent = "Mekaniker";
+      } else {
+        mechBtn.className = "px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-amber-950/90 hover:bg-amber-900 text-amber-300 border border-amber-700/80 transition flex items-center gap-1";
+        mechIcon.textContent = "🔒";
+        mechLabel.textContent = "Läsläge (Lås upp)";
+      }
+
+      if (adminUnlocked) {
+        addBtn.classList.remove("hidden");
+      } else {
+        addBtn.classList.add("hidden");
+      }
+    }
+
+    function playAlertChime() {
+      if (!soundEnabled) return;
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        const ctx = new AudioCtx();
+        const now = ctx.currentTime;
+        const tones = [880, 659.25];
+        tones.forEach(function (freq, idx) {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(freq, now + idx * 0.18);
+          gain.gain.setValueAtTime(0.001, now + idx * 0.18);
+          gain.gain.exponentialRampToValueAtTime(0.25, now + idx * 0.18 + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.18 + 0.45);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + idx * 0.18);
+          osc.stop(now + idx * 0.18 + 0.5);
+        });
+      } catch (e) {}
+    }
+
+    function updateSoundButton() {
+      const btn = document.getElementById("btn-sound");
+      const label = document.getElementById("sound-label");
+      if (soundEnabled) {
+        btn.classList.add("bg-emerald-950", "border-emerald-700", "text-emerald-300");
+        btn.classList.remove("bg-slate-800", "border-slate-700", "text-slate-300");
+        label.textContent = "Ljud: PÅ";
+      } else {
+        btn.classList.remove("bg-emerald-950", "border-emerald-700", "text-emerald-300");
+        btn.classList.add("bg-slate-800", "border-slate-700", "text-slate-300");
+        label.textContent = "Ljud: AV";
+      }
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      localStorage.setItem(STORAGE_KEY_SOUND, String(soundEnabled));
+      updateSoundButton();
+      if (soundEnabled) playAlertChime();
+    }
+
+    function saveLocal() {
+      lastLocalSaveAt = Date.now();
+      localStorage.setItem(STORAGE_KEY_MACHINES, JSON.stringify(machines));
+      localStorage.setItem(STORAGE_KEY_TOP_BANNER, JSON.stringify(topBanner));
+      localStorage.setItem(STORAGE_KEY_CAL_EVENTS, JSON.stringify(calendarEvents));
+      if (firebaseUrl) pushToCloud();
+    }
+
+    function updateSyncBadge(state) {
+      const dot = document.getElementById("sync-dot");
+      const label = document.getElementById("sync-label");
+      if (state === "connected") {
+        dot.className = "w-2 h-2 rounded-full bg-emerald-400";
+        label.textContent = "Synkad";
+      } else if (state === "connecting") {
+        dot.className = "w-2 h-2 rounded-full bg-amber-400 animate-pulse";
+        label.textContent = "Ansluter...";
+      } else if (state === "error") {
+        dot.className = "w-2 h-2 rounded-full bg-red-500";
+        label.textContent = "Synkfel";
+      } else {
+        dot.className = "w-2 h-2 rounded-full bg-amber-400";
+        label.textContent = "Lokal";
+      }
+    }
+
+    async function pullFromCloud() {
+      if (!firebaseUrl || isPushing) return;
+      if (Date.now() - lastLocalSaveAt < 4000) return;
+      try {
+        const cleanUrl = firebaseUrl.replace(/\/$/, "");
+        const res = await fetch(`${cleanUrl}/andonBoard.json`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        updateSyncBadge("connected");
+        if (data) {
+          let changed = false;
+          if (typeof data.adminPin === "string" && data.adminPin.trim().length >= 4 && data.adminPin.trim() !== adminPin) {
+            adminPin = data.adminPin.trim();
+            localStorage.setItem(STORAGE_KEY_ADMIN_PIN, adminPin);
+          }
+          if (typeof data.mechPin === "string" && data.mechPin.trim().length >= 4 && data.mechPin.trim() !== mechPin) {
+            mechPin = data.mechPin.trim();
+            localStorage.setItem(STORAGE_KEY_MECH_PIN, mechPin);
+          }
+          if (data.topBanner && typeof data.topBanner === "object") {
+            const nextBanner = {
+              prio1: String(data.topBanner.prio1 || ""),
+              prio2: String(data.topBanner.prio2 || ""),
+              prio3: String(data.topBanner.prio3 || ""),
+              dailyInfo: String(data.topBanner.dailyInfo || "")
+            };
+            if (JSON.stringify(nextBanner) !== JSON.stringify(topBanner)) {
+              topBanner = nextBanner;
+              localStorage.setItem(STORAGE_KEY_TOP_BANNER, JSON.stringify(topBanner));
+              renderTopBanner();
+            }
+          }
+          if (Array.isArray(data.calendarEvents)) {
+            const sanitizedEvents = sanitizeCalendarEvents(data.calendarEvents);
+            if (JSON.stringify(sanitizedEvents) !== JSON.stringify(calendarEvents)) {
+              calendarEvents = sanitizedEvents;
+              localStorage.setItem(STORAGE_KEY_CAL_EVENTS, JSON.stringify(calendarEvents));
+              changed = true;
+            }
+          }
+          if (Array.isArray(data.technicians) && data.technicians.length > 0) {
+            const cleanTechs = data.technicians.map(function (t) { return String(t || "").trim(); }).filter(Boolean);
+            if (cleanTechs.length > 0 && JSON.stringify(cleanTechs) !== JSON.stringify(technicians)) {
+              technicians = cleanTechs;
+              localStorage.setItem(STORAGE_KEY_TECHS, JSON.stringify(technicians));
+              renderAdminTechChips();
+              renderQuickTechPills();
+            }
+          }
+          if (Array.isArray(data.resolvedLog)) {
+            const cleanLog = data.resolvedLog.slice(0, 5).map(function (entry) {
+              return {
+                machine: String((entry && entry.machine) || ""),
+                note: String((entry && entry.note) || "Åtgärdad"),
+                by: String((entry && entry.by) || ""),
+                time: String((entry && entry.time) || "")
+              };
+            });
+            if (JSON.stringify(cleanLog) !== JSON.stringify(resolvedLog)) {
+              resolvedLog = cleanLog;
+              localStorage.setItem(STORAGE_KEY_RESOLVED, JSON.stringify(resolvedLog));
+              renderResolvedLog();
+            }
+          }
+          if (Array.isArray(data.machines)) {
+            const beforeLen = data.machines.length;
+            const normalizedMachines = data.machines.map(function (m) {
+              return Object.assign({}, m, {
+                waitingParts: Boolean(m && m.waitingParts),
+                partsEta: String((m && m.partsEta) || "")
+              });
+            });
+            const mergedMachines = ensurePermanentLines(normalizedMachines);
+            const incomingReds = mergedMachines.filter(function (m) { return m.status === "RED"; }).map(function (m) { return m.id; });
+            const hasNewStop = incomingReds.some(function (id) { return !lastRedIds.has(id); });
+            lastRedIds = new Set(incomingReds);
+            machines = mergedMachines;
+            localStorage.setItem(STORAGE_KEY_MACHINES, JSON.stringify(machines));
+            changed = true;
+            if (mergedMachines.length !== beforeLen) {
+              pushToCloud();
+            }
+            if (hasNewStop) playAlertChime();
+          }
+          if (changed) render();
+        } else if (data === null) {
+          pushToCloud();
+        }
+      } catch (err) {
+        updateSyncBadge("error");
+      }
+    }
+
+    async function pushToCloud() {
+      if (!firebaseUrl) return;
+      isPushing = true;
+      try {
+        const cleanUrl = firebaseUrl.replace(/\/$/, "");
+        await fetch(`${cleanUrl}/andonBoard.json`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            machines: machines,
+            topBanner: topBanner,
+            calendarEvents: calendarEvents,
+            technicians: technicians,
+            resolvedLog: resolvedLog,
+            adminPin: adminPin,
+            mechPin: mechPin,
+            updatedAt: Date.now()
+          })
+        });
+        updateSyncBadge("connected");
+      } catch (err) {
+        updateSyncBadge("error");
+      } finally {
+        isPushing = false;
+      }
+    }
+
+    function startCloudSync() {
+      updateSyncBadge("connecting");
+      pullFromCloud();
+      if (syncInterval) clearInterval(syncInterval);
+      syncInterval = setInterval(pullFromCloud, 3000);
+    }
+
+    function formatDuration(ms) {
+      if (!ms || ms < 0) return "00:00";
+      const totalSec = Math.floor(ms / 1000);
+      const hrs = Math.floor(totalSec / 3600);
+      const mins = Math.floor((totalSec % 3600) / 60);
+      const secs = totalSec % 60;
+      if (hrs > 0) return `${hrs}h ${String(mins).padStart(2, "0")}m`;
+      return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+    }
+
+    function updateTimers() {
+      const now = Date.now();
+      document.querySelectorAll("[data-stopped-at]").forEach(function (el) {
+        const stoppedAt = Number(el.getAttribute("data-stopped-at"));
+        if (stoppedAt) el.textContent = formatDuration(now - stoppedAt);
+      });
+      if (selectedMachineId) {
+        const m = machines.find(function (x) { return x.id === selectedMachineId; });
+        if (m && m.status === "RED" && m.stoppedAt) {
+          document.getElementById("modal-timer").textContent = formatDuration(now - m.stoppedAt);
+        }
+      }
+    }
+
+    function renderSpotlight(redMachines, now) {
+      const spotlightSec = document.getElementById("active-stops-section");
+      const spotlightGrid = document.getElementById("active-stops-grid");
+      spotlightGrid.replaceChildren();
+
+      if (redMachines.length === 0 || editMode) {
+        spotlightSec.classList.add("hidden");
         return;
       }
 
-      const ev = { id: "ev_" + Date.now(), date, machineId, assignee, title };
-      calendarEvents[ev.id] = ev;
-      saveLocalBackup();
-      renderUpcomingEvents();
-      renderCalendarGrid();
-      renderBoard();
-      if (db) db.ref(`calendar/${ev.id}`).set(ev).catch(() => {});
-      document.getElementById("cal-title").value = "";
+      spotlightSec.classList.remove("hidden");
+      redMachines.forEach(function (m) {
+        const cursorClass = mechUnlocked ? "cursor-pointer hover:bg-red-900/70" : "cursor-default";
+        const card = createEl("div", `${cursorClass} bg-red-950/70 border border-red-600/80 rounded-xl p-3 flex items-center justify-between gap-3 transition`);
+        card.addEventListener("click", function () { handleMachineClick(m.id); });
+
+        const left = createEl("div", "flex items-center gap-2.5 min-w-0");
+        left.appendChild(createEl("span", "w-3 h-3 rounded-full lamp-red shrink-0"));
+
+        const textWrap = createEl("div", "truncate");
+        const titleRow = createEl("div", "flex items-center gap-1.5");
+        titleRow.appendChild(createEl("span", "font-bold text-white text-base", m.name));
+        titleRow.appendChild(createEl("span", "text-[10px] uppercase font-semibold px-1.5 py-0.5 rounded bg-red-900/90 text-red-200", m.dept));
+        textWrap.appendChild(titleRow);
+
+        const partsLabel = m.waitingParts ? (m.partsEta ? ` [Delar: ${m.partsEta}]` : " [Väntar på reservdel]") : "";
+        const detailText = (m.note || "Fel rapporterat") + partsLabel;
+        const byText = m.updatedBy ? ` (${m.updatedBy})` : "";
+        textWrap.appendChild(createEl("p", "text-xs text-red-200 truncate mt-0.5", `${detailText}${byText}`));
+
+        if (m.reminder && m.reminder.trim()) {
+          const remBadge = createEl("div", "mt-1.5 inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-amber-500 text-slate-950 text-[11px] font-bold max-w-full");
+          remBadge.appendChild(createEl("span", "uppercase tracking-wider shrink-0", "PASSA PÅ:"));
+          remBadge.appendChild(createEl("span", "truncate", m.reminder.trim()));
+          textWrap.appendChild(remBadge);
+        }
+        left.appendChild(textWrap);
+
+        const right = createEl("div", "text-right shrink-0");
+        const timerEl = createEl("div", "font-mono text-sm font-bold text-red-300", formatDuration(now - m.stoppedAt));
+        timerEl.setAttribute("data-stopped-at", String(m.stoppedAt));
+        right.appendChild(timerEl);
+        right.appendChild(createEl("div", "text-[10px] text-red-400", mechUnlocked ? "Tryck för åtgärd" : "Läsläge"));
+
+        card.appendChild(left);
+        card.appendChild(right);
+        spotlightGrid.appendChild(card);
+      });
     }
 
-    function deleteCalendarEvent(id) {
-      delete calendarEvents[id];
-      saveLocalBackup();
-      renderUpcomingEvents();
-      renderCalendarGrid();
-      renderBoard();
-      if (db) db.ref(`calendar/${id}`).remove().catch(() => {});
+    function renderDepartments(search, now) {
+      const container = document.getElementById("departments-container");
+      container.replaceChildren();
+
+      const depts = ["PVC", "PoEx", "Formsprutning", "Bearbetning", "Kvarnar"];
+      machines.forEach(function (m) {
+        if (depts.indexOf(m.dept) === -1) depts.push(m.dept);
+      });
+
+      depts.forEach(function (dept) {
+        if (currentFilter !== "ALL" && currentFilter !== "RED" && currentFilter !== "REMINDER" && currentFilter !== dept) return;
+
+        let deptMachines = machines.filter(function (m) { return m.dept === dept; });
+        if (currentFilter === "RED") {
+          deptMachines = deptMachines.filter(function (m) { return m.status === "RED"; });
+        } else if (currentFilter === "REMINDER") {
+          deptMachines = deptMachines.filter(function (m) { return Boolean(m.reminder && m.reminder.trim()); });
+        }
+        if (search) {
+          deptMachines = deptMachines.filter(function (m) { return m.name.toLowerCase().indexOf(search) !== -1; });
+        }
+        if (deptMachines.length === 0) return;
+
+        const deptRed = deptMachines.filter(function (m) { return m.status === "RED"; }).length;
+        const section = createEl("section");
+
+        const header = createEl("div", "flex items-center justify-between mb-2");
+        const headerLeft = createEl("div", "flex items-center gap-2");
+        headerLeft.appendChild(createEl("h2", "text-sm sm:text-base font-bold text-slate-200", dept));
+        headerLeft.appendChild(createEl("span", "text-xs text-slate-500", `(${deptMachines.length} st)`));
+        header.appendChild(headerLeft);
+
+        if (deptRed > 0) {
+          header.appendChild(createEl("span", "text-xs font-semibold text-red-400", `${deptRed} stopp`));
+        } else {
+          header.appendChild(createEl("span", "text-xs text-emerald-500/80", "Alla i drift"));
+        }
+        section.appendChild(header);
+
+        const gridCols = dept === "Kvarnar"
+          ? "grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-1.5 sm:gap-2"
+          : "grid grid-cols-3 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-10 xl:grid-cols-11 gap-1.5 sm:gap-2";
+        const grid = createEl("div", gridCols);
+
+        deptMachines.forEach(function (m) {
+          const isRed = m.status === "RED";
+          const lampClass = isRed ? "lamp-red" : "lamp-green";
+
+          if (editMode) {
+            const editCard = createEl("div", "bg-slate-900 border border-amber-700/60 rounded-lg px-2 py-1.5 flex items-center justify-between gap-1");
+            const left = createEl("div", "flex items-center gap-1.5 min-w-0");
+            left.appendChild(createEl("span", `w-2.5 h-2.5 rounded-full ${lampClass} shrink-0`));
+            left.appendChild(createEl("span", "font-bold text-sm text-white truncate", m.name));
+
+            const actions = createEl("div", "flex items-center gap-1 shrink-0");
+            const editBtn = createEl("button", "px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[11px] text-slate-200", "Ändra");
+            editBtn.type = "button";
+            editBtn.addEventListener("click", function () { openEditMachineModal(m.id); });
+
+            const delBtn = createEl("button", "px-1.5 py-0.5 rounded bg-red-900 hover:bg-red-700 text-[11px] font-bold text-white", "Ta bort");
+            delBtn.type = "button";
+            delBtn.addEventListener("click", function () { deleteMachine(m.id); });
+
+            actions.appendChild(editBtn);
+            actions.appendChild(delBtn);
+            editCard.appendChild(left);
+            editCard.appendChild(actions);
+            grid.appendChild(editCard);
+            return;
+          }
+
+          const cardBg = isRed
+            ? (mechUnlocked ? "bg-red-950/60 border-red-600 hover:bg-red-900/60 cursor-pointer" : "bg-red-950/60 border-red-600 cursor-default")
+            : (mechUnlocked ? "bg-slate-900 border-slate-800 hover:border-slate-600 hover:bg-slate-800/80 cursor-pointer" : "bg-slate-900 border-slate-800 cursor-default");
+
+          const btn = createEl("button", `text-left ${cardBg} border rounded-lg px-2.5 py-2 transition flex flex-col justify-between min-h-[46px]`);
+          btn.type = "button";
+          btn.addEventListener("click", function () { handleMachineClick(m.id); });
+
+          const topRow = createEl("div", "flex items-center justify-between w-full gap-1.5");
+          topRow.appendChild(createEl("span", "font-bold text-sm sm:text-base text-white tracking-tight truncate", m.name));
+          topRow.appendChild(createEl("span", `w-2.5 h-2.5 rounded-full ${lampClass} shrink-0`));
+          btn.appendChild(topRow);
+
+          if (isRed) {
+            const subRow = createEl("div", "mt-1 flex items-center justify-between w-full text-[10px] text-red-300 gap-1");
+            const cardNote = m.waitingParts ? (m.partsEta ? `Del: ${m.partsEta}` : "Reservdel") : (m.note || "Stopp");
+            subRow.appendChild(createEl("span", "truncate", cardNote));
+            const timerSpan = createEl("span", "font-mono font-semibold shrink-0", formatDuration(now - m.stoppedAt));
+            timerSpan.setAttribute("data-stopped-at", String(m.stoppedAt));
+            subRow.appendChild(timerSpan);
+            btn.appendChild(subRow);
+          }
+
+          if (m.reminder && m.reminder.trim()) {
+            const remClass = isRed
+              ? "mt-1 flex items-center gap-1 w-full text-[10px] font-bold text-slate-950 bg-amber-400 rounded px-1.5 py-0.5"
+              : "mt-1 flex items-center gap-1 w-full text-[10px] font-medium text-amber-300 bg-amber-950/60 border border-amber-700/50 rounded px-1.5 py-0.5";
+            const dotClass = isRed ? "w-1.5 h-1.5 rounded-full bg-slate-950 shrink-0" : "w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0";
+            const remRow = createEl("div", remClass);
+            remRow.appendChild(createEl("span", dotClass));
+            remRow.appendChild(createEl("span", "truncate", isRed ? `PASSA PÅ: ${m.reminder.trim()}` : m.reminder.trim()));
+            btn.appendChild(remRow);
+          }
+
+          grid.appendChild(btn);
+        });
+
+        section.appendChild(grid);
+        container.appendChild(section);
+      });
     }
 
-    function renderUpcomingEvents() {
-      const container = document.getElementById("upcoming-events");
-      const todayStr = new Date().toISOString().slice(0, 10);
-      const nextWeek = new Date();
-      nextWeek.setDate(nextWeek.getDate() + 7);
-      const nextWeekStr = nextWeek.toISOString().slice(0, 10);
+    function renderReminders(reminderMachines) {
+      const sec = document.getElementById("reminders-section");
+      const grid = document.getElementById("reminders-grid");
+      grid.replaceChildren();
 
-      const upcoming = Object.values(calendarEvents)
-        .filter(ev => ev.date >= todayStr && ev.date <= nextWeekStr)
-        .sort((a, b) => a.date.localeCompare(b.date));
-
-      if (!upcoming.length) {
-        container.innerHTML = `<div class="text-slate-500 italic col-span-full">Inga inplanerade jobb de närmaste 7 dagarna.</div>`;
+      if (reminderMachines.length === 0 || editMode) {
+        sec.classList.add("hidden");
         return;
       }
 
-      container.innerHTML = upcoming.map(ev => {
-        const mLabel = ev.machineId ? ev.machineId.replace("_", " ") : "Allmänt";
-        return `
-          <div class="bg-slate-800/80 border border-indigo-500/30 rounded-lg p-2 flex flex-col justify-between">
-            <div class="flex items-center justify-between text-[11px] font-bold text-indigo-300 mb-0.5">
-              <span>${ev.date} • ${mLabel}</span>
-              ${ev.assignee ? `<span class="bg-slate-700 text-slate-200 px-1.5 rounded">${ev.assignee}</span>` : ""}
-            </div>
-            <div class="text-slate-100 font-medium">${ev.title}</div>
-          </div>
-        `;
-      }).join("");
+      sec.classList.remove("hidden");
+      reminderMachines.forEach(function (m) {
+        const cursorClass = mechUnlocked ? "cursor-pointer hover:bg-amber-950/55" : "cursor-default";
+        const card = createEl("div", `${cursorClass} bg-amber-950/35 border border-amber-700/70 rounded-xl p-3 flex items-center justify-between gap-3 transition`);
+        card.addEventListener("click", function () { handleMachineClick(m.id); });
+
+        const left = createEl("div", "flex items-center gap-2.5 min-w-0");
+        left.appendChild(createEl("span", "w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0"));
+
+        const textWrap = createEl("div", "truncate");
+        const titleRow = createEl("div", "flex items-center gap-1.5");
+        titleRow.appendChild(createEl("span", "font-bold text-white text-base", m.name));
+        titleRow.appendChild(createEl("span", "text-[10px] uppercase font-semibold px-1.5 py-0.5 rounded bg-amber-900/80 text-amber-200", m.dept));
+        textWrap.appendChild(titleRow);
+        textWrap.appendChild(createEl("p", "text-xs text-amber-200 truncate mt-0.5", m.reminder.trim()));
+        left.appendChild(textWrap);
+
+        card.appendChild(left);
+        card.appendChild(createEl("span", "text-[10px] text-amber-300/90 shrink-0", mechUnlocked ? "Redigera" : "Läsläge"));
+        grid.appendChild(card);
+      });
     }
 
-    function changeMonth(delta) {
-      calViewDate.setMonth(calViewDate.getMonth() + delta);
-      renderCalendarGrid();
+
+    function toIsoDateStr(d) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return `${y}-${m}-${day}`;
     }
 
-    function renderCalendarGrid() {
+    function parseIsoDateLocal(isoStr) {
+      const parts = String(isoStr || "").split("-");
+      if (parts.length !== 3) return new Date();
+      return new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+    }
+
+    function sanitizeCalendarEvents(rawList) {
+      if (!Array.isArray(rawList)) return [];
+      return rawList
+        .filter(function (ev) { return ev && ev.title && ev.date; })
+        .map(function (ev, idx) {
+          return {
+            id: String(ev.id || `cal-${idx}-${Date.now()}`),
+            title: String(ev.title).trim(),
+            date: String(ev.date).slice(0, 10),
+            category: String(ev.category || "Stoppjobb"),
+            machineId: String(ev.machineId || ""),
+            note: String(ev.note || "").trim()
+          };
+        })
+        .sort(function (a, b) { return a.date.localeCompare(b.date); });
+    }
+
+    function getCategoryBadgeClass(cat) {
+      if (cat === "Extern firma") return "bg-amber-950 text-amber-300 border-amber-700/70";
+      if (cat === "Fastighet") return "bg-emerald-950 text-emerald-300 border-emerald-700/70";
+      if (cat === "Leverans") return "bg-sky-950 text-sky-300 border-sky-700/70";
+      return "bg-rose-950 text-rose-300 border-rose-700/70";
+    }
+
+    function getCurrentWeekDates(refDate) {
+      const d = new Date(refDate.getFullYear(), refDate.getMonth(), refDate.getDate());
+      const day = d.getDay() || 7; // Mon=1..Sun=7
+      const monday = new Date(d);
+      monday.setDate(d.getDate() - (day - 1));
+      const days = [];
+      for (let i = 0; i < 7; i += 1) {
+        const cur = new Date(monday);
+        cur.setDate(monday.getDate() + i);
+        days.push(cur);
+      }
+      return days;
+    }
+
+    function renderActiveWeekCalendar() {
+      const heading = document.getElementById("cal-week-heading");
+      const rangeEl = document.getElementById("cal-week-range");
+      const bodyEl = document.getElementById("cal-week-body");
+      if (!heading || !rangeEl || !bodyEl) return;
+
+      const now = new Date();
+      const weekNum = getIsoWeekNumber(now);
+      const weekDays = getCurrentWeekDates(now);
+      const firstLabel = weekDays[0].toLocaleDateString("sv-SE", { day: "numeric", month: "short" });
+      const lastLabel = weekDays[6].toLocaleDateString("sv-SE", { day: "numeric", month: "short" });
+
+      heading.textContent = `Aktiva veckan (v.${weekNum})`;
+      rangeEl.textContent = `${firstLabel} – ${lastLabel}`;
+
+      const toggleBtn = document.getElementById("btn-toggle-week-compact");
+      if (toggleBtn) toggleBtn.textContent = calCompactWeek ? "Visa vecka" : "Fäll ihop";
+
+      if (calCompactWeek) {
+        bodyEl.classList.add("hidden");
+        bodyEl.replaceChildren();
+        return;
+      }
+      bodyEl.classList.remove("hidden");
+      bodyEl.replaceChildren();
+
+      const todayIso = toIsoDateStr(now);
+
+      weekDays.forEach(function (dayObj) {
+        const iso = toIsoDateStr(dayObj);
+        const dayEvents = calendarEvents.filter(function (ev) { return ev.date === iso; });
+        const isToday = iso === todayIso;
+
+        const cardClass = isToday
+          ? "bg-indigo-950/45 border-indigo-500/80 rounded-xl p-2.5 flex flex-col gap-1.5 cursor-pointer hover:bg-indigo-950/65 transition min-w-0"
+          : "bg-slate-950/85 border-slate-800 rounded-xl p-2.5 flex flex-col gap-1.5 cursor-pointer hover:border-slate-700 transition min-w-0";
+
+        const card = createEl("div", cardClass);
+        card.addEventListener("click", function () {
+          openMonthPlanner(iso);
+        });
+
+        const topRow = createEl("div", "flex items-center justify-between gap-1");
+        const dayName = dayObj.toLocaleDateString("sv-SE", { weekday: "short" });
+        const dayNum = dayObj.toLocaleDateString("sv-SE", { day: "numeric", month: "numeric" });
+        topRow.appendChild(createEl("span", isToday ? "text-xs font-extrabold text-indigo-200 uppercase" : "text-xs font-bold text-slate-300 uppercase", `${dayName} ${dayNum}`));
+        if (isToday) {
+          topRow.appendChild(createEl("span", "text-[10px] font-bold px-1.5 py-0.5 rounded bg-indigo-500 text-white", "Idag"));
+        }
+        card.appendChild(topRow);
+
+        if (dayEvents.length === 0) {
+          card.appendChild(createEl("p", "text-[11px] text-slate-500 italic", "Inget inbokat"));
+        } else {
+          dayEvents.forEach(function (ev) {
+            const item = createEl("div", "bg-slate-900/95 border border-slate-800 rounded-lg px-2 py-1 space-y-0.5");
+            const badge = createEl("span", `inline-block text-[10px] font-semibold px-1.5 py-0.2 rounded border ${getCategoryBadgeClass(ev.category)}`, ev.category);
+            item.appendChild(badge);
+            if (ev.machineId) { const mm = machines.find(function(x){ return x.id === ev.machineId; }); if (mm) item.appendChild(createEl("div", "text-[10px] font-bold text-indigo-300", `${mm.dept} ${mm.name}`)); }
+            item.appendChild(createEl("div", "text-xs font-semibold text-white leading-snug break-words", ev.title));
+            if (ev.note) {
+              item.appendChild(createEl("div", "text-[10px] text-slate-400 truncate", ev.note));
+            }
+            card.appendChild(item);
+          });
+        }
+
+        bodyEl.appendChild(card);
+      });
+    }
+
+    function openMonthPlanner(presetIso) {
+      if (presetIso) {
+        calSelectedIso = presetIso;
+        calViewDate = parseIsoDateLocal(presetIso);
+      } else if (!calSelectedIso) {
+        calSelectedIso = toIsoDateStr(new Date());
+      }
+      resetEventForm(calSelectedIso);
+      renderMonthPlanner();
+      document.getElementById("month-planner-modal").classList.remove("hidden");
+    }
+
+    function closeMonthPlanner() {
+      editingEventId = null;
+      document.getElementById("month-planner-modal").classList.add("hidden");
+    }
+
+    function resetEventForm(dateIso) {
+      editingEventId = null;
+      document.getElementById("cal-event-title").value = "";
+      document.getElementById("cal-event-date").value = dateIso || calSelectedIso || toIsoDateStr(new Date());
+      document.getElementById("cal-event-cat").value = "Stoppjobb";
+      populateCalendarMachineOptions();
+      document.getElementById("cal-event-machine").value = "";
+      document.getElementById("cal-event-note").value = "";
+      document.getElementById("btn-cal-save-event").textContent = "Lägg till arbete";
+      document.getElementById("btn-cal-cancel-edit").classList.add("hidden");
+    }
+
+    function startEditEvent(eventId) {
+      if (!mechUnlocked && !adminUnlocked) {
+        requireAuth("MECH", function () { startEditEvent(eventId); });
+        return;
+      }
+      const ev = calendarEvents.find(function (x) { return x.id === eventId; });
+      if (!ev) return;
+      editingEventId = ev.id;
+      calSelectedIso = ev.date;
+      document.getElementById("cal-event-title").value = ev.title;
+      document.getElementById("cal-event-date").value = ev.date;
+      document.getElementById("cal-event-cat").value = ev.category || "Stoppjobb";
+      populateCalendarMachineOptions();
+      document.getElementById("cal-event-machine").value = ev.machineId || "";
+      document.getElementById("cal-event-note").value = ev.note || "";
+      document.getElementById("btn-cal-save-event").textContent = "Spara ändring";
+      document.getElementById("btn-cal-cancel-edit").classList.remove("hidden");
+      renderMonthPlanner();
+    }
+
+    function deleteCalendarEvent(eventId) {
+      if (!mechUnlocked && !adminUnlocked) {
+        requireAuth("MECH", function () { deleteCalendarEvent(eventId); });
+        return;
+      }
+      calendarEvents = calendarEvents.filter(function (x) { return x.id !== eventId; });
+      if (editingEventId === eventId) resetEventForm(calSelectedIso);
+      saveLocal();
+      render();
+      renderMonthPlanner();
+      showUndoToast("Planerat arbete borttaget", null);
+    }
+
+    function saveCalendarEvent() {
+      if (!mechUnlocked && !adminUnlocked) {
+        requireAuth("MECH", function () { saveCalendarEvent(); });
+        return;
+      }
+      const title = document.getElementById("cal-event-title").value.trim();
+      const dateVal = document.getElementById("cal-event-date").value.trim();
+      const cat = document.getElementById("cal-event-cat").value;
+      const machineId = document.getElementById("cal-event-machine").value;
+      const note = document.getElementById("cal-event-note").value.trim();
+      if (!title || !dateVal) return;
+
+      if (editingEventId) {
+        const existing = calendarEvents.find(function (x) { return x.id === editingEventId; });
+        if (existing) {
+          existing.title = title;
+          existing.date = dateVal;
+          existing.category = cat;
+          existing.machineId = machineId;
+          existing.note = note;
+        }
+      } else {
+        calendarEvents.push({
+          id: `cal-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+          title: title,
+          date: dateVal,
+          category: cat,
+          machineId: machineId,
+          note: note
+        });
+      }
+
+      calendarEvents = sanitizeCalendarEvents(calendarEvents);
+      calSelectedIso = dateVal;
+      const dObj = parseIsoDateLocal(dateVal);
+      calViewDate = new Date(dObj.getFullYear(), dObj.getMonth(), 1);
+
+      saveLocal();
+      resetEventForm(calSelectedIso);
+      render();
+      renderMonthPlanner();
+      showUndoToast("Kalenderuppdatering sparad", null);
+    }
+
+    function renderMonthPlanner() {
+      const canWrite = mechUnlocked || adminUnlocked;
+      const badge = document.getElementById("cal-auth-badge");
+      const lockedBox = document.getElementById("cal-locked-notice");
+      const formFields = document.getElementById("cal-form-fields");
+      if (canWrite) {
+        badge.textContent = adminUnlocked ? "Admin" : "Mekaniker";
+        badge.className = "text-[11px] px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-700/70";
+        lockedBox.classList.add("hidden");
+        formFields.classList.remove("opacity-50", "pointer-events-none");
+      } else {
+        badge.textContent = "Läsläge";
+        badge.className = "text-[11px] px-2 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-700/70";
+        lockedBox.classList.remove("hidden");
+        formFields.classList.add("opacity-50", "pointer-events-none");
+      }
+
       const year = calViewDate.getFullYear();
       const month = calViewDate.getMonth();
-      const label = calViewDate.toLocaleDateString("sv-SE", { month: "long", year: "numeric" });
-      document.getElementById("cal-month-label").textContent = label;
+      const monthTitle = new Date(year, month, 1).toLocaleDateString("sv-SE", { month: "long", year: "numeric" });
+      document.getElementById("cal-month-title").textContent = monthTitle.charAt(0).toUpperCase() + monthTitle.slice(1);
 
-      const firstDay = new Date(year, month, 1);
-      const startOffset = (firstDay.getDay() + 6) % 7;
+      const grid = document.getElementById("cal-month-grid");
+      grid.replaceChildren();
+
+      const firstDayOfMonth = new Date(year, month, 1);
+      const startOffset = (firstDayOfMonth.getDay() || 7) - 1;
       const daysInMonth = new Date(year, month + 1, 0).getDate();
-      const monthPrefix = `${year}-${String(month + 1).padStart(2, "0")}`;
+      const todayIso = toIsoDateStr(new Date());
 
-      const eventsThisMonth = Object.values(calendarEvents).filter(e => e.date.startsWith(monthPrefix));
-
-      let html = ["Mån", "Tis", "Ons", "Tor", "Fre", "Lör", "Sön"]
-        .map(d => `<div class="font-bold text-slate-400 py-1">${d}</div>`).join("");
-
-      for (let i = 0; i < startOffset; i++) html += `<div></div>`;
-
-      const todayStr = new Date().toISOString().slice(0, 10);
-      for (let d = 1; d <= daysInMonth; d++) {
-        const dateStr = `${monthPrefix}-${String(d).padStart(2, "0")}`;
-        const dayEvents = eventsThisMonth.filter(e => e.date === dateStr);
-        const isToday = dateStr === todayStr;
-
-        html += `
-          <div onclick="document.getElementById('cal-date').value='${dateStr}'"
-               class="p-1.5 rounded border cursor-pointer ${isToday ? "border-indigo-400 bg-indigo-950/60" : "border-slate-700 bg-slate-800/60"} hover:bg-slate-700">
-            <div class="font-bold text-slate-200">${d}</div>
-            ${dayEvents.length ? `<div class="mt-0.5 text-[10px] bg-indigo-600 text-white rounded px-1">${dayEvents.length} st</div>` : ""}
-          </div>
-        `;
+      for (let empty = 0; empty < startOffset; empty += 1) {
+        grid.appendChild(createEl("div", "min-h-[64px] sm:min-h-[76px] bg-slate-950/40 border border-slate-900 rounded-lg"));
       }
-      document.getElementById("cal-grid").innerHTML = html;
 
-      const listEl = document.getElementById("cal-month-list");
-      if (!eventsThisMonth.length) {
-        listEl.innerHTML = `<div class="text-slate-500 italic">Inga händelser inlagda denna månad.</div>`;
+      for (let day = 1; day <= daysInMonth; day += 1) {
+        const dObj = new Date(year, month, day);
+        const iso = toIsoDateStr(dObj);
+        const evList = calendarEvents.filter(function (ev) { return ev.date === iso; });
+        const isSelected = iso === calSelectedIso;
+        const isToday = iso === todayIso;
+
+        let cellClass = "min-h-[64px] sm:min-h-[76px] rounded-lg p-1.5 border text-left flex flex-col justify-between cursor-pointer transition ";
+        if (isSelected) {
+          cellClass += "bg-indigo-950/60 border-indigo-400";
+        } else if (isToday) {
+          cellClass += "bg-slate-900 border-indigo-700/70 hover:border-indigo-500";
+        } else {
+          cellClass += "bg-slate-950 border-slate-800 hover:border-slate-700";
+        }
+
+        const cell = createEl("button", cellClass);
+        cell.type = "button";
+        cell.addEventListener("click", function () {
+          calSelectedIso = iso;
+          if (!editingEventId) {
+            document.getElementById("cal-event-date").value = iso;
+          }
+          renderMonthPlanner();
+        });
+
+        const topBar = createEl("div", "flex items-center justify-between w-full");
+        topBar.appendChild(createEl("span", isToday ? "text-xs font-extrabold text-indigo-300" : "text-xs font-semibold text-slate-200", String(day)));
+        if (evList.length > 0) {
+          topBar.appendChild(createEl("span", "text-[10px] font-bold px-1.5 rounded bg-indigo-600 text-white", String(evList.length)));
+        }
+        cell.appendChild(topBar);
+
+        const previewWrap = createEl("div", "w-full space-y-0.5 mt-1");
+        evList.slice(0, 2).forEach(function (ev) {
+          const pill = createEl("div", `text-[10px] truncate px-1 py-0.5 rounded border ${getCategoryBadgeClass(ev.category)}`, ev.title);
+          previewWrap.appendChild(pill);
+        });
+        if (evList.length > 2) {
+          previewWrap.appendChild(createEl("div", "text-[9px] text-slate-400", `+${evList.length - 2} till`));
+        }
+        cell.appendChild(previewWrap);
+
+        grid.appendChild(cell);
+      }
+
+      const selDateObj = parseIsoDateLocal(calSelectedIso);
+      const selLabel = selDateObj.toLocaleDateString("sv-SE", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+      document.getElementById("cal-selected-date-label").textContent = selLabel.charAt(0).toUpperCase() + selLabel.slice(1);
+
+      const dayListEl = document.getElementById("cal-day-events-list");
+      dayListEl.replaceChildren();
+      const selectedEvents = calendarEvents.filter(function (ev) { return ev.date === calSelectedIso; });
+
+      if (selectedEvents.length === 0) {
+        dayListEl.appendChild(createEl("p", "text-xs text-slate-500 italic", "Inga arbeten inlagda detta datum."));
       } else {
-        listEl.innerHTML = eventsThisMonth
-          .sort((a, b) => a.date.localeCompare(b.date))
-          .map(ev => `
-            <div class="flex items-center justify-between bg-slate-800 px-2.5 py-1.5 rounded border border-slate-700">
-              <div>
-                <b class="text-indigo-300">${ev.date}</b>
-                ${ev.machineId ? `<span class="text-amber-300 font-semibold">[${ev.machineId.replace("_", " ")}]</span>` : ""}
-                – ${ev.title} ${ev.assignee ? `(${ev.assignee})` : ""}
-              </div>
-              <button onclick="deleteCalendarEvent('${ev.id}')" class="text-red-400 hover:text-red-300 font-bold px-1.5">&times;</button>
-            </div>
-          `).join("");
+        selectedEvents.forEach(function (ev) {
+          const row = createEl("div", "bg-slate-900 border border-slate-800 rounded-lg p-2.5 space-y-1.5");
+          const top = createEl("div", "flex items-center justify-between gap-2");
+          top.appendChild(createEl("span", `text-[10px] font-semibold px-1.5 py-0.5 rounded border ${getCategoryBadgeClass(ev.category)}`, ev.category));
+
+          if (canWrite) {
+            const btns = createEl("div", "flex items-center gap-1");
+            const editBtn = createEl("button", "px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[11px] text-slate-200", "Ändra");
+            editBtn.type = "button";
+            editBtn.addEventListener("click", function () { startEditEvent(ev.id); });
+
+            const delBtn = createEl("button", "px-2 py-0.5 rounded bg-red-950 hover:bg-red-900 text-[11px] text-red-300", "Ta bort");
+            delBtn.type = "button";
+            delBtn.addEventListener("click", function () { deleteCalendarEvent(ev.id); });
+
+            btns.appendChild(editBtn);
+            btns.appendChild(delBtn);
+            top.appendChild(btns);
+          }
+
+          row.appendChild(top);
+          if (ev.machineId) { const mm2 = machines.find(function(x){ return x.id === ev.machineId; }); if (mm2) row.appendChild(createEl("div", "text-[11px] font-bold text-indigo-300", `Linje: ${mm2.dept} ${mm2.name}`)); }
+          row.appendChild(createEl("div", "text-xs sm:text-sm font-bold text-white break-words", ev.title));
+          if (ev.note) {
+            row.appendChild(createEl("div", "text-xs text-slate-400 break-words", ev.note));
+          }
+          dayListEl.appendChild(row);
+        });
       }
+    }
+
+    function render() {
+      const search = document.getElementById("search-input").value.trim().toLowerCase();
+      const now = Date.now();
+      const greenCount = machines.filter(function (m) { return m.status === "GREEN"; }).length;
+      const redMachines = machines.filter(function (m) { return m.status === "RED"; });
+      const reminderMachines = machines.filter(function (m) { return Boolean(m.reminder && m.reminder.trim()); });
+
+      document.getElementById("count-green").textContent = `${greenCount} Drift`;
+      document.getElementById("count-red").textContent = `${redMachines.length} Stopp`;
+
+      renderTopBanner();
+      renderActiveWeekCalendar();
+      renderResolvedLog();
+      renderSpotlight(redMachines, now);
+      renderReminders(reminderMachines);
+      renderDepartments(search, now);
+    }
+
+    function setFilter(f) {
+      currentFilter = f;
+      document.querySelectorAll(".filter-btn").forEach(function (btn) {
+        if (btn.getAttribute("data-filter") === f) {
+          btn.className = "filter-btn px-3 py-1 rounded-md text-xs font-semibold bg-blue-600 text-white";
+        } else {
+          btn.className = "filter-btn px-3 py-1 rounded-md text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700";
+        }
+      });
+      render();
+    }
+
+    function getAdminPin() {
+      return adminPin || localStorage.getItem(STORAGE_KEY_ADMIN_PIN) || DEFAULT_ADMIN_PIN;
+    }
+
+    function getMechPin() {
+      return mechPin || localStorage.getItem(STORAGE_KEY_MECH_PIN) || DEFAULT_MECH_PIN;
+    }
+
+    function requireAuth(level, actionCallback) {
+      if (level === "MECH" && (mechUnlocked || adminUnlocked)) {
+        actionCallback();
+        return;
+      }
+      if (level === "ADMIN" && adminUnlocked) {
+        actionCallback();
+        return;
+      }
+      pendingAuthLevel = level;
+      pendingAuthAction = actionCallback;
+      document.getElementById("admin-pin-input").value = "";
+      document.getElementById("pin-error-msg").classList.add("hidden");
+
+      if (level === "ADMIN") {
+        document.getElementById("pin-modal-title").textContent = "Admin-behörighet";
+        document.getElementById("pin-modal-desc").textContent = "Ange Admin-lösenord för att hantera linjer, toppinfo eller synkinställningar.";
+      } else {
+        document.getElementById("pin-modal-title").textContent = "Lås upp för mekaniker";
+        document.getElementById("pin-modal-desc").textContent = "Tavlan är i läsläge. Ange mekaniker-PIN en gång så sparas behörigheten på denna mobil.";
+      }
+
+      document.getElementById("pin-modal").classList.remove("hidden");
+      setTimeout(function () { document.getElementById("admin-pin-input").focus(); }, 50);
+    }
+
+    function closePinModal() {
+      pendingAuthLevel = null;
+      pendingAuthAction = null;
+      document.getElementById("pin-modal").classList.add("hidden");
+    }
+
+    function submitPin() {
+      const entered = document.getElementById("admin-pin-input").value.trim();
+      const isAdminPin = entered === getAdminPin();
+      const isMechPin = entered === getMechPin();
+
+      if (pendingAuthLevel === "ADMIN") {
+        if (isAdminPin) {
+          adminUnlocked = true;
+          mechUnlocked = true;
+          localStorage.setItem(STORAGE_KEY_MECH_UNLOCKED, "true");
+          document.getElementById("admin-lock-icon").textContent = "🔓";
+          updateAccessUI();
+          const act = pendingAuthAction;
+          closePinModal();
+          render();
+          if (act) act();
+        } else {
+          document.getElementById("pin-error-msg").classList.remove("hidden");
+          document.getElementById("admin-pin-input").select();
+        }
+      } else {
+        if (isMechPin || isAdminPin) {
+          mechUnlocked = true;
+          localStorage.setItem(STORAGE_KEY_MECH_UNLOCKED, "true");
+          if (isAdminPin) {
+            adminUnlocked = true;
+            document.getElementById("admin-lock-icon").textContent = "🔓";
+          }
+          updateAccessUI();
+          const act = pendingAuthAction;
+          closePinModal();
+          render();
+          showUndoToast("Mekanikerläge upplåst på denna enhet", null);
+          if (act) act();
+        } else {
+          document.getElementById("pin-error-msg").classList.remove("hidden");
+          document.getElementById("admin-pin-input").select();
+        }
+      }
+    }
+
+    function handleMechAccessClick() {
+      if (!mechUnlocked) {
+        requireAuth("MECH", null);
+      } else {
+        if (confirm("Sätta denna skärm/enhet tillbaka i rent läsläge (låsa mekanikerfunktionerna)?")) {
+          mechUnlocked = false;
+          localStorage.removeItem(STORAGE_KEY_MECH_UNLOCKED);
+          if (editMode) toggleEditMode();
+          adminUnlocked = false;
+          document.getElementById("admin-lock-icon").textContent = "🔒";
+          updateAccessUI();
+          render();
+          showUndoToast("Tavlan är nu i rent läsläge", null);
+        }
+      }
+    }
+
+    function handleMachineClick(id) {
+      if (!mechUnlocked) {
+        requireAuth("MECH", function () {
+          openStatusModal(id);
+        });
+        return;
+      }
+      openStatusModal(id);
+    }
+
+    function openChangePinModal(target) {
+      changingPinTarget = target || "ADMIN";
+      document.getElementById("new-pin-input").value = "";
+      document.getElementById("change-pin-error").classList.add("hidden");
+      if (changingPinTarget === "MECH") {
+        document.getElementById("change-pin-title").textContent = "Byt Mekaniker-PIN";
+        document.getElementById("change-pin-desc").textContent = "Välj ny engångs-PIN för mekaniker/elektriker (minst 4 siffror). Synkas till Firebase.";
+      } else {
+        document.getElementById("change-pin-title").textContent = "Byt Admin-PIN";
+        document.getElementById("change-pin-desc").textContent = "Välj nytt Admin-lösenord (minst 4 siffror). Synkas till Firebase.";
+      }
+      document.getElementById("change-pin-modal").classList.remove("hidden");
+      setTimeout(function () { document.getElementById("new-pin-input").focus(); }, 50);
+    }
+
+    function closeChangePinModal() {
+      document.getElementById("change-pin-modal").classList.add("hidden");
+    }
+
+    function saveNewPin() {
+      const val = document.getElementById("new-pin-input").value.trim();
+      if (val.length < 4) {
+        document.getElementById("change-pin-error").classList.remove("hidden");
+        return;
+      }
+      if (changingPinTarget === "MECH") {
+        mechPin = val;
+        localStorage.setItem(STORAGE_KEY_MECH_PIN, val);
+        if (firebaseUrl) pushToCloud();
+        closeChangePinModal();
+        showUndoToast("Ny Mekaniker-PIN sparad och synkad", null);
+      } else {
+        adminPin = val;
+        localStorage.setItem(STORAGE_KEY_ADMIN_PIN, val);
+        if (firebaseUrl) pushToCloud();
+        closeChangePinModal();
+        showUndoToast("Ny Admin-PIN sparad och synkad", null);
+      }
+    }
+
+    function toggleEditMode() {
+      if (!editMode && !adminUnlocked) {
+        requireAuth("ADMIN", function () {
+          toggleEditMode();
+        });
+        return;
+      }
+      editMode = !editMode;
+      const banner = document.getElementById("edit-banner");
+      const btn = document.getElementById("btn-edit-mode");
+      const label = document.getElementById("edit-mode-label");
+      const lockIcon = document.getElementById("admin-lock-icon");
+      if (editMode) {
+        banner.classList.remove("hidden");
+        btn.classList.add("bg-amber-600", "text-white", "border-amber-500");
+        label.textContent = "Avsluta Admin";
+        lockIcon.textContent = "🔓";
+      } else {
+        banner.classList.add("hidden");
+        btn.classList.remove("bg-amber-600", "text-white", "border-amber-500");
+        label.textContent = "Admin / Linjer";
+        adminUnlocked = false;
+        lockIcon.textContent = "🔒";
+      }
+      updateAccessUI();
+      render();
+    }
+
+    function toggleTvMode() {
+      tvMode = !tvMode;
+      document.getElementById("filter-bar").classList.toggle("hidden", tvMode);
+      document.getElementById("btn-tv").textContent = tvMode ? "Avsluta TV-läge" : "TV-läge";
+    }
+
+    function showUndoToast(message, previousState) {
+      undoSnapshot = previousState;
+      document.getElementById("undo-text").textContent = message;
+      const undoBtn = document.getElementById("btn-undo");
+      if (previousState) {
+        undoBtn.classList.remove("hidden");
+      } else {
+        undoBtn.classList.add("hidden");
+      }
+      document.getElementById("undo-toast").classList.remove("hidden");
+      if (undoTimer) clearTimeout(undoTimer);
+      undoTimer = setTimeout(function () {
+        document.getElementById("undo-toast").classList.add("hidden");
+        undoSnapshot = null;
+      }, 12000);
+    }
+
+    function undoLastAction() {
+      if (!undoSnapshot) return;
+      machines = undoSnapshot;
+      technicians = loadTechnicians();
+      try { const rLog = JSON.parse(localStorage.getItem(STORAGE_KEY_RESOLVED) || "[]"); if (Array.isArray(rLog)) resolvedLog = rLog; } catch (e) {}
+      renderQuickTechPills();
+      lastRedIds = new Set(machines.filter(function (m) { return m.status === "RED"; }).map(function (m) { return m.id; }));
+      saveLocal();
+      render();
+      document.getElementById("undo-toast").classList.add("hidden");
+      undoSnapshot = null;
+    }
+
+    function openStatusModal(id) {
+      if (!mechUnlocked) return;
+      const m = machines.find(function (x) { return x.id === id; });
+      if (!m) return;
+      selectedMachineId = id;
+
+      document.getElementById("modal-dept").textContent = m.dept;
+      document.getElementById("modal-title").textContent = m.name;
+      document.getElementById("modal-note-input").value = m.note || "";
+      document.getElementById("modal-waiting-parts").checked = Boolean(m.waitingParts);
+      document.getElementById("modal-parts-eta-input").value = m.partsEta || "";
+      togglePartsEtaField();
+      renderQuickTechPills();
+      document.getElementById("modal-reminder-input").value = m.reminder || "";
+
+      const isRed = m.status === "RED";
+      const stopInfo = document.getElementById("modal-stop-info");
+      const btnSetRed = document.getElementById("btn-set-red");
+      const btnUpdateRed = document.getElementById("btn-update-red");
+      const btnSetGreen = document.getElementById("btn-set-green");
+
+      if (isRed) {
+        stopInfo.classList.remove("hidden");
+        document.getElementById("modal-timer").textContent = formatDuration(Date.now() - m.stoppedAt);
+        document.getElementById("modal-current-note").textContent = m.note ? `Notering: ${m.note}` : "Ingen kommentar angiven";
+        const remAlert = document.getElementById("modal-stop-reminder-alert");
+        if (m.reminder && m.reminder.trim()) {
+          remAlert.classList.remove("hidden");
+          document.getElementById("modal-stop-reminder-text").textContent = `PASSA PÅ: ${m.reminder.trim()}`;
+        } else {
+          remAlert.classList.add("hidden");
+        }
+        btnSetRed.classList.add("hidden");
+        btnUpdateRed.classList.remove("hidden");
+        btnSetGreen.classList.remove("hidden");
+      } else {
+        stopInfo.classList.add("hidden");
+        btnSetRed.classList.remove("hidden");
+        btnUpdateRed.classList.add("hidden");
+        btnSetGreen.classList.add("hidden");
+      }
+
+      document.getElementById("status-modal").classList.remove("hidden");
+    }
+
+    function closeStatusModal() {
+      selectedMachineId = null;
+      document.getElementById("status-modal").classList.add("hidden");
+    }
+
+    function confirmStatus(newStatus) {
+      if (!mechUnlocked) return;
+      const m = machines.find(function (x) { return x.id === selectedMachineId; });
+      if (!m) return;
+
+      const previousMachines = JSON.parse(JSON.stringify(machines));
+      const note = document.getElementById("modal-note-input").value.trim();
+      const waitingParts = document.getElementById("modal-waiting-parts").checked;
+      const partsEta = document.getElementById("modal-parts-eta-input").value.trim();
+      const user = document.getElementById("modal-user-input").value.trim();
+      if (user) localStorage.setItem(STORAGE_KEY_USER, user);
+
+      if (newStatus === "RED") {
+        const wasGreen = m.status === "GREEN";
+        m.status = "RED";
+        m.note = note;
+        m.waitingParts = waitingParts;
+        m.partsEta = waitingParts ? partsEta : "";
+        m.updatedBy = user;
+        if (wasGreen) {
+          m.stoppedAt = Date.now();
+          playAlertChime();
+          showUndoToast(`${m.name} satt till STOPP`, previousMachines);
+        } else {
+          showUndoToast(`Kommentar uppdaterad på ${m.name}`, previousMachines);
+        }
+      } else {
+        if (m.status === "RED") {
+          const nowStr = new Date().toLocaleTimeString("sv-SE", { hour: "2-digit", minute: "2-digit" });
+          resolvedLog.unshift({
+            machine: `${m.dept} ${m.name}`,
+            note: m.note || (m.waitingParts ? "Reservdel" : "Åtgärdad"),
+            by: user || m.updatedBy || "",
+            time: nowStr
+          });
+          resolvedLog = resolvedLog.slice(0, 5);
+          localStorage.setItem(STORAGE_KEY_RESOLVED, JSON.stringify(resolvedLog));
+        }
+        m.status = "GREEN";
+        m.note = "";
+        m.waitingParts = false;
+        m.partsEta = "";
+        m.updatedBy = "";
+        m.stoppedAt = null;
+        showUndoToast(`${m.name} klarmarkerad`, previousMachines);
+      }
+
+      lastRedIds = new Set(machines.filter(function (x) { return x.status === "RED"; }).map(function (x) { return x.id; }));
+      saveLocal();
+      closeStatusModal();
+      render();
+    }
+
+    function saveReminderOnly() {
+      if (!mechUnlocked) return;
+      const m = machines.find(function (x) { return x.id === selectedMachineId; });
+      if (!m) return;
+      const previousMachines = JSON.parse(JSON.stringify(machines));
+      const remText = document.getElementById("modal-reminder-input").value.trim();
+      m.reminder = remText;
+      saveLocal();
+      closeStatusModal();
+      render();
+      if (remText) {
+        showUndoToast(`Påminnelse sparad på ${m.name}`, previousMachines);
+      } else {
+        showUndoToast(`Påminnelse borttagen på ${m.name}`, previousMachines);
+      }
+    }
+
+    function clearReminderInput() {
+      document.getElementById("modal-reminder-input").value = "";
+    }
+
+    function openAddModal() {
+      if (!adminUnlocked) {
+        requireAuth("ADMIN", function () {
+          openAddModal();
+        });
+        return;
+      }
+      editingMachineId = null;
+      document.getElementById("machine-modal-title").textContent = "Lägg till maskin / linje";
+      document.getElementById("machine-name-input").value = "";
+      document.getElementById("machine-modal").classList.remove("hidden");
+      setTimeout(function () { document.getElementById("machine-name-input").focus(); }, 50);
+    }
+
+    function openEditMachineModal(id) {
+      if (!adminUnlocked) return;
+      const m = machines.find(function (x) { return x.id === id; });
+      if (!m) return;
+      editingMachineId = id;
+      document.getElementById("machine-modal-title").textContent = `Ändra ${m.name}`;
+      document.getElementById("machine-dept-input").value = m.dept;
+      document.getElementById("machine-name-input").value = m.name;
+      document.getElementById("machine-modal").classList.remove("hidden");
+    }
+
+    function closeMachineModal() {
+      editingMachineId = null;
+      document.getElementById("machine-modal").classList.add("hidden");
+    }
+
+    function saveMachine() {
+      if (!adminUnlocked) return;
+      const dept = document.getElementById("machine-dept-input").value;
+      const name = document.getElementById("machine-name-input").value.trim();
+      if (!name) return;
+
+      if (editingMachineId) {
+        const m = machines.find(function (x) { return x.id === editingMachineId; });
+        if (m) {
+          m.dept = dept;
+          m.name = name;
+        }
+      } else {
+        machines.push({
+          id: `custom-${Date.now()}`,
+          name: name,
+          dept: dept,
+          status: "GREEN",
+          note: "",
+          updatedBy: "",
+          stoppedAt: null,
+          reminder: ""
+        });
+      }
+
+      machines.sort(function (a, b) {
+        return a.name.localeCompare(b.name, "sv", { numeric: true });
+      });
+      saveLocal();
+      closeMachineModal();
+      render();
+    }
+
+    function deleteMachine(id) {
+      if (!adminUnlocked) return;
+      const m = machines.find(function (x) { return x.id === id; });
+      if (!m) return;
+      const previousMachines = JSON.parse(JSON.stringify(machines));
+      machines = machines.filter(function (x) { return x.id !== id; });
+      saveLocal();
+      render();
+      showUndoToast(`Raderade ${m.dept} ${m.name}`, previousMachines);
+    }
+
+    function resetToDefaultList() {
+      if (!adminUnlocked) return;
+      if (confirm("Återställa standardlistan med alla 69 maskiner/kvarnar (inkl. linje 601 på PoEx)?")) {
+        machines = generateDefaultMachines();
+        saveLocal();
+        render();
+      }
+    }
+
+    function exportMachineList() {
+      const cleanList = machines.map(function (m) {
+        return {
+          id: m.id,
+          name: m.name,
+          dept: m.dept,
+          status: "GREEN",
+          note: "",
+          updatedBy: "",
+          stoppedAt: null,
+          reminder: m.reminder || ""
+        };
+      });
+      const blob = new Blob([JSON.stringify(cleanList, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "maskinlista-andon.json";
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function openImportModal() {
+      if (!adminUnlocked) return;
+      document.getElementById("import-text-input").value = "";
+      document.getElementById("import-file-input").value = "";
+      document.getElementById("import-modal").classList.remove("hidden");
+    }
+
+    function closeImportModal() {
+      document.getElementById("import-modal").classList.add("hidden");
+    }
+
+    function handleImportFile(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        document.getElementById("import-text-input").value = e.target.result;
+      };
+      reader.readAsText(file);
+    }
+
+    function applyImportText() {
+      if (!adminUnlocked) return;
+      const raw = document.getElementById("import-text-input").value.trim();
+      if (!raw) return;
+      try {
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed) || parsed.length === 0 || !parsed[0].name || !parsed[0].dept) {
+          alert("Ogiltigt format på maskinlistan.");
+          return;
+        }
+        machines = ensurePermanentLines(parsed.map(function (m, idx) {
+          return {
+            id: m.id || `imp-${idx}-${Date.now()}`,
+            name: String(m.name),
+            dept: String(m.dept),
+            status: m.status === "RED" ? "RED" : "GREEN",
+            note: m.note || "",
+            updatedBy: m.updatedBy || "",
+            stoppedAt: m.stoppedAt || null,
+            reminder: m.reminder || ""
+          };
+        }));
+        saveLocal();
+        closeImportModal();
+        render();
+      } catch (err) {
+        alert("Kunde inte läsa listkoden.");
+      }
+    }
+
+    function openSyncModal() {
+      if (!adminUnlocked) {
+        requireAuth("ADMIN", function () {
+          openSyncModal();
+        });
+        return;
+      }
+      document.getElementById("firebase-url-input").value = firebaseUrl || DEFAULT_FIREBASE_URL;
+      document.getElementById("sync-modal").classList.remove("hidden");
+    }
+
+    function closeSyncModal() {
+      document.getElementById("sync-modal").classList.add("hidden");
+      if (!editMode) {
+        adminUnlocked = false;
+        document.getElementById("admin-lock-icon").textContent = "🔒";
+        updateAccessUI();
+      }
+    }
+
+    function saveSyncUrl() {
+      if (!adminUnlocked) return;
+      const val = document.getElementById("firebase-url-input").value.trim();
+      if (val) {
+        firebaseUrl = val;
+        localStorage.setItem(STORAGE_KEY_FB_URL, firebaseUrl);
+        startCloudSync();
+      }
+      closeSyncModal();
+    }
+
+    function disconnectSync() {
+      if (!adminUnlocked) return;
+      firebaseUrl = "";
+      localStorage.removeItem(STORAGE_KEY_FB_URL);
+      if (syncInterval) clearInterval(syncInterval);
+      updateSyncBadge("local");
+      closeSyncModal();
+    }
+
+    function bindEvents() {
+      document.getElementById("btn-mech-access").addEventListener("click", handleMechAccessClick);
+      document.getElementById("btn-sound").addEventListener("click", toggleSound);
+      document.getElementById("btn-edit-mode").addEventListener("click", toggleEditMode);
+      document.getElementById("btn-open-add").addEventListener("click", openAddModal);
+      document.getElementById("btn-sync").addEventListener("click", openSyncModal);
+      document.getElementById("btn-tv").addEventListener("click", toggleTvMode);
+      document.getElementById("search-input").addEventListener("input", render);
+
+      document.querySelectorAll(".filter-btn").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          setFilter(btn.getAttribute("data-filter"));
+        });
+      });
+
+      document.getElementById("btn-edit-top-banner").addEventListener("click", openTopInfoModal);
+      document.getElementById("btn-manage-techs").addEventListener("click", openTechModal);
+      document.getElementById("modal-waiting-parts").addEventListener("change", togglePartsEtaField);
+      document.getElementById("btn-close-tech").addEventListener("click", closeTechModal);
+      document.getElementById("btn-done-tech").addEventListener("click", closeTechModal);
+      document.getElementById("btn-add-tech-code").addEventListener("click", function () {
+        const inp = document.getElementById("new-tech-code-input");
+        const val = inp.value.trim();
+        if (!val) return;
+        if (!technicians.some(function(t){ return t.toLowerCase() === val.toLowerCase(); })) {
+          technicians.push(val);
+          saveTechnicians();
+          renderAdminTechChips();
+          renderQuickTechPills();
+        }
+        inp.value = "";
+      });
+      document.getElementById("btn-reset-techs").addEventListener("click", function () {
+        technicians = [...DEFAULT_TECHS];
+        saveTechnicians();
+        renderAdminTechChips();
+        renderQuickTechPills();
+      });
+      document.getElementById("btn-quick-edit-info").addEventListener("click", openTopInfoModal);
+      document.getElementById("btn-clear-top-info").addEventListener("click", clearTopInfoFields);
+      document.getElementById("btn-close-top-info").addEventListener("click", closeTopInfoModal);
+      document.getElementById("btn-cancel-top-info").addEventListener("click", closeTopInfoModal);
+      document.getElementById("btn-save-top-info").addEventListener("click", saveTopInfo);
+
+      document.getElementById("btn-export-list").addEventListener("click", exportMachineList);
+      document.getElementById("btn-open-import").addEventListener("click", openImportModal);
+      document.getElementById("btn-change-mech-pin").addEventListener("click", function () { openChangePinModal("MECH"); });
+      document.getElementById("btn-change-pin").addEventListener("click", function () { openChangePinModal("ADMIN"); });
+      document.getElementById("btn-reset-default").addEventListener("click", resetToDefaultList);
+      document.getElementById("btn-done-edit").addEventListener("click", toggleEditMode);
+      document.getElementById("btn-undo").addEventListener("click", undoLastAction);
+
+      document.getElementById("btn-close-status").addEventListener("click", closeStatusModal);
+      document.querySelectorAll(".quick-note-btn").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          document.getElementById("modal-note-input").value = btn.getAttribute("data-quick-note");
+        });
+      });
+      document.getElementById("btn-set-red").addEventListener("click", function () { confirmStatus("RED"); });
+      document.getElementById("btn-update-red").addEventListener("click", function () { confirmStatus("RED"); });
+      document.getElementById("btn-set-green").addEventListener("click", function () { confirmStatus("GREEN"); });
+      document.querySelectorAll(".quick-reminder-btn").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          document.getElementById("modal-reminder-input").value = btn.getAttribute("data-quick-reminder");
+        });
+      });
+      document.getElementById("btn-clear-reminder").addEventListener("click", clearReminderInput);
+      document.getElementById("btn-save-reminder").addEventListener("click", saveReminderOnly);
+      document.getElementById("btn-done-reminder-on-stop").addEventListener("click", function () {
+        clearReminderInput();
+        saveReminderOnly();
+      });
+
+      document.getElementById("btn-close-machine").addEventListener("click", closeMachineModal);
+      document.getElementById("btn-cancel-machine").addEventListener("click", closeMachineModal);
+      document.getElementById("btn-save-machine").addEventListener("click", saveMachine);
+
+      document.getElementById("btn-close-import").addEventListener("click", closeImportModal);
+      document.getElementById("btn-cancel-import").addEventListener("click", closeImportModal);
+      document.getElementById("import-file-input").addEventListener("change", handleImportFile);
+      document.getElementById("btn-apply-import").addEventListener("click", applyImportText);
+
+      document.getElementById("btn-close-sync").addEventListener("click", closeSyncModal);
+      document.getElementById("btn-cancel-sync").addEventListener("click", closeSyncModal);
+      document.getElementById("btn-disconnect-sync").addEventListener("click", disconnectSync);
+      document.getElementById("btn-save-sync").addEventListener("click", saveSyncUrl);
+
+      document.getElementById("btn-close-pin").addEventListener("click", closePinModal);
+      document.getElementById("btn-cancel-pin").addEventListener("click", closePinModal);
+      document.getElementById("btn-submit-pin").addEventListener("click", submitPin);
+      document.getElementById("admin-pin-input").addEventListener("keydown", function (e) {
+        if (e.key === "Enter") submitPin();
+      });
+
+      document.getElementById("btn-close-change-pin").addEventListener("click", closeChangePinModal);
+      document.getElementById("btn-cancel-change-pin").addEventListener("click", closeChangePinModal);
+      document.getElementById("btn-save-new-pin").addEventListener("click", saveNewPin);
+
+      document.getElementById("btn-open-month-planner").addEventListener("click", function () { openMonthPlanner(null); });
+      document.getElementById("btn-toggle-week-compact").addEventListener("click", function () {
+        calCompactWeek = !calCompactWeek;
+        renderActiveWeekCalendar();
+      });
+      document.getElementById("btn-close-month-planner").addEventListener("click", closeMonthPlanner);
+      document.getElementById("btn-cal-prev-month").addEventListener("click", function () {
+        calViewDate = new Date(calViewDate.getFullYear(), calViewDate.getMonth() - 1, 1);
+        renderMonthPlanner();
+      });
+      document.getElementById("btn-cal-next-month").addEventListener("click", function () {
+        calViewDate = new Date(calViewDate.getFullYear(), calViewDate.getMonth() + 1, 1);
+        renderMonthPlanner();
+      });
+      document.getElementById("btn-cal-today").addEventListener("click", function () {
+        const now = new Date();
+        calViewDate = new Date(now.getFullYear(), now.getMonth(), 1);
+        calSelectedIso = toIsoDateStr(now);
+        if (!editingEventId) document.getElementById("cal-event-date").value = calSelectedIso;
+        renderMonthPlanner();
+      });
+      document.getElementById("btn-cal-unlock-prompt").addEventListener("click", function () {
+        requireAuth("MECH", function () { renderMonthPlanner(); });
+      });
+      document.getElementById("btn-cal-save-event").addEventListener("click", saveCalendarEvent);
+      document.getElementById("btn-cal-cancel-edit").addEventListener("click", function () {
+        resetEventForm(calSelectedIso);
+        renderMonthPlanner();
+      });
+    }
+
+    function init() {
+      const saved = localStorage.getItem(STORAGE_KEY_MACHINES);
+      if (saved) {
+        try {
+          const parsed = JSON.parse(saved);
+          machines = Array.isArray(parsed) && parsed.length > 0 ? ensurePermanentLines(parsed) : generateDefaultMachines();
+        } catch (e) {
+          machines = generateDefaultMachines();
+        }
+      } else {
+        machines = generateDefaultMachines();
+      }
+      localStorage.setItem(STORAGE_KEY_MACHINES, JSON.stringify(machines));
+
+      const savedCal = localStorage.getItem(STORAGE_KEY_CAL_EVENTS);
+      if (savedCal) {
+        try {
+          calendarEvents = sanitizeCalendarEvents(JSON.parse(savedCal));
+        } catch (e) {
+          calendarEvents = [];
+        }
+      }
+
+      const savedBanner = localStorage.getItem(STORAGE_KEY_TOP_BANNER);
+      if (savedBanner) {
+        try {
+          const parsedBanner = JSON.parse(savedBanner);
+          if (parsedBanner && typeof parsedBanner === "object") {
+            topBanner = {
+              prio1: String(parsedBanner.prio1 || ""),
+              prio2: String(parsedBanner.prio2 || ""),
+              prio3: String(parsedBanner.prio3 || ""),
+              dailyInfo: String(parsedBanner.dailyInfo || "")
+            };
+          }
+        } catch (e) {
+          topBanner = createDefaultTopBanner();
+        }
+      }
+
+      lastRedIds = new Set(machines.filter(function (m) { return m.status === "RED"; }).map(function (m) { return m.id; }));
+      const savedUser = localStorage.getItem(STORAGE_KEY_USER);
+      if (savedUser) document.getElementById("modal-user-input").value = savedUser;
+
+      bindEvents();
+      updateSoundButton();
+      updateAccessUI();
+      if (firebaseUrl) startCloudSync();
+      render();
+      setInterval(updateTimers, 1000);
     }
 
     init();
