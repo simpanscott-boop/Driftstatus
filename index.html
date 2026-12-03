@@ -558,6 +558,13 @@
           UPPDATERA KOMMENTAR
         </button>
 
+        <div id="modal-resolve-parts-wrap" class="hidden bg-slate-950/90 border border-orange-700/60 rounded-xl px-3 py-2">
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input type="checkbox" id="modal-clear-parts-on-green" class="w-4 h-4 accent-orange-500 rounded" />
+            <span class="text-xs font-medium text-orange-200">Rensa reservdelsväntan vid klarmarkering (delen är monterad)</span>
+          </label>
+        </div>
+
         <button type="button" id="btn-set-green"
           class="hidden w-full py-2.5 sm:py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white font-bold text-xs sm:text-base transition">
           KLARMARKERA (SLÅ TILL GRÖN)
@@ -2189,6 +2196,13 @@
       const btnUpdateRed = document.getElementById("btn-update-red");
       const btnSetGreen = document.getElementById("btn-set-green");
 
+      const resolvePartsWrap = document.getElementById("modal-resolve-parts-wrap");
+      const clearPartsChk = document.getElementById("modal-clear-parts-on-green");
+      if (resolvePartsWrap && clearPartsChk) {
+        clearPartsChk.checked = false;
+        resolvePartsWrap.classList.toggle("hidden", !(isRed && m.waitingParts));
+      }
+
       if (isRed) {
         stopInfo.classList.remove("hidden");
         document.getElementById("modal-timer").textContent = formatDuration(Date.now() - m.stoppedAt);
@@ -2256,13 +2270,19 @@
           resolvedLog = resolvedLog.slice(0, 5);
           localStorage.setItem(STORAGE_KEY_RESOLVED, JSON.stringify(resolvedLog));
         }
+        const clearPartsOnGreen = Boolean(document.getElementById("modal-clear-parts-on-green") && document.getElementById("modal-clear-parts-on-green").checked);
+        const keepWaitingParts = Boolean(m.waitingParts) && !clearPartsOnGreen;
+        const keepPartsEta = keepWaitingParts ? String(m.partsEta || "") : "";
         m.status = "GREEN";
         m.note = "";
-        m.waitingParts = false;
-        m.partsEta = "";
+        m.waitingParts = keepWaitingParts;
+        m.partsEta = keepPartsEta;
         m.updatedBy = "";
         m.stoppedAt = null;
-        showUndoToast(`${m.name} klarmarkerad`, previousMachines);
+        showUndoToast(
+          keepWaitingParts ? `${m.name} klarmarkerad (reservdel kvarstår)` : `${m.name} klarmarkerad`,
+          previousMachines
+        );
       }
 
       lastRedIds = new Set(machines.filter(function (x) { return x.status === "RED"; }).map(function (x) { return x.id; }));
