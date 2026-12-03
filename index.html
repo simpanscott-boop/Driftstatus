@@ -2537,6 +2537,14 @@
         }
       }
 
+      technicians = loadTechnicians();
+      try {
+        const savedResolved = JSON.parse(localStorage.getItem(STORAGE_KEY_RESOLVED) || "[]");
+        if (Array.isArray(savedResolved)) resolvedLog = savedResolved;
+      } catch (e) {
+        resolvedLog = [];
+      }
+
       lastRedIds = new Set(machines.filter(function (m) { return m.status === "RED"; }).map(function (m) { return m.id; }));
       const savedUser = localStorage.getItem(STORAGE_KEY_USER);
       if (savedUser) document.getElementById("modal-user-input").value = savedUser;
