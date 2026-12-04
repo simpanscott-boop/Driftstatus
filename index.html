@@ -387,7 +387,7 @@
         </div>
         <span id="priority-cards-count" class="text-[11px] text-slate-400">0 maskiner</span>
       </div>
-      <div id="priority-cards-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3"></div>
+      <div id="priority-cards-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 gap-2"></div>
     </section>
 
     <section id="resolved-log-section" class="bg-slate-900/75 border border-slate-800 rounded-2xl p-3 shadow">
@@ -1951,81 +1951,71 @@
             : (hasAo ? "bg-slate-900/95 border-indigo-600/75" : "bg-slate-900/95 border-amber-600/75"));
 
         const cursorClass = mechUnlocked ? "cursor-pointer hover:bg-slate-900" : "cursor-default";
-        const card = createEl("div", `${cursorClass} ${borderClass} border rounded-2xl p-3.5 shadow-lg flex flex-col justify-between gap-2.5 transition`);
+        const card = createEl("div", `${cursorClass} ${borderClass} border rounded-xl p-2.5 shadow flex flex-col justify-between gap-1.5 transition`);
         card.addEventListener("click", function () { handleMachineClick(m.id); });
 
-        // Topprad: Lamp + Maskin + Avdelning + AO-badge + Signaturer + Stopptid/Status
-        const topRow = createEl("div", "flex items-start justify-between gap-2");
-        const leftTop = createEl("div", "flex items-center gap-2 min-w-0 flex-wrap");
-        const lampDot = createEl("span", `w-3 h-3 rounded-full shrink-0 ${isRed ? "lamp-red" : (hasParts ? "bg-orange-400" : (hasAo ? "bg-indigo-400" : "bg-amber-400"))}`);
+        // Kompakt topprad: Lamp + Maskin + Avdelning + AO/Signatur + Stopptid
+        const topRow = createEl("div", "flex items-center justify-between gap-1.5");
+        const leftTop = createEl("div", "flex items-center gap-1.5 min-w-0 flex-wrap");
+        const lampDot = createEl("span", `w-2.5 h-2.5 rounded-full shrink-0 ${isRed ? "lamp-red" : (hasParts ? "bg-orange-400" : (hasAo ? "bg-indigo-400" : "bg-amber-400"))}`);
         leftTop.appendChild(lampDot);
-        leftTop.appendChild(createEl("span", "font-extrabold text-base sm:text-lg text-white leading-none", m.name));
-        leftTop.appendChild(createEl("span", "text-[10px] uppercase font-bold px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700", m.dept));
+        leftTop.appendChild(createEl("span", "font-extrabold text-sm text-white leading-none", m.name));
+        leftTop.appendChild(createEl("span", "text-[9px] uppercase font-bold px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700", m.dept));
 
         if (aoNum) {
-          leftTop.appendChild(createEl("span", "text-[10px] font-bold px-2 py-0.5 rounded bg-indigo-950 text-indigo-200 border border-indigo-500/70", aoNum));
+          leftTop.appendChild(createEl("span", "text-[9px] font-bold px-1.5 py-0.5 rounded bg-indigo-950 text-indigo-200 border border-indigo-500/70", aoNum));
         }
         if (assignedTech) {
-          leftTop.appendChild(createEl("span", "text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-700/70", `AO: ${assignedTech}`));
+          leftTop.appendChild(createEl("span", "text-[9px] font-bold px-1.5 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-700/70", `AO:${assignedTech}`));
         }
         if (updatedBy) {
-          leftTop.appendChild(createEl("span", "text-[10px] font-bold px-2 py-0.5 rounded bg-slate-800 text-slate-200 border border-slate-600", `Sign: ${updatedBy}`));
+          leftTop.appendChild(createEl("span", "text-[9px] font-bold px-1.5 py-0.5 rounded bg-slate-800 text-slate-200 border border-slate-600", updatedBy));
         }
         topRow.appendChild(leftTop);
 
-        const rightTop = createEl("div", "text-right shrink-0");
+        const rightTop = createEl("div", "text-right shrink-0 leading-tight");
         if (isRed) {
-          const timerEl = createEl("div", "font-mono text-sm font-extrabold text-red-400", formatDuration(now - m.stoppedAt));
+          const timerEl = createEl("div", "font-mono text-xs font-extrabold text-red-400", formatDuration(now - m.stoppedAt));
           timerEl.setAttribute("data-stopped-at", String(m.stoppedAt));
           rightTop.appendChild(timerEl);
-          rightTop.appendChild(createEl("div", "text-[10px] uppercase font-bold text-red-300", "Stopp"));
         } else {
-          rightTop.appendChild(createEl("div", "text-[10px] uppercase font-bold text-emerald-400", "I drift"));
+          rightTop.appendChild(createEl("div", "text-[9px] uppercase font-bold text-emerald-400", "Drift"));
         }
         topRow.appendChild(rightTop);
         card.appendChild(topRow);
 
-        // Detaljblock i samma kort (allt samlat på ett enda kort per maskin)
-        const bodyStack = createEl("div", "space-y-1.5 text-xs");
+        // Täta detaljrader utan onödig luft
+        const bodyStack = createEl("div", "space-y-1 text-[11px] leading-snug");
 
         if (isRed) {
-          const stopBox = createEl("div", "bg-red-950/60 border border-red-800/70 rounded-xl px-2.5 py-2 text-red-100 space-y-0.5");
-          const reasonRow = createEl("div", "flex items-center justify-between gap-2 font-semibold");
-          reasonRow.appendChild(createEl("span", "truncate", m.note || "Fel / stopp rapporterat"));
-          reasonRow.appendChild(createEl("span", "font-mono text-[11px] text-red-300 shrink-0", `Tid: ${formatDuration(now - m.stoppedAt)}`));
-          stopBox.appendChild(reasonRow);
+          const stopLine = createEl("div", "bg-red-950/60 border border-red-800/70 rounded-lg px-2 py-1 text-red-100 flex items-center justify-between gap-1.5");
+          stopLine.appendChild(createEl("span", "font-semibold truncate", m.note || "Fel / stopp"));
           if (updatedBy) {
-            stopBox.appendChild(createEl("div", "text-[11px] text-red-300/90", `Stoppsignatur: ${updatedBy}`));
+            stopLine.appendChild(createEl("span", "text-[10px] text-red-300 shrink-0", updatedBy));
           }
-          bodyStack.appendChild(stopBox);
+          bodyStack.appendChild(stopLine);
         } else if (m.note && m.note.trim()) {
-          bodyStack.appendChild(createEl("div", "text-slate-300 bg-slate-950/75 border border-slate-800 rounded-lg px-2.5 py-1.5", `Kommentar: ${m.note.trim()}`));
+          bodyStack.appendChild(createEl("div", "text-slate-300 bg-slate-950/75 border border-slate-800 rounded-lg px-2 py-1 truncate", m.note.trim()));
         }
 
         if (hasAo) {
-          const aoHeader = [aoNum, assignedTech ? `Tilldelad: ${assignedTech}` : ""].filter(Boolean).join(" • ");
+          const aoHeader = [aoNum, assignedTech].filter(Boolean).join(" • ");
           const aoText = aoNote
-            ? (aoHeader ? `Idus AO (${aoHeader}): ${aoNote}` : `Morgon-AO: ${aoNote}`)
-            : `Idus AO: ${aoHeader}`;
-          bodyStack.appendChild(createEl("div", "text-indigo-200 bg-indigo-950/45 border border-indigo-800/60 rounded-lg px-2.5 py-1.5", aoText));
+            ? (aoHeader ? `AO (${aoHeader}): ${aoNote}` : `AO: ${aoNote}`)
+            : `AO: ${aoHeader}`;
+          bodyStack.appendChild(createEl("div", "text-indigo-200 bg-indigo-950/45 border border-indigo-800/60 rounded-lg px-2 py-1 truncate", aoText));
         }
 
         if (hasParts) {
-          const partsText = m.partsEta ? `Reservdel ETA: ${m.partsEta}` : "Väntar på reservdel";
-          bodyStack.appendChild(createEl("div", "text-orange-200 font-semibold bg-orange-950/55 border border-orange-700/70 rounded-lg px-2.5 py-1.5", partsText));
+          const partsText = m.partsEta ? `Del ETA: ${m.partsEta}` : "Väntar på reservdel";
+          bodyStack.appendChild(createEl("div", "text-orange-200 font-semibold bg-orange-950/55 border border-orange-700/70 rounded-lg px-2 py-1 truncate", partsText));
         }
 
         if (reminderText) {
-          bodyStack.appendChild(createEl("div", "text-slate-950 font-bold bg-amber-400 rounded-lg px-2.5 py-1.5 flex items-center gap-1.5", `PASSA PÅ: ${reminderText}`));
+          bodyStack.appendChild(createEl("div", "text-slate-950 font-bold bg-amber-400 rounded-lg px-2 py-1 truncate", `PASSA PÅ: ${reminderText}`));
         }
 
         card.appendChild(bodyStack);
-
-        const footerRow = createEl("div", "flex items-center justify-between text-[10px] text-slate-400 pt-0.5 border-t border-slate-800/80");
-        footerRow.appendChild(createEl("span", "", m.dept));
-        footerRow.appendChild(createEl("span", "", mechUnlocked ? "Tryck för status & åtgärd" : "Läsläge"));
-        card.appendChild(footerRow);
-
         grid.appendChild(card);
       });
     }
