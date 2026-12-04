@@ -932,6 +932,21 @@
     </div>
   </div>
 
+  <!-- MODAL: BEKRÄFTELSE / MEDDELANDE (ERSÄTTER ALERT/CONFIRM) -->
+  <div id="app-dialog-modal" class="fixed inset-0 z-[60] hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 pb-16">
+    <div class="bg-slate-900 border border-slate-700 w-full max-w-sm rounded-2xl p-4 sm:p-5 shadow-2xl space-y-3.5">
+      <div class="flex items-center justify-between gap-2">
+        <h3 id="app-dialog-title" class="text-base sm:text-lg font-bold text-white">Bekräfta</h3>
+        <button type="button" id="btn-close-app-dialog" class="w-8 h-8 rounded-full bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center">X</button>
+      </div>
+      <p id="app-dialog-message" class="text-xs sm:text-sm text-slate-300 leading-relaxed"></p>
+      <div class="flex gap-2 pt-1">
+        <button type="button" id="btn-app-dialog-cancel" class="flex-1 py-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs sm:text-sm font-medium text-slate-300">Avbryt</button>
+        <button type="button" id="btn-app-dialog-confirm" class="flex-1 py-2.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-xs sm:text-sm font-bold text-slate-950">OK</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     window.addEventListener("error", function (ev) {
       const banner = document.getElementById("error-banner");
@@ -1081,6 +1096,83 @@
     let spareParts = [];
     let activeViewTab = "STATUS"; // "STATUS" or "SPARES"
     let editingSpareId = null;
+    let deferredCloudSync = false;
+    let pendingPushTimer = null;
+    let dirtySections = new Set();
+    let appDialogResolver = null;
+
+    function debounce(fn, waitMs) {
+      let timer = null;
+      return function () {
+        const ctx = this;
+        const args = arguments;
+        if (timer) clearTimeout(timer);
+        timer = setTimeout(function () {
+          timer = null;
+          fn.apply(ctx, args);
+        }, waitMs);
+      };
+    }
+
+    function isAnyModalOpen() {
+      const modalIds = [
+        "month-planner-modal",
+        "top-info-modal",
+        "status-modal",
+        "morning-ao-modal",
+        "machine-modal",
+        "import-modal",
+        "sync-modal",
+        "pin-modal",
+        "change-pin-modal",
+        "tech-modal",
+        "app-dialog-modal"
+      ];
+      return modalIds.some(function (id) {
+        const el = document.getElementById(id);
+        return el && !el.classList.contains("hidden");
+      });
+    }
+
+    function flushDeferredSyncIfReady() {
+      if (deferredCloudSync && !isAnyModalOpen() && !isPushing) {
+        deferredCloudSync = false;
+        pullFromCloud();
+      }
+    }
+
+    function showAppDialog(options) {
+      return new Promise(function (resolve) {
+        const modal = document.getElementById("app-dialog-modal");
+        const titleEl = document.getElementById("app-dialog-title");
+        const msgEl = document.getElementById("app-dialog-message");
+        const cancelBtn = document.getElementById("btn-app-dialog-cancel");
+        const confirmBtn = document.getElementById("btn-app-dialog-confirm");
+        if (!modal || !titleEl || !msgEl || !cancelBtn || !confirmBtn) {
+          resolve(false);
+          return;
+        }
+        appDialogResolver = resolve;
+        titleEl.textContent = (options && options.title) || "Bekräfta";
+        msgEl.textContent = (options && options.message) || "";
+        confirmBtn.textContent = (options && options.confirmText) || "OK";
+        cancelBtn.textContent = (options && options.cancelText) || "Avbryt";
+        cancelBtn.classList.toggle("hidden", Boolean(options && options.alertOnly));
+        confirmBtn.className = (options && options.danger)
+          ? "flex-1 py-2.5 rounded-lg bg-red-600 hover:bg-red-500 text-xs sm:text-sm font-bold text-white"
+          : "flex-1 py-2.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-xs sm:text-sm font-bold text-slate-950";
+        modal.classList.remove("hidden");
+      });
+    }
+
+    function closeAppDialog(result) {
+      const modal = document.getElementById("app-dialog-modal");
+      if (modal) modal.classList.add("hidden");
+      const res = appDialogResolver;
+      appDialogResolver = null;
+      if (res) res(Boolean(result));
+      flushDeferredSyncIfReady();
+    }
 
     function createDefaultSpareParts() {
       return [
@@ -1202,7 +1294,7 @@
     function saveSparePartsLocal() {
       lastLocalSaveAt = Date.now();
       localStorage.setItem(STORAGE_KEY_SPARES, JSON.stringify(spareParts));
-      if (firebaseUrl) pushToCloud();
+      if (firebaseUrl) scheduleCloudPush(["spareParts"]);
     }
 
     function openSpareForm(itemId) {
@@ -1419,7 +1511,7 @@
     function saveTechnicians() {
       lastLocalSaveAt = Date.now();
       localStorage.setItem(STORAGE_KEY_TECHS, JSON.stringify(technicians));
-      if (firebaseUrl) pushToCloud();
+      if (firebaseUrl) scheduleCloudPush(["technicians"]);
     }
 
     function renderQuickTechPills() {
@@ -1452,6 +1544,7 @@
 
     function closeTechModal() {
       document.getElementById("tech-modal").classList.add("hidden");
+      flushDeferredSyncIfReady();
     }
 
     function renderAdminTechChips() {
@@ -1593,6 +1686,7 @@
 
     function closeTopInfoModal() {
       document.getElementById("top-info-modal").classList.add("hidden");
+      flushDeferredSyncIfReady();
     }
 
     function saveTopInfo() {
@@ -1603,7 +1697,7 @@
         prio3: document.getElementById("input-prio-3").value.trim(),
         dailyInfo: document.getElementById("input-daily-info").value.trim()
       };
-      saveLocal();
+      saveLocal(["topBanner"]);
       renderTopBanner();
       closeTopInfoModal();
       showUndoToast("Prio 1–3 och dagens info uppdaterad", null);
@@ -1676,12 +1770,34 @@
       if (soundEnabled) playAlertChime();
     }
 
-    function saveLocal() {
+    function saveLocal(sections) {
       lastLocalSaveAt = Date.now();
-      localStorage.setItem(STORAGE_KEY_MACHINES, JSON.stringify(machines));
-      localStorage.setItem(STORAGE_KEY_TOP_BANNER, JSON.stringify(topBanner));
-      localStorage.setItem(STORAGE_KEY_CAL_EVENTS, JSON.stringify(calendarEvents));
-      if (firebaseUrl) pushToCloud();
+      const targets = Array.isArray(sections) && sections.length > 0
+        ? sections
+        : ["machines", "topBanner", "calendarEvents", "resolvedLog"];
+      if (targets.indexOf("machines") !== -1) {
+        localStorage.setItem(STORAGE_KEY_MACHINES, JSON.stringify(machines));
+      }
+      if (targets.indexOf("topBanner") !== -1) {
+        localStorage.setItem(STORAGE_KEY_TOP_BANNER, JSON.stringify(topBanner));
+      }
+      if (targets.indexOf("calendarEvents") !== -1) {
+        localStorage.setItem(STORAGE_KEY_CAL_EVENTS, JSON.stringify(calendarEvents));
+      }
+      if (targets.indexOf("resolvedLog") !== -1) {
+        localStorage.setItem(STORAGE_KEY_RESOLVED, JSON.stringify(resolvedLog));
+      }
+      if (firebaseUrl) scheduleCloudPush(targets);
+    }
+
+    function scheduleCloudPush(sections) {
+      if (!firebaseUrl) return;
+      (sections || []).forEach(function (s) { dirtySections.add(s); });
+      if (pendingPushTimer) clearTimeout(pendingPushTimer);
+      pendingPushTimer = setTimeout(function () {
+        pendingPushTimer = null;
+        pushToCloud();
+      }, 250);
     }
 
     function updateSyncBadge(state) {
@@ -1690,6 +1806,9 @@
       if (state === "connected") {
         dot.className = "w-2 h-2 rounded-full bg-emerald-400";
         label.textContent = "Synkad";
+      } else if (state === "paused") {
+        dot.className = "w-2 h-2 rounded-full bg-sky-400";
+        label.textContent = "Redigerar...";
       } else if (state === "connecting") {
         dot.className = "w-2 h-2 rounded-full bg-amber-400 animate-pulse";
         label.textContent = "Ansluter...";
@@ -1703,12 +1822,21 @@
     }
 
     async function pullFromCloud() {
-      if (!firebaseUrl || isPushing) return;
-      if (Date.now() - lastLocalSaveAt < 4000) return;
+      if (!firebaseUrl || isPushing || pendingPushTimer || dirtySections.size > 0) return;
+      if (isAnyModalOpen()) {
+        deferredCloudSync = true;
+        updateSyncBadge("paused");
+        return;
+      }
+      if (Date.now() - lastLocalSaveAt < 3500) return;
       try {
         const cleanUrl = firebaseUrl.replace(/\/+$/, "");
         const res = await fetch(`${cleanUrl}/andonBoard.json`);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        if (isAnyModalOpen() || isPushing || dirtySections.size > 0 || Date.now() - lastLocalSaveAt < 3500) {
+          deferredCloudSync = true;
+          return;
+        }
         const data = await res.json();
         updateSyncBadge("connected");
         if (data) {
@@ -1783,48 +1911,68 @@
             const incomingReds = mergedMachines.filter(function (m) { return m.status === "RED"; }).map(function (m) { return m.id; });
             const hasNewStop = incomingReds.some(function (id) { return !lastRedIds.has(id); });
             lastRedIds = new Set(incomingReds);
-            machines = mergedMachines;
-            localStorage.setItem(STORAGE_KEY_MACHINES, JSON.stringify(machines));
-            changed = true;
+            if (JSON.stringify(mergedMachines) !== JSON.stringify(machines)) {
+              machines = mergedMachines;
+              localStorage.setItem(STORAGE_KEY_MACHINES, JSON.stringify(machines));
+              changed = true;
+            }
             if (mergedMachines.length !== beforeLen) {
-              pushToCloud();
+              scheduleCloudPush(["machines"]);
             }
             if (hasNewStop) playAlertChime();
           }
           if (changed) render();
         } else if (data === null) {
-          pushToCloud();
+          pushToCloud(true);
         }
       } catch (err) {
         updateSyncBadge("error");
       }
     }
 
-    async function pushToCloud() {
+    async function pushToCloud(forceFull) {
       if (!firebaseUrl) return;
+      if (isPushing) {
+        scheduleCloudPush([]);
+        return;
+      }
       isPushing = true;
+      const sectionsToSync = forceFull || dirtySections.size === 0
+        ? ["machines", "topBanner", "calendarEvents", "spareParts", "technicians", "resolvedLog", "pins"]
+        : Array.from(dirtySections);
+      dirtySections.clear();
+
       try {
         const cleanUrl = firebaseUrl.replace(/\/+$/, "");
-        await fetch(`${cleanUrl}/andonBoard.json`, {
-          method: "PUT",
+        const payload = { updatedAt: Date.now() };
+        if (sectionsToSync.indexOf("machines") !== -1) payload.machines = machines;
+        if (sectionsToSync.indexOf("topBanner") !== -1) payload.topBanner = topBanner;
+        if (sectionsToSync.indexOf("calendarEvents") !== -1) payload.calendarEvents = calendarEvents;
+        if (sectionsToSync.indexOf("spareParts") !== -1) payload.spareParts = spareParts;
+        if (sectionsToSync.indexOf("technicians") !== -1) payload.technicians = technicians;
+        if (sectionsToSync.indexOf("resolvedLog") !== -1) payload.resolvedLog = resolvedLog;
+        if (sectionsToSync.indexOf("pins") !== -1) {
+          payload.adminPin = adminPin;
+          payload.mechPin = mechPin;
+        }
+
+        const res = await fetch(`${cleanUrl}/andonBoard.json`, {
+          method: forceFull ? "PUT" : "PATCH",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            machines: machines,
-            topBanner: topBanner,
-            calendarEvents: calendarEvents,
-            spareParts: spareParts,
-            technicians: technicians,
-            resolvedLog: resolvedLog,
-            adminPin: adminPin,
-            mechPin: mechPin,
-            updatedAt: Date.now()
-          })
+          body: JSON.stringify(payload)
         });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
         updateSyncBadge("connected");
       } catch (err) {
+        sectionsToSync.forEach(function (s) { dirtySections.add(s); });
         updateSyncBadge("error");
       } finally {
         isPushing = false;
+        if (dirtySections.size > 0) {
+          scheduleCloudPush([]);
+        } else {
+          flushDeferredSyncIfReady();
+        }
       }
     }
 
@@ -2294,6 +2442,7 @@
     function closeMonthPlanner() {
       editingEventId = null;
       document.getElementById("month-planner-modal").classList.add("hidden");
+      flushDeferredSyncIfReady();
     }
 
     function resetEventForm(dateIso) {
@@ -2335,7 +2484,7 @@
       }
       calendarEvents = calendarEvents.filter(function (x) { return x.id !== eventId; });
       if (editingEventId === eventId) resetEventForm(calSelectedIso);
-      saveLocal();
+      saveLocal(["calendarEvents"]);
       render();
       renderMonthPlanner();
       showUndoToast("Planerat arbete borttaget", null);
@@ -2378,7 +2527,7 @@
       const dObj = parseIsoDateLocal(dateVal);
       calViewDate = new Date(dObj.getFullYear(), dObj.getMonth(), 1);
 
-      saveLocal();
+      saveLocal(["calendarEvents"]);
       resetEventForm(calSelectedIso);
       render();
       renderMonthPlanner();
@@ -2577,6 +2726,7 @@
       pendingAuthLevel = null;
       pendingAuthAction = null;
       document.getElementById("pin-modal").classList.add("hidden");
+      flushDeferredSyncIfReady();
     }
 
     function submitPin() {
@@ -2620,11 +2770,17 @@
       }
     }
 
-    function handleMechAccessClick() {
+    async function handleMechAccessClick() {
       if (!mechUnlocked) {
         requireAuth("MECH", null);
       } else {
-        if (confirm("Sätta denna skärm/enhet tillbaka i rent läsläge (låsa mekanikerfunktionerna)?")) {
+        const ok = await showAppDialog({
+          title: "Återgå till läsläge",
+          message: "Sätta denna skärm/enhet tillbaka i rent läsläge (låsa mekanikerfunktionerna)?",
+          confirmText: "Lås till läsläge",
+          cancelText: "Avbryt"
+        });
+        if (ok) {
           mechUnlocked = false;
           localStorage.removeItem(STORAGE_KEY_MECH_UNLOCKED);
           if (editMode) toggleEditMode();
@@ -2664,6 +2820,7 @@
 
     function closeChangePinModal() {
       document.getElementById("change-pin-modal").classList.add("hidden");
+      flushDeferredSyncIfReady();
     }
 
     function saveNewPin() {
@@ -2675,13 +2832,13 @@
       if (changingPinTarget === "MECH") {
         mechPin = val;
         localStorage.setItem(STORAGE_KEY_MECH_PIN, val);
-        if (firebaseUrl) pushToCloud();
+        if (firebaseUrl) scheduleCloudPush(["pins"]);
         closeChangePinModal();
         showUndoToast("Ny Mekaniker-PIN sparad och synkad", null);
       } else {
         adminPin = val;
         localStorage.setItem(STORAGE_KEY_ADMIN_PIN, val);
-        if (firebaseUrl) pushToCloud();
+        if (firebaseUrl) scheduleCloudPush(["pins"]);
         closeChangePinModal();
         showUndoToast("Ny Admin-PIN sparad och synkad", null);
       }
@@ -2880,6 +3037,7 @@
     function closeStatusModal() {
       selectedMachineId = null;
       document.getElementById("status-modal").classList.add("hidden");
+      flushDeferredSyncIfReady();
     }
 
     function confirmStatus(newStatus) {
@@ -3014,6 +3172,7 @@
 
     function closeMorningAoModal() {
       document.getElementById("morning-ao-modal").classList.add("hidden");
+      flushDeferredSyncIfReady();
     }
 
     function saveMorningAo() {
@@ -3114,6 +3273,7 @@
     function closeMachineModal() {
       editingMachineId = null;
       document.getElementById("machine-modal").classList.add("hidden");
+      flushDeferredSyncIfReady();
     }
 
     function saveMachine() {
@@ -3156,12 +3316,20 @@
       showUndoToast(`Raderade ${m.dept} ${m.name}`, previousMachines);
     }
 
-    function resetToDefaultList() {
+    async function resetToDefaultList() {
       if (!adminUnlocked) return;
-      if (confirm("Återställa standardlistan med alla 69 maskiner/kvarnar (inkl. linje 601 på PoEx)?")) {
+      const ok = await showAppDialog({
+        title: "Återställ standardlista",
+        message: "Återställa standardlistan med alla 69 maskiner/kvarnar (inkl. linje 601 på PoEx)?",
+        confirmText: "Återställ lista",
+        cancelText: "Avbryt",
+        danger: true
+      });
+      if (ok) {
         machines = generateDefaultMachines();
-        saveLocal();
+        saveLocal(["machines"]);
         render();
+        showUndoToast("Standardlistan (69 st) återställd", null);
       }
     }
 
@@ -3197,6 +3365,7 @@
 
     function closeImportModal() {
       document.getElementById("import-modal").classList.add("hidden");
+      flushDeferredSyncIfReady();
     }
 
     function handleImportFile(event) {
@@ -3209,14 +3378,19 @@
       reader.readAsText(file);
     }
 
-    function applyImportText() {
+    async function applyImportText() {
       if (!adminUnlocked) return;
       const raw = document.getElementById("import-text-input").value.trim();
       if (!raw) return;
       try {
         const parsed = JSON.parse(raw);
         if (!Array.isArray(parsed) || parsed.length === 0 || !parsed[0].name || !parsed[0].dept) {
-          alert("Ogiltigt format på maskinlistan.");
+          await showAppDialog({
+            title: "Ogiltigt format",
+            message: "Ogiltigt format på maskinlistan. Kontrollera att JSON-filen innehåller namn och avdelning.",
+            confirmText: "Stäng",
+            alertOnly: true
+          });
           return;
         }
         machines = ensurePermanentLines(parsed.map(function (m, idx) {
@@ -3232,11 +3406,17 @@
             reminder: m.reminder || ""
           }, idx);
         }));
-        saveLocal();
+        saveLocal(["machines"]);
         closeImportModal();
         render();
+        showUndoToast("Maskinlistan importerad", null);
       } catch (err) {
-        alert("Kunde inte läsa listkoden.");
+        await showAppDialog({
+          title: "Läsfel",
+          message: "Kunde inte läsa listkoden. Kontrollera att texten är giltig JSON.",
+          confirmText: "Stäng",
+          alertOnly: true
+        });
       }
     }
 
@@ -3258,6 +3438,7 @@
         document.getElementById("admin-lock-icon").textContent = "🔒";
         updateAccessUI();
       }
+      flushDeferredSyncIfReady();
     }
 
     function saveSyncUrl() {
@@ -3289,7 +3470,7 @@
       document.getElementById("btn-layout-mode").addEventListener("click", toggleLayoutMode);
       document.getElementById("btn-toggle-resolved-log").addEventListener("click", toggleResolvedLogMinimize);
       document.getElementById("btn-tv").addEventListener("click", toggleTvMode);
-      document.getElementById("search-input").addEventListener("input", render);
+      document.getElementById("search-input").addEventListener("input", debounce(render, 150));
 
       document.querySelectorAll(".filter-btn").forEach(function (btn) {
         btn.addEventListener("click", function () {
@@ -3430,7 +3611,10 @@
       document.getElementById("btn-sp-add-item").addEventListener("click", function () { openSpareForm(null); });
       document.getElementById("btn-sp-cancel-form").addEventListener("click", closeSpareForm);
       document.getElementById("btn-sp-save-item").addEventListener("click", saveSparePartItem);
-      document.getElementById("sp-search-input").addEventListener("input", renderSpareParts);
+      document.getElementById("sp-search-input").addEventListener("input", debounce(renderSpareParts, 150));
+      document.getElementById("btn-close-app-dialog").addEventListener("click", function () { closeAppDialog(false); });
+      document.getElementById("btn-app-dialog-cancel").addEventListener("click", function () { closeAppDialog(false); });
+      document.getElementById("btn-app-dialog-confirm").addEventListener("click", function () { closeAppDialog(true); });
       document.getElementById("sp-dept-filter").addEventListener("change", renderSpareParts);
     }
 
