@@ -649,12 +649,19 @@
         <div class="bg-orange-950/30 border border-orange-800/60 rounded-xl p-2.5 space-y-2">
           <label class="flex items-center gap-2 cursor-pointer">
             <input type="checkbox" id="modal-waiting-parts" class="w-4 h-4 accent-orange-500 rounded" />
-            <span class="text-xs font-semibold text-orange-300">Väntar på reservdel</span>
+            <span class="text-xs font-semibold text-orange-300">Reservdel beställd / väntar på leverans</span>
           </label>
-          <div id="modal-parts-eta-wrap" class="hidden">
-            <label for="modal-parts-eta-input" class="block text-[11px] text-orange-200/80 mb-0.5">Artikel / Beräknad leverans (ETA)</label>
-            <input type="text" id="modal-parts-eta-input" placeholder="T.ex. Magnetventil beställd – lev tors em"
-              class="w-full bg-slate-950 border border-orange-700/60 rounded-lg px-2.5 py-1.5 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-orange-400" />
+          <div id="modal-parts-eta-wrap" class="hidden space-y-2 pt-0.5">
+            <div>
+              <label for="modal-part-name-input" class="block text-[11px] text-orange-200/80 mb-0.5">Vad är beställt? (artikel / ordernr)</label>
+              <input type="text" id="modal-part-name-input" placeholder="T.ex. SSR-relä 40A (Order 8841)"
+                class="w-full bg-slate-950 border border-orange-700/60 rounded-lg px-2.5 py-1.5 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-orange-400" />
+            </div>
+            <div>
+              <label for="modal-part-eta-date-input" class="block text-[11px] text-orange-200/80 mb-0.5">Beräknad leverans (ETA-datum för kalendern)</label>
+              <input type="date" id="modal-part-eta-date-input"
+                class="w-full bg-slate-950 border border-orange-700/60 rounded-lg px-2.5 py-1.5 text-xs sm:text-sm text-white focus:outline-none focus:border-orange-400" />
+            </div>
           </div>
         </div>
 
@@ -975,8 +982,19 @@
         updatedBy: String(base.updatedBy || ""),
         stoppedAt: base.stoppedAt || null,
         reminder: String(base.reminder || ""),
-        waitingParts: Boolean(base.waitingParts),
+        waitingParts: Boolean(base.waitingParts || (base.partOrder && (base.partOrder.partName || base.partOrder.etaDate))),
         partsEta: String(base.partsEta || ""),
+        partOrder: (base.partOrder && typeof base.partOrder === "object" && (base.partOrder.partName || base.partOrder.etaDate))
+          ? {
+              partName: String(base.partOrder.partName || "").trim(),
+              etaDate: String(base.partOrder.etaDate || "").trim()
+            }
+          : (base.waitingParts && base.partsEta
+              ? {
+                  partName: String(base.partsEta || "").trim(),
+                  etaDate: /^\d{4}-\d{2}-\d{2}$/.test(String(base.partsEta || "").trim()) ? String(base.partsEta || "").trim() : ""
+                }
+              : null),
         aoNumber: String(base.aoNumber || ""),
         assignedTech: String(base.assignedTech || "")
       };
@@ -1576,6 +1594,92 @@
       wrap.classList.toggle("hidden", !chk.checked);
     }
 
+    function getMachinePartOrder(m) {
+      if (!m) return null;
+      if (m.partOrder && typeof m.partOrder === "object") {
+        const pName = String(m.partOrder.partName || "").trim();
+        const eDate = String(m.partOrder.etaDate || "").trim();
+        if (pName || eDate) {
+          return { partName: pName, etaDate: eDate };
+        }
+      }
+      if (m.waitingParts) {
+        const legacy = String(m.partsEta || "").trim();
+        const isIso = /^\d{4}-\d{2}-\d{2}$/.test(legacy);
+        return {
+          partName: isIso ? "" : legacy,
+          etaDate: isIso ? legacy : ""
+        };
+      }
+      return null;
+    }
+
+    function formatShortSvDate(isoDateStr) {
+      if (!isoDateStr || !/^\d{4}-\d{2}-\d{2}$/.test(isoDateStr)) return isoDateStr || "";
+      const dateObj = new Date(isoDateStr + "T00:00:00");
+      if (Number.isNaN(dateObj.getTime())) return isoDateStr;
+      return dateObj.toLocaleDateString("sv-SE", { day: "numeric", month: "short" });
+    }
+
+    function getPartOrderBadgeInfo(m) {
+      const po = getMachinePartOrder(m);
+      if (!po && !m.waitingParts) return null;
+      const todayIso = toIsoDateStr(new Date());
+      const etaDate = po ? po.etaDate : "";
+      const partName = po ? po.partName : "";
+      const isOverdue = Boolean(etaDate && etaDate < todayIso);
+      const shortDate = etaDate ? formatShortSvDate(etaDate) : "";
+
+      let text = "";
+      if (etaDate && isOverdue) {
+        text = partName ? `⚠️ Försenad del (${shortDate}): ${partName}` : `⚠️ Försenad del (${shortDate})`;
+      } else if (etaDate) {
+        text = partName ? `📦 Väntas ${shortDate}: ${partName}` : `📦 Del väntas: ${shortDate}`;
+      } else if (partName) {
+        text = `📦 Del beställd: ${partName}`;
+      } else {
+        text = "📦 Väntar på reservdel";
+      }
+
+      return {
+        isOverdue: isOverdue,
+        text: text,
+        etaDate: etaDate,
+        partName: partName
+      };
+    }
+
+    function getCombinedCalendarEvents() {
+      const combined = Array.isArray(calendarEvents) ? [...calendarEvents] : [];
+      const todayIso = toIsoDateStr(new Date());
+
+      machines.forEach(function (m) {
+        const po = getMachinePartOrder(m);
+        if (!po || !po.etaDate) return;
+        const isOverdue = po.etaDate < todayIso;
+        const partLabel = po.partName || "Reservdel";
+        const noteParts = [];
+        if (m.note && m.note.trim()) noteParts.push(`Fel: ${m.note.trim()}`);
+        if (m.aoNumber && m.aoNumber.trim()) noteParts.push(m.aoNumber.trim());
+        if (isOverdue) noteParts.push("Försenad leverans");
+
+        combined.push({
+          id: `part-${m.id}`,
+          date: po.etaDate,
+          title: `${isOverdue ? "⚠️" : "📦"} ${m.dept} ${m.name}: ${partLabel}`,
+          category: isOverdue ? "Försenad leverans" : "Leverans",
+          machineId: m.id,
+          note: noteParts.join(" • "),
+          readonly: true,
+          isOverduePart: isOverdue
+        });
+      });
+
+      return combined.sort(function (a, b) {
+        return String(a.date || "").localeCompare(String(b.date || ""));
+      });
+    }
+
     function renderResolvedLog() {
       const listEl = document.getElementById("resolved-log-list");
       if (!listEl) return;
@@ -2148,9 +2252,12 @@
           bodyStack.appendChild(createEl("div", "text-indigo-200 bg-indigo-950/45 border border-indigo-800/60 rounded-lg px-2 py-1 truncate", aoText));
         }
 
-        if (hasParts) {
-          const partsText = m.partsEta ? `Del ETA: ${m.partsEta}` : "Väntar på reservdel";
-          bodyStack.appendChild(createEl("div", "text-orange-200 font-semibold bg-orange-950/55 border border-orange-700/70 rounded-lg px-2 py-1 truncate", partsText));
+        const partBadgeInfo = getPartOrderBadgeInfo(m);
+        if (partBadgeInfo) {
+          const badgeStyle = partBadgeInfo.isOverdue
+            ? "text-red-100 font-bold bg-red-950/80 border border-red-500/85 rounded-lg px-2 py-1 truncate"
+            : "text-orange-200 font-semibold bg-orange-950/55 border border-orange-700/70 rounded-lg px-2 py-1 truncate";
+          bodyStack.appendChild(createEl("div", badgeStyle, partBadgeInfo.text));
         }
 
         if (reminderText) {
@@ -2268,18 +2375,29 @@
             btn.appendChild(aoRow);
           }
 
+          const cardPartBadge = getPartOrderBadgeInfo(m);
           if (isRed) {
             const subRow = createEl("div", "mt-1 flex items-center justify-between w-full text-[10px] text-red-300 gap-1");
-            const cardNote = m.waitingParts ? (m.partsEta ? `Del: ${m.partsEta}` : "Reservdel") : (m.note || "Stopp");
+            const cardNote = m.note || (cardPartBadge ? cardPartBadge.text : "Stopp");
             subRow.appendChild(createEl("span", "truncate", cardNote));
             const timerSpan = createEl("span", "font-mono font-semibold shrink-0", formatDuration(now - m.stoppedAt));
             timerSpan.setAttribute("data-stopped-at", String(m.stoppedAt));
             subRow.appendChild(timerSpan);
             btn.appendChild(subRow);
-          } else if (m.waitingParts) {
-            const partsRow = createEl("div", "mt-1 flex items-center gap-1 w-full text-[10px] font-semibold text-orange-300 bg-orange-950/65 border border-orange-700/60 rounded px-1.5 py-0.5");
-            partsRow.appendChild(createEl("span", "w-1.5 h-1.5 rounded-full bg-orange-400 shrink-0"));
-            partsRow.appendChild(createEl("span", "truncate", m.partsEta ? `Del: ${m.partsEta}` : "Väntar på del"));
+            if (cardPartBadge) {
+              const redPartClass = cardPartBadge.isOverdue
+                ? "mt-1 flex items-center gap-1 w-full text-[10px] font-bold text-red-100 bg-red-900/80 border border-red-500/80 rounded px-1.5 py-0.5"
+                : "mt-1 flex items-center gap-1 w-full text-[10px] font-semibold text-orange-200 bg-orange-950/80 border border-orange-600/70 rounded px-1.5 py-0.5";
+              const redPartRow = createEl("div", redPartClass);
+              redPartRow.appendChild(createEl("span", "truncate", cardPartBadge.text));
+              btn.appendChild(redPartRow);
+            }
+          } else if (cardPartBadge) {
+            const greenPartClass = cardPartBadge.isOverdue
+              ? "mt-1 flex items-center gap-1 w-full text-[10px] font-bold text-red-200 bg-red-950/80 border border-red-600/80 rounded px-1.5 py-0.5"
+              : "mt-1 flex items-center gap-1 w-full text-[10px] font-semibold text-orange-300 bg-orange-950/65 border border-orange-700/60 rounded px-1.5 py-0.5";
+            const partsRow = createEl("div", greenPartClass);
+            partsRow.appendChild(createEl("span", "truncate", cardPartBadge.text));
             btn.appendChild(partsRow);
           }
 
@@ -2335,6 +2453,7 @@
     function getCategoryBadgeClass(cat) {
       if (cat === "Extern firma") return "bg-amber-950 text-amber-300 border-amber-700/70";
       if (cat === "Fastighet") return "bg-emerald-950 text-emerald-300 border-emerald-700/70";
+      if (cat === "Försenad leverans") return "bg-red-950 text-red-200 border-red-600/80";
       if (cat === "Leverans") return "bg-sky-950 text-sky-300 border-sky-700/70";
       return "bg-rose-950 text-rose-300 border-rose-700/70";
     }
@@ -2380,10 +2499,11 @@
       bodyEl.replaceChildren();
 
       const todayIso = toIsoDateStr(now);
+      const allCalEvents = getCombinedCalendarEvents();
 
       weekDays.forEach(function (dayObj) {
         const iso = toIsoDateStr(dayObj);
-        const dayEvents = calendarEvents.filter(function (ev) { return ev.date === iso; });
+        const dayEvents = allCalEvents.filter(function (ev) { return ev.date === iso; });
         const isToday = iso === todayIso;
 
         const cardClass = isToday
@@ -2563,6 +2683,7 @@
       const startOffset = (firstDayOfMonth.getDay() || 7) - 1;
       const daysInMonth = new Date(year, month + 1, 0).getDate();
       const todayIso = toIsoDateStr(new Date());
+      const allCalEvents = getCombinedCalendarEvents();
 
       for (let empty = 0; empty < startOffset; empty += 1) {
         grid.appendChild(createEl("div", "min-h-[64px] sm:min-h-[76px] bg-slate-950/40 border border-slate-900 rounded-lg"));
@@ -2571,7 +2692,7 @@
       for (let day = 1; day <= daysInMonth; day += 1) {
         const dObj = new Date(year, month, day);
         const iso = toIsoDateStr(dObj);
-        const evList = calendarEvents.filter(function (ev) { return ev.date === iso; });
+        const evList = allCalEvents.filter(function (ev) { return ev.date === iso; });
         const isSelected = iso === calSelectedIso;
         const isToday = iso === todayIso;
 
@@ -2620,7 +2741,7 @@
 
       const dayListEl = document.getElementById("cal-day-events-list");
       dayListEl.replaceChildren();
-      const selectedEvents = calendarEvents.filter(function (ev) { return ev.date === calSelectedIso; });
+      const selectedEvents = allCalEvents.filter(function (ev) { return ev.date === calSelectedIso; });
 
       if (selectedEvents.length === 0) {
         dayListEl.appendChild(createEl("p", "text-xs text-slate-500 italic", "Inga arbeten inlagda detta datum."));
@@ -2630,7 +2751,20 @@
           const top = createEl("div", "flex items-center justify-between gap-2");
           top.appendChild(createEl("span", `text-[10px] font-semibold px-1.5 py-0.5 rounded border ${getCategoryBadgeClass(ev.category)}`, ev.category));
 
-          if (canWrite) {
+          if (ev.readonly) {
+            const autoWrap = createEl("div", "flex items-center gap-1.5");
+            autoWrap.appendChild(createEl("span", "text-[10px] text-slate-400 italic", "Styrs från linjekort"));
+            if (canWrite && ev.machineId) {
+              const openLineBtn = createEl("button", "px-2 py-0.5 rounded bg-sky-950 hover:bg-sky-900 border border-sky-700/70 text-[11px] text-sky-200", "Öppna linje");
+              openLineBtn.type = "button";
+              openLineBtn.addEventListener("click", function () {
+                closeMonthPlanner();
+                handleMachineClick(ev.machineId);
+              });
+              autoWrap.appendChild(openLineBtn);
+            }
+            top.appendChild(autoWrap);
+          } else if (canWrite) {
             const btns = createEl("div", "flex items-center gap-1");
             const editBtn = createEl("button", "px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[11px] text-slate-200", "Ändra");
             editBtn.type = "button";
@@ -2983,8 +3117,10 @@
       } else if (m.assignedTech && m.assignedTech.trim()) {
         document.getElementById("modal-user-input").value = m.assignedTech.trim();
       }
-      document.getElementById("modal-waiting-parts").checked = Boolean(m.waitingParts);
-      document.getElementById("modal-parts-eta-input").value = m.partsEta || "";
+      const existingPo = getMachinePartOrder(m);
+      document.getElementById("modal-waiting-parts").checked = Boolean(m.waitingParts || existingPo);
+      document.getElementById("modal-part-name-input").value = existingPo ? existingPo.partName : "";
+      document.getElementById("modal-part-eta-date-input").value = existingPo ? existingPo.etaDate : "";
       togglePartsEtaField();
       renderQuickTechPills();
       const remVal = m.reminder || "";
@@ -3050,7 +3186,8 @@
       const note = document.getElementById("modal-note-input").value.trim();
       const aoNote = document.getElementById("modal-ao-note-input").value.trim();
       const waitingParts = document.getElementById("modal-waiting-parts").checked;
-      const partsEta = document.getElementById("modal-parts-eta-input").value.trim();
+      const partNameVal = document.getElementById("modal-part-name-input").value.trim();
+      const partEtaDateVal = document.getElementById("modal-part-eta-date-input").value.trim();
       const user = document.getElementById("modal-user-input").value.trim();
       if (user) localStorage.setItem(STORAGE_KEY_USER, user);
 
@@ -3061,7 +3198,20 @@
         m.note = note;
         if (aoNote) m.aoNote = aoNote;
         m.waitingParts = waitingParts;
-        m.partsEta = waitingParts ? (partsEta || m.partsEta || "") : "";
+        if (waitingParts) {
+          const prevPo = getMachinePartOrder(m);
+          const finalPartName = partNameVal || (prevPo ? prevPo.partName : "");
+          const finalEtaDate = partEtaDateVal || (prevPo ? prevPo.etaDate : "");
+          m.partOrder = (finalPartName || finalEtaDate)
+            ? { partName: finalPartName, etaDate: finalEtaDate }
+            : null;
+          m.partsEta = finalPartName && finalEtaDate
+            ? `${finalPartName} (${formatShortSvDate(finalEtaDate)})`
+            : (finalPartName || (finalEtaDate ? formatShortSvDate(finalEtaDate) : ""));
+        } else {
+          m.partOrder = null;
+          m.partsEta = "";
+        }
         m.updatedBy = user;
         if (wasGreen) {
           m.stoppedAt = Date.now();
@@ -3086,6 +3236,7 @@
         const clearChkEl = document.getElementById("modal-clear-parts-on-green");
         const clearPartsOnGreen = Boolean(clearChkEl && !clearChkEl.closest(".hidden") && clearChkEl.checked);
         const keepWaitingParts = Boolean(m.waitingParts) && !clearPartsOnGreen;
+        const keepPartOrder = keepWaitingParts ? getMachinePartOrder(m) : null;
         const keepPartsEta = keepWaitingParts ? String(m.partsEta || "") : "";
 
         const clearAoChkEl = document.getElementById("modal-clear-ao-on-green");
@@ -3099,6 +3250,7 @@
         m.status = "GREEN";
         m.note = "";
         m.waitingParts = keepWaitingParts;
+        m.partOrder = keepPartOrder;
         m.partsEta = keepPartsEta;
         m.updatedBy = "";
         m.stoppedAt = null;
@@ -3205,13 +3357,24 @@
       if (!m) return;
       const previousMachines = JSON.parse(JSON.stringify(machines));
       const waitingParts = document.getElementById("modal-waiting-parts").checked;
-      const partsEta = document.getElementById("modal-parts-eta-input").value.trim();
+      const partNameVal = document.getElementById("modal-part-name-input").value.trim();
+      const partEtaDateVal = document.getElementById("modal-part-eta-date-input").value.trim();
       const note = document.getElementById("modal-note-input").value.trim();
       const user = document.getElementById("modal-user-input").value.trim();
       if (user) localStorage.setItem(STORAGE_KEY_USER, user);
 
       m.waitingParts = waitingParts;
-      m.partsEta = waitingParts ? partsEta : "";
+      if (waitingParts) {
+        m.partOrder = (partNameVal || partEtaDateVal)
+          ? { partName: partNameVal, etaDate: partEtaDateVal }
+          : null;
+        m.partsEta = partNameVal && partEtaDateVal
+          ? `${partNameVal} (${formatShortSvDate(partEtaDateVal)})`
+          : (partNameVal || (partEtaDateVal ? formatShortSvDate(partEtaDateVal) : ""));
+      } else {
+        m.partOrder = null;
+        m.partsEta = "";
+      }
       if (note && !m.note) m.note = note;
       if (user) m.updatedBy = user;
 
