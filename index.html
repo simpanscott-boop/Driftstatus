@@ -221,6 +221,11 @@
           <span id="edit-mode-label">Admin / Linjer</span>
         </button>
 
+        <button type="button" id="btn-open-morning-ao"
+          class="px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-indigo-600 hover:bg-indigo-500 text-white transition">
+          + Idus AO
+        </button>
+
         <button type="button" id="btn-open-add"
           class="hidden px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-blue-600 hover:bg-blue-500 text-white transition">
           + Ny
@@ -255,6 +260,7 @@
         <button type="button" data-filter="Formsprutning" class="filter-btn px-3 py-1 rounded-md text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700">Formsprutning</button>
         <button type="button" data-filter="Bearbetning" class="filter-btn px-3 py-1 rounded-md text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700">Bearbetning</button>
         <button type="button" data-filter="Kvarnar" class="filter-btn px-3 py-1 rounded-md text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700">Kvarnar</button>
+        <button type="button" data-filter="AO" class="filter-btn px-3 py-1 rounded-md text-xs font-semibold bg-slate-800 text-indigo-300 hover:bg-slate-700">Idus AO</button>
         <button type="button" data-filter="REMINDER" class="filter-btn px-3 py-1 rounded-md text-xs font-semibold bg-slate-800 text-amber-300 hover:bg-slate-700">Påminnelser</button>
       </div>
 
@@ -386,6 +392,14 @@
         <h2 class="text-xs sm:text-sm font-bold uppercase tracking-wider text-orange-300">Väntar på reservdel</h2>
       </div>
       <div id="waiting-parts-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2.5"></div>
+    </section>
+
+    <section id="ao-assigned-section" class="hidden">
+      <div class="flex items-center gap-2 mb-2">
+        <span class="w-2.5 h-2.5 rounded-full bg-indigo-400"></span>
+        <h2 class="text-xs sm:text-sm font-bold uppercase tracking-wider text-indigo-300">Utdelade Idus AO (Morgonfördelning)</h2>
+      </div>
+      <div id="ao-assigned-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2.5"></div>
     </section>
 
     <section id="reminders-section" class="hidden">
@@ -622,10 +636,17 @@
           </div>
         </div>
 
-        <div>
-          <label class="block text-[11px] font-medium text-slate-400 mb-0.5">Kommentar (valfritt)</label>
-          <input type="text" id="modal-note-input" placeholder="T.ex. Byter magnetventil..."
-            class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-sm text-white focus:outline-none focus:border-blue-500" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <div>
+            <label for="modal-ao-input" class="block text-[11px] font-medium text-indigo-300 mb-0.5">Idus AO-nummer (valfritt)</label>
+            <input type="text" id="modal-ao-input" placeholder="T.ex. AO 4821"
+              class="w-full bg-slate-950 border border-indigo-700/70 rounded-lg px-2.5 py-1.5 text-sm text-white focus:outline-none focus:border-indigo-400" />
+          </div>
+          <div>
+            <label for="modal-note-input" class="block text-[11px] font-medium text-slate-400 mb-0.5">Kommentar / Felbeskrivning</label>
+            <input type="text" id="modal-note-input" placeholder="T.ex. Byter magnetventil..."
+              class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-sm text-white focus:outline-none focus:border-blue-500" />
+          </div>
         </div>
 
         <div>
@@ -671,10 +692,26 @@
       </div>
 
       <div class="pt-1 space-y-1.5 sticky bottom-0 bg-slate-900">
-        <button type="button" id="btn-save-parts-only"
-          class="w-full py-2 rounded-xl bg-orange-600 hover:bg-orange-500 text-white font-bold text-xs sm:text-sm transition">
-          SPARA RESERVDELSSTATUS
-        </button>
+        <div id="quick-stop-presets-wrap" class="bg-red-950/35 border border-red-800/60 rounded-xl p-2 space-y-1">
+          <div class="text-[10px] font-bold uppercase tracking-wider text-red-300">Snabbstopp (1 klick sätter RÖD direkt)</div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-1">
+            <button type="button" data-instant-stop="Mekaniskt stopp" class="instant-stop-btn py-1.5 px-2 rounded-lg bg-red-700 hover:bg-red-600 text-white font-bold text-xs">Mek</button>
+            <button type="button" data-instant-stop="El / Givare" class="instant-stop-btn py-1.5 px-2 rounded-lg bg-red-700 hover:bg-red-600 text-white font-bold text-xs">El / Givare</button>
+            <button type="button" data-instant-stop="Pneumatik / Hydraulik" class="instant-stop-btn py-1.5 px-2 rounded-lg bg-red-700 hover:bg-red-600 text-white font-bold text-xs">Pneum / Hydr</button>
+            <button type="button" data-instant-stop="Väntar på reservdel" data-instant-parts="true" class="instant-stop-btn py-1.5 px-2 rounded-lg bg-red-700 hover:bg-red-600 text-white font-bold text-xs">Reservdel</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+          <button type="button" id="btn-save-ao-only"
+            class="w-full py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs transition">
+            SPARA IDUS AO / SIGNATUR
+          </button>
+          <button type="button" id="btn-save-parts-only"
+            class="w-full py-2 rounded-xl bg-orange-600 hover:bg-orange-500 text-white font-bold text-xs transition">
+            SPARA RESERVDELSSTATUS
+          </button>
+        </div>
 
         <button type="button" id="btn-set-red"
           class="w-full py-2.5 sm:py-3 rounded-xl bg-red-600 hover:bg-red-500 active:bg-red-700 text-white font-bold text-xs sm:text-base transition">
@@ -683,7 +720,7 @@
 
         <button type="button" id="btn-update-red"
           class="hidden w-full py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-bold text-xs sm:text-sm transition">
-          UPPDATERA KOMMENTAR
+          UPPDATERA KOMMENTAR / AO
         </button>
 
         <div id="modal-resolve-parts-wrap" class="hidden bg-slate-950/90 border border-orange-700/60 rounded-xl px-3 py-2">
@@ -693,10 +730,75 @@
           </label>
         </div>
 
+        <div id="modal-resolve-ao-wrap" class="hidden bg-slate-950/90 border border-indigo-700/60 rounded-xl px-3 py-2">
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input type="checkbox" id="modal-clear-ao-on-green" checked class="w-4 h-4 accent-indigo-500 rounded" />
+            <span class="text-xs font-medium text-indigo-200">Rensa Idus AO-märkning vid klarmarkering</span>
+          </label>
+        </div>
+
         <button type="button" id="btn-set-green"
           class="hidden w-full py-2.5 sm:py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white font-bold text-xs sm:text-base transition">
           KLARMARKERA (SLÅ TILL GRÖN)
         </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: MORGONFÖRDELNING (IDUS AO) -->
+  <div id="morning-ao-modal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 pb-16">
+    <div class="bg-slate-900 border border-slate-700 w-full max-w-md max-h-[85vh] overflow-y-auto rounded-2xl p-4 sm:p-5 shadow-2xl space-y-3.5">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-400">Morgonfördelning</span>
+          <h3 class="text-lg font-bold text-white">Koppla utskrivet Idus AO till linje</h3>
+        </div>
+        <button type="button" id="btn-close-morning-ao" class="w-8 h-8 rounded-full bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center">X</button>
+      </div>
+
+      <p class="text-xs text-slate-300 leading-relaxed">
+        Lägg in AO-nummer och signatur på de linjer som fått utskrivna Idus-jobb idag. Linjen förblir grön om den kör, men visar vem som har jobbet.
+      </p>
+
+      <div class="space-y-3">
+        <div>
+          <label for="morn-machine-select" class="block text-xs font-medium text-slate-400 mb-1">Linje / Maskin</label>
+          <select id="morn-machine-select" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500"></select>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label for="morn-ao-input" class="block text-xs font-medium text-indigo-300 mb-1">Idus AO-nummer</label>
+            <input type="text" id="morn-ao-input" placeholder="T.ex. AO 4821"
+              class="w-full bg-slate-950 border border-indigo-700/70 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-400" />
+          </div>
+          <div>
+            <label for="morn-tech-input" class="block text-xs font-medium text-slate-400 mb-1">Tilldelad signatur</label>
+            <input type="text" id="morn-tech-input" placeholder="T.ex. LÅA"
+              class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500" />
+          </div>
+        </div>
+
+        <div>
+          <span class="block text-[10px] text-slate-500 mb-1">Snabbval initialer</span>
+          <div id="morn-tech-pills" class="flex flex-wrap gap-1"></div>
+        </div>
+
+        <div>
+          <label for="morn-note-input" class="block text-xs font-medium text-slate-400 mb-1">Kort beskrivning / Påminnelse (valfritt)</label>
+          <input type="text" id="morn-note-input" placeholder="T.ex. Byt givare vid nästa stopp"
+            class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500" />
+        </div>
+
+        <label class="flex items-center gap-2 cursor-pointer bg-amber-950/35 border border-amber-800/60 rounded-lg px-3 py-2">
+          <input type="checkbox" id="morn-also-reminder" class="w-4 h-4 accent-amber-500 rounded" />
+          <span class="text-xs text-amber-200 font-medium">Lägg även beskrivningen som "Jobb vid nästa stopp"</span>
+        </label>
+      </div>
+
+      <div class="flex gap-2 pt-2">
+        <button type="button" id="btn-cancel-morning-ao" class="flex-1 py-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs sm:text-sm font-medium text-slate-300">Avbryt</button>
+        <button type="button" id="btn-save-morning-ao" class="flex-1 py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs sm:text-sm font-bold text-white">Lägg på tavlan</button>
       </div>
     </div>
   </div>
@@ -865,7 +967,7 @@
     function generateDefaultMachines() {
       const list = [];
       for (let i = 401; i <= 411; i += 1) {
-        list.push({ id: `pvc-${i}`, name: `${i}`, dept: "PVC", status: "GREEN", note: "", updatedBy: "", stoppedAt: null, reminder: "" });
+        list.push({ id: `pvc-${i}`, name: `${i}`, dept: "PVC", status: "GREEN", note: "", updatedBy: "", stoppedAt: null, reminder: "", aoNumber: "", assignedTech: "" });
       }
       for (let i = 301; i <= 318; i += 1) {
         list.push({ id: `poex-${i}`, name: `${i}`, dept: "PoEx", status: "GREEN", note: "", updatedBy: "", stoppedAt: null, reminder: "" });
@@ -1676,7 +1778,9 @@
             const normalizedMachines = data.machines.map(function (m) {
               return Object.assign({}, m, {
                 waitingParts: Boolean(m && m.waitingParts),
-                partsEta: String((m && m.partsEta) || "")
+                partsEta: String((m && m.partsEta) || ""),
+                aoNumber: String((m && m.aoNumber) || ""),
+                assignedTech: String((m && m.assignedTech) || "")
               });
             });
             const mergedMachines = ensurePermanentLines(normalizedMachines);
@@ -1779,9 +1883,15 @@
         left.appendChild(createEl("span", "w-3 h-3 rounded-full lamp-red shrink-0"));
 
         const textWrap = createEl("div", "truncate");
-        const titleRow = createEl("div", "flex items-center gap-1.5");
+        const titleRow = createEl("div", "flex items-center gap-1.5 flex-wrap");
         titleRow.appendChild(createEl("span", "font-bold text-white text-base", m.name));
         titleRow.appendChild(createEl("span", "text-[10px] uppercase font-semibold px-1.5 py-0.5 rounded bg-red-900/90 text-red-200", m.dept));
+        if (m.aoNumber && m.aoNumber.trim()) {
+          titleRow.appendChild(createEl("span", "text-[10px] font-bold px-1.5 py-0.5 rounded bg-indigo-950 border border-indigo-500/80 text-indigo-200", m.aoNumber.trim()));
+        }
+        if (m.assignedTech && m.assignedTech.trim()) {
+          titleRow.appendChild(createEl("span", "text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-800 border border-slate-600 text-slate-200", m.assignedTech.trim()));
+        }
         textWrap.appendChild(titleRow);
 
         const partsLabel = m.waitingParts ? (m.partsEta ? ` [Delar: ${m.partsEta}]` : " [Väntar på reservdel]") : "";
@@ -1824,11 +1934,16 @@
         let deptMachines = machines.filter(function (m) { return m.dept === dept; });
         if (currentFilter === "RED") {
           deptMachines = deptMachines.filter(function (m) { return m.status === "RED"; });
+        } else if (currentFilter === "AO") {
+          deptMachines = deptMachines.filter(function (m) { return Boolean((m.aoNumber && m.aoNumber.trim()) || (m.assignedTech && m.assignedTech.trim())); });
         } else if (currentFilter === "REMINDER") {
           deptMachines = deptMachines.filter(function (m) { return Boolean(m.reminder && m.reminder.trim()); });
         }
         if (search) {
-          deptMachines = deptMachines.filter(function (m) { return m.name.toLowerCase().indexOf(search) !== -1; });
+          deptMachines = deptMachines.filter(function (m) {
+            const hay = `${m.name} ${m.aoNumber || ""} ${m.assignedTech || ""} ${m.note || ""}`.toLowerCase();
+            return hay.indexOf(search) !== -1;
+          });
         }
         if (deptMachines.length === 0) return;
 
@@ -1890,8 +2005,23 @@
 
           const topRow = createEl("div", "flex items-center justify-between w-full gap-1.5");
           topRow.appendChild(createEl("span", "font-bold text-sm sm:text-base text-white tracking-tight truncate", m.name));
-          topRow.appendChild(createEl("span", `w-2.5 h-2.5 rounded-full ${lampClass} shrink-0`));
+          const rightIcons = createEl("div", "flex items-center gap-1 shrink-0");
+          if (m.assignedTech && m.assignedTech.trim()) {
+            rightIcons.appendChild(createEl("span", "text-[9px] font-bold px-1 py-0.2 rounded bg-slate-800 border border-slate-600 text-slate-200", m.assignedTech.trim()));
+          }
+          rightIcons.appendChild(createEl("span", `w-2.5 h-2.5 rounded-full ${lampClass} shrink-0`));
+          topRow.appendChild(rightIcons);
           btn.appendChild(topRow);
+
+          if ((m.aoNumber && m.aoNumber.trim()) || (m.assignedTech && m.assignedTech.trim())) {
+            const aoRow = createEl("div", "mt-1 flex items-center justify-between gap-1 w-full text-[10px] font-semibold text-indigo-200 bg-indigo-950/75 border border-indigo-700/60 rounded px-1.5 py-0.5");
+            const aoLabel = (m.aoNumber && m.aoNumber.trim()) ? m.aoNumber.trim() : "Tilldelad";
+            aoRow.appendChild(createEl("span", "truncate", aoLabel));
+            if (m.assignedTech && m.assignedTech.trim()) {
+              aoRow.appendChild(createEl("span", "text-[9px] font-bold text-indigo-300 shrink-0", m.assignedTech.trim()));
+            }
+            btn.appendChild(aoRow);
+          }
 
           if (isRed) {
             const subRow = createEl("div", "mt-1 flex items-center justify-between w-full text-[10px] text-red-300 gap-1");
@@ -2348,12 +2478,55 @@
       }
     }
 
+    function renderAoAssigned(aoMachines) {
+      const sec = document.getElementById("ao-assigned-section");
+      const grid = document.getElementById("ao-assigned-grid");
+      if (!sec || !grid) return;
+      grid.replaceChildren();
+
+      if (aoMachines.length === 0 || editMode) {
+        sec.classList.add("hidden");
+        return;
+      }
+
+      sec.classList.remove("hidden");
+      aoMachines.forEach(function (m) {
+        const isRed = m.status === "RED";
+        const cursorClass = mechUnlocked ? "cursor-pointer hover:bg-indigo-950/60" : "cursor-default";
+        const card = createEl("div", `${cursorClass} bg-indigo-950/35 border border-indigo-700/70 rounded-xl p-3 flex items-center justify-between gap-3 transition`);
+        card.addEventListener("click", function () { handleMachineClick(m.id); });
+
+        const left = createEl("div", "flex items-center gap-2.5 min-w-0");
+        left.appendChild(createEl("span", `w-2.5 h-2.5 rounded-full ${isRed ? "lamp-red" : "bg-indigo-400"} shrink-0`));
+
+        const textWrap = createEl("div", "truncate");
+        const titleRow = createEl("div", "flex items-center gap-1.5 flex-wrap");
+        titleRow.appendChild(createEl("span", "font-bold text-white text-base", m.name));
+        titleRow.appendChild(createEl("span", "text-[10px] uppercase font-semibold px-1.5 py-0.5 rounded bg-indigo-900/80 text-indigo-200", m.dept));
+        if (m.aoNumber && m.aoNumber.trim()) {
+          titleRow.appendChild(createEl("span", "text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-900 border border-indigo-500/70 text-indigo-200", m.aoNumber.trim()));
+        }
+        if (m.assignedTech && m.assignedTech.trim()) {
+          titleRow.appendChild(createEl("span", "text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-950 border border-emerald-700/70 text-emerald-300", m.assignedTech.trim()));
+        }
+        textWrap.appendChild(titleRow);
+        const detail = m.note || m.reminder || (isRed ? "Pågående stopp" : "Tilldelad i drift");
+        textWrap.appendChild(createEl("p", "text-xs text-indigo-200 truncate mt-0.5", detail));
+        left.appendChild(textWrap);
+
+        card.appendChild(left);
+        card.appendChild(createEl("span", "text-[10px] text-indigo-300/90 shrink-0", mechUnlocked ? "Öppna" : "Läsläge"));
+        grid.appendChild(card);
+      });
+    }
+
     function render() {
       const search = document.getElementById("search-input").value.trim().toLowerCase();
       const now = Date.now();
       const greenCount = machines.filter(function (m) { return m.status === "GREEN"; }).length;
       const redMachines = machines.filter(function (m) { return m.status === "RED"; });
       const waitingMachines = machines.filter(function (m) { return Boolean(m.waitingParts); });
+      const aoMachines = machines.filter(function (m) { return Boolean((m.aoNumber && m.aoNumber.trim()) || (m.assignedTech && m.assignedTech.trim())); });
       const reminderMachines = machines.filter(function (m) { return Boolean(m.reminder && m.reminder.trim()); });
 
       document.getElementById("count-green").textContent = `${greenCount} Drift`;
@@ -2364,6 +2537,7 @@
       renderResolvedLog();
       renderSpotlight(redMachines, now);
       renderWaitingParts(waitingMachines);
+      renderAoAssigned(aoMachines);
       renderReminders(reminderMachines);
       renderDepartments(search, now);
       updateLayoutModeUI();
@@ -2660,7 +2834,11 @@
 
       document.getElementById("modal-dept").textContent = m.dept;
       document.getElementById("modal-title").textContent = m.name;
+      document.getElementById("modal-ao-input").value = m.aoNumber || "";
       document.getElementById("modal-note-input").value = m.note || "";
+      if (m.assignedTech && m.assignedTech.trim()) {
+        document.getElementById("modal-user-input").value = m.assignedTech.trim();
+      }
       document.getElementById("modal-waiting-parts").checked = Boolean(m.waitingParts);
       document.getElementById("modal-parts-eta-input").value = m.partsEta || "";
       togglePartsEtaField();
@@ -2672,12 +2850,23 @@
       const btnSetRed = document.getElementById("btn-set-red");
       const btnUpdateRed = document.getElementById("btn-update-red");
       const btnSetGreen = document.getElementById("btn-set-green");
+      const quickPresetsWrap = document.getElementById("quick-stop-presets-wrap");
+      if (quickPresetsWrap) {
+        quickPresetsWrap.classList.toggle("hidden", isRed);
+      }
 
       const resolvePartsWrap = document.getElementById("modal-resolve-parts-wrap");
       const clearPartsChk = document.getElementById("modal-clear-parts-on-green");
       if (resolvePartsWrap && clearPartsChk) {
         clearPartsChk.checked = false;
         resolvePartsWrap.classList.toggle("hidden", !(isRed && m.waitingParts));
+      }
+
+      const resolveAoWrap = document.getElementById("modal-resolve-ao-wrap");
+      const clearAoChk = document.getElementById("modal-clear-ao-on-green");
+      if (resolveAoWrap && clearAoChk) {
+        clearAoChk.checked = true;
+        resolveAoWrap.classList.toggle("hidden", !(isRed && ((m.aoNumber && m.aoNumber.trim()) || (m.assignedTech && m.assignedTech.trim()))));
       }
 
       if (isRed) {
@@ -2715,6 +2904,7 @@
       if (!m) return;
 
       const previousMachines = JSON.parse(JSON.stringify(machines));
+      const aoNum = document.getElementById("modal-ao-input").value.trim();
       const note = document.getElementById("modal-note-input").value.trim();
       const waitingParts = document.getElementById("modal-waiting-parts").checked;
       const partsEta = document.getElementById("modal-parts-eta-input").value.trim();
@@ -2724,24 +2914,27 @@
       if (newStatus === "RED") {
         const wasGreen = m.status === "GREEN";
         m.status = "RED";
+        m.aoNumber = aoNum;
         m.note = note;
         m.waitingParts = waitingParts;
         m.partsEta = waitingParts ? (partsEta || m.partsEta || "") : "";
         m.updatedBy = user;
+        if (user) m.assignedTech = user;
         if (wasGreen) {
           m.stoppedAt = Date.now();
           playAlertChime();
           showUndoToast(`${m.name} satt till STOPP`, previousMachines);
         } else {
-          showUndoToast(`Kommentar uppdaterad på ${m.name}`, previousMachines);
+          showUndoToast(`Uppdaterad på ${m.name}`, previousMachines);
         }
       } else {
         if (m.status === "RED") {
           const nowStr = new Date().toLocaleTimeString("sv-SE", { hour: "2-digit", minute: "2-digit" });
+          const aoPrefix = m.aoNumber ? `[${m.aoNumber}] ` : "";
           resolvedLog.unshift({
             machine: `${m.dept} ${m.name}`,
-            note: m.note || (m.waitingParts ? "Reservdel" : "Åtgärdad"),
-            by: user || m.updatedBy || "",
+            note: aoPrefix + (m.note || (m.waitingParts ? "Reservdel" : "Åtgärdad")),
+            by: user || m.updatedBy || m.assignedTech || "",
             time: nowStr
           });
           resolvedLog = resolvedLog.slice(0, 5);
@@ -2751,6 +2944,14 @@
         const clearPartsOnGreen = Boolean(clearChkEl && !clearChkEl.closest(".hidden") && clearChkEl.checked);
         const keepWaitingParts = Boolean(m.waitingParts) && !clearPartsOnGreen;
         const keepPartsEta = keepWaitingParts ? String(m.partsEta || "") : "";
+
+        const clearAoChkEl = document.getElementById("modal-clear-ao-on-green");
+        const clearAoOnGreen = !clearAoChkEl || clearAoChkEl.closest(".hidden") || clearAoChkEl.checked;
+        if (clearAoOnGreen) {
+          m.aoNumber = "";
+          m.assignedTech = "";
+        }
+
         m.status = "GREEN";
         m.note = "";
         m.waitingParts = keepWaitingParts;
@@ -2767,6 +2968,90 @@
       saveLocal();
       closeStatusModal();
       render();
+    }
+
+    function saveAoOnly() {
+      if (!mechUnlocked) return;
+      const m = machines.find(function (x) { return x.id === selectedMachineId; });
+      if (!m) return;
+      const previousMachines = JSON.parse(JSON.stringify(machines));
+      const aoNum = document.getElementById("modal-ao-input").value.trim();
+      const note = document.getElementById("modal-note-input").value.trim();
+      const user = document.getElementById("modal-user-input").value.trim();
+      if (user) localStorage.setItem(STORAGE_KEY_USER, user);
+
+      m.aoNumber = aoNum;
+      m.assignedTech = user;
+      if (note) m.note = note;
+
+      saveLocal();
+      closeStatusModal();
+      render();
+      showUndoToast(
+        (aoNum || user) ? `Idus AO / signatur sparad på ${m.name}` : `Idus AO / signatur rensad på ${m.name}`,
+        previousMachines
+      );
+    }
+
+    function openMorningAoModal() {
+      if (!mechUnlocked && !adminUnlocked) {
+        requireAuth("MECH", function () { openMorningAoModal(); });
+        return;
+      }
+      const sel = document.getElementById("morn-machine-select");
+      sel.replaceChildren();
+      machines.forEach(function (m) {
+        const opt = document.createElement("option");
+        opt.value = m.id;
+        opt.textContent = `${m.dept} – ${m.name}`;
+        sel.appendChild(opt);
+      });
+      document.getElementById("morn-ao-input").value = "";
+      document.getElementById("morn-tech-input").value = localStorage.getItem(STORAGE_KEY_USER) || "";
+      document.getElementById("morn-note-input").value = "";
+      document.getElementById("morn-also-reminder").checked = false;
+
+      const pillsWrap = document.getElementById("morn-tech-pills");
+      pillsWrap.replaceChildren();
+      technicians.forEach(function (code) {
+        const b = createEl("button", "px-2 py-0.5 rounded text-[11px] font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 cursor-pointer", code);
+        b.type = "button";
+        b.addEventListener("click", function () {
+          document.getElementById("morn-tech-input").value = code;
+        });
+        pillsWrap.appendChild(b);
+      });
+
+      document.getElementById("morning-ao-modal").classList.remove("hidden");
+      setTimeout(function () { document.getElementById("morn-ao-input").focus(); }, 50);
+    }
+
+    function closeMorningAoModal() {
+      document.getElementById("morning-ao-modal").classList.add("hidden");
+    }
+
+    function saveMorningAo() {
+      if (!mechUnlocked && !adminUnlocked) return;
+      const machineId = document.getElementById("morn-machine-select").value;
+      const m = machines.find(function (x) { return x.id === machineId; });
+      if (!m) return;
+      const previousMachines = JSON.parse(JSON.stringify(machines));
+      const aoNum = document.getElementById("morn-ao-input").value.trim();
+      const tech = document.getElementById("morn-tech-input").value.trim();
+      const note = document.getElementById("morn-note-input").value.trim();
+      const alsoReminder = document.getElementById("morn-also-reminder").checked;
+
+      m.aoNumber = aoNum;
+      m.assignedTech = tech;
+      if (note) m.note = note;
+      if (alsoReminder && note) {
+        m.reminder = aoNum ? `${aoNum}: ${note}` : note;
+      }
+
+      saveLocal();
+      closeMorningAoModal();
+      render();
+      showUndoToast(`Morgonfördelning sparad på ${m.dept} ${m.name}`, previousMachines);
     }
 
     function savePartsOnly() {
@@ -3069,6 +3354,21 @@
       document.querySelectorAll(".quick-note-btn").forEach(function (btn) {
         btn.addEventListener("click", function () {
           document.getElementById("modal-note-input").value = btn.getAttribute("data-quick-note");
+        });
+      });
+      document.getElementById("btn-open-morning-ao").addEventListener("click", openMorningAoModal);
+      document.getElementById("btn-close-morning-ao").addEventListener("click", closeMorningAoModal);
+      document.getElementById("btn-cancel-morning-ao").addEventListener("click", closeMorningAoModal);
+      document.getElementById("btn-save-morning-ao").addEventListener("click", saveMorningAo);
+      document.getElementById("btn-save-ao-only").addEventListener("click", saveAoOnly);
+      document.querySelectorAll(".instant-stop-btn").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          document.getElementById("modal-note-input").value = btn.getAttribute("data-instant-stop") || "";
+          if (btn.getAttribute("data-instant-parts") === "true") {
+            document.getElementById("modal-waiting-parts").checked = true;
+            togglePartsEtaField();
+          }
+          confirmStatus("RED");
         });
       });
       document.getElementById("btn-save-parts-only").addEventListener("click", savePartsOnly);
