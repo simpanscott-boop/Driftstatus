@@ -2081,11 +2081,33 @@
       }
     }
 
+    function stopCloudSyncInterval() {
+      if (syncInterval) {
+        clearInterval(syncInterval);
+        syncInterval = null;
+      }
+    }
+
     function startCloudSync() {
       updateSyncBadge("connecting");
-      pullFromCloud();
-      if (syncInterval) clearInterval(syncInterval);
-      syncInterval = setInterval(pullFromCloud, 3000);
+      stopCloudSyncInterval();
+      if (!document.hidden) {
+        pullFromCloud();
+        syncInterval = setInterval(function () {
+          if (!document.hidden) {
+            pullFromCloud();
+          }
+        }, 3000);
+      }
+    }
+
+    function handleVisibilityChange() {
+      if (!firebaseUrl) return;
+      if (document.hidden) {
+        stopCloudSyncInterval();
+      } else {
+        startCloudSync();
+      }
     }
 
     function formatDuration(ms) {
@@ -3636,7 +3658,7 @@
       if (!adminUnlocked) return;
       firebaseUrl = "";
       localStorage.removeItem(STORAGE_KEY_FB_URL);
-      if (syncInterval) clearInterval(syncInterval);
+      stopCloudSyncInterval();
       updateSyncBadge("local");
       closeSyncModal();
     }
@@ -3818,6 +3840,7 @@
       document.getElementById("btn-app-dialog-cancel").addEventListener("click", function () { closeAppDialog(false); });
       document.getElementById("btn-app-dialog-confirm").addEventListener("click", function () { closeAppDialog(true); });
       document.getElementById("sp-dept-filter").addEventListener("change", renderSpareParts);
+      document.addEventListener("visibilitychange", handleVisibilityChange);
     }
 
     function init() {
