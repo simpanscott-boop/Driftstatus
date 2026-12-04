@@ -162,6 +162,7 @@
         <button type="button" data-filter="Formsprutning" class="filter-btn px-3 py-1 rounded-md text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700">Formsprutning</button>
         <button type="button" data-filter="Bearbetning" class="filter-btn px-3 py-1 rounded-md text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700">Bearbetning</button>
         <button type="button" data-filter="Kvarnar" class="filter-btn px-3 py-1 rounded-md text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700">Kvarnar</button>
+        <button type="button" data-filter="PARTS" class="filter-btn px-3 py-1 rounded-md text-xs font-semibold bg-slate-800 text-orange-300 hover:bg-slate-700">Reservdelar</button>
         <button type="button" data-filter="AO" class="filter-btn px-3 py-1 rounded-md text-xs font-semibold bg-slate-800 text-indigo-300 hover:bg-slate-700">Idus AO</button>
         <button type="button" data-filter="REMINDER" class="filter-btn px-3 py-1 rounded-md text-xs font-semibold bg-slate-800 text-amber-300 hover:bg-slate-700">Påminnelser</button>
       </div>
@@ -2113,7 +2114,7 @@
 
     function getMachinePriorityScore(m) {
       const isRed = m.status === "RED";
-      const hasParts = Boolean(m.waitingParts);
+      const hasParts = Boolean(m.waitingParts || getMachinePartOrder(m));
       const hasAo = Boolean((m.aoNumber && m.aoNumber.trim()) || (m.assignedTech && m.assignedTech.trim()) || (m.aoNote && m.aoNote.trim()));
       const hasReminder = Boolean(m.reminder && m.reminder.trim());
 
@@ -2130,12 +2131,13 @@
 
     function matchesActiveFilterAndSearch(m, search) {
       if (currentFilter === "RED" && m.status !== "RED") return false;
+      if (currentFilter === "PARTS" && !(m.waitingParts || getMachinePartOrder(m))) return false;
       if (currentFilter === "AO") {
         const hasAo = Boolean((m.aoNumber && m.aoNumber.trim()) || (m.assignedTech && m.assignedTech.trim()) || (m.aoNote && m.aoNote.trim()));
         if (!hasAo) return false;
       }
       if (currentFilter === "REMINDER" && !(m.reminder && m.reminder.trim())) return false;
-      if (currentFilter !== "ALL" && currentFilter !== "RED" && currentFilter !== "AO" && currentFilter !== "REMINDER" && m.dept !== currentFilter) {
+      if (currentFilter !== "ALL" && currentFilter !== "RED" && currentFilter !== "PARTS" && currentFilter !== "AO" && currentFilter !== "REMINDER" && m.dept !== currentFilter) {
         return false;
       }
       if (search) {
@@ -2184,7 +2186,7 @@
 
       priorityMachines.forEach(function (m) {
         const isRed = m.status === "RED";
-        const hasParts = Boolean(m.waitingParts);
+        const hasParts = Boolean(m.waitingParts || getMachinePartOrder(m));
         const aoNum = (m.aoNumber || "").trim();
         const assignedTech = (m.assignedTech || "").trim();
         const aoNote = (m.aoNote || "").trim();
@@ -2279,11 +2281,13 @@
       });
 
       depts.forEach(function (dept) {
-        if (currentFilter !== "ALL" && currentFilter !== "RED" && currentFilter !== "REMINDER" && currentFilter !== "AO" && currentFilter !== dept) return;
+        if (currentFilter !== "ALL" && currentFilter !== "RED" && currentFilter !== "PARTS" && currentFilter !== "REMINDER" && currentFilter !== "AO" && currentFilter !== dept) return;
 
         let deptMachines = machines.filter(function (m) { return m.dept === dept; });
         if (currentFilter === "RED") {
           deptMachines = deptMachines.filter(function (m) { return m.status === "RED"; });
+        } else if (currentFilter === "PARTS") {
+          deptMachines = deptMachines.filter(function (m) { return Boolean(m.waitingParts || getMachinePartOrder(m)); });
         } else if (currentFilter === "AO") {
           deptMachines = deptMachines.filter(function (m) {
             return Boolean((m.aoNumber && m.aoNumber.trim()) || (m.assignedTech && m.assignedTech.trim()) || (m.aoNote && m.aoNote.trim()));
@@ -3185,9 +3189,12 @@
       const aoNum = document.getElementById("modal-ao-input").value.trim();
       const note = document.getElementById("modal-note-input").value.trim();
       const aoNote = document.getElementById("modal-ao-note-input").value.trim();
-      const waitingParts = document.getElementById("modal-waiting-parts").checked;
+      let waitingParts = document.getElementById("modal-waiting-parts").checked;
       const partNameVal = document.getElementById("modal-part-name-input").value.trim();
       const partEtaDateVal = document.getElementById("modal-part-eta-date-input").value.trim();
+      if (!waitingParts && (partNameVal || partEtaDateVal)) {
+        waitingParts = true;
+      }
       const user = document.getElementById("modal-user-input").value.trim();
       if (user) localStorage.setItem(STORAGE_KEY_USER, user);
 
@@ -3276,11 +3283,13 @@
       const user = document.getElementById("modal-user-input").value.trim();
       if (user) localStorage.setItem(STORAGE_KEY_USER, user);
 
+      const note = document.getElementById("modal-note-input").value.trim();
       m.aoNumber = aoNum;
       m.assignedTech = user;
       m.aoNote = aoNote;
+      if (note) m.note = note;
 
-      saveLocal();
+      saveLocal(["machines"]);
       closeStatusModal();
       render();
       showUndoToast(
@@ -3356,12 +3365,18 @@
       const m = machines.find(function (x) { return x.id === selectedMachineId; });
       if (!m) return;
       const previousMachines = JSON.parse(JSON.stringify(machines));
-      const waitingParts = document.getElementById("modal-waiting-parts").checked;
+      let waitingParts = document.getElementById("modal-waiting-parts").checked;
       const partNameVal = document.getElementById("modal-part-name-input").value.trim();
       const partEtaDateVal = document.getElementById("modal-part-eta-date-input").value.trim();
+      const aoNum = document.getElementById("modal-ao-input").value.trim();
+      const aoNote = document.getElementById("modal-ao-note-input").value.trim();
       const note = document.getElementById("modal-note-input").value.trim();
       const user = document.getElementById("modal-user-input").value.trim();
       if (user) localStorage.setItem(STORAGE_KEY_USER, user);
+
+      if (!waitingParts && (partNameVal || partEtaDateVal)) {
+        waitingParts = true;
+      }
 
       m.waitingParts = waitingParts;
       if (waitingParts) {
@@ -3375,10 +3390,12 @@
         m.partOrder = null;
         m.partsEta = "";
       }
-      if (note && !m.note) m.note = note;
+      if (aoNum) m.aoNumber = aoNum;
+      if (aoNote) m.aoNote = aoNote;
+      if (note) m.note = note;
       if (user) m.updatedBy = user;
 
-      saveLocal();
+      saveLocal(["machines"]);
       closeStatusModal();
       render();
       showUndoToast(
@@ -3681,8 +3698,30 @@
       document.getElementById("btn-close-status").addEventListener("click", closeStatusModal);
       document.querySelectorAll(".quick-note-btn").forEach(function (btn) {
         btn.addEventListener("click", function () {
-          document.getElementById("modal-note-input").value = btn.getAttribute("data-quick-note");
+          const val = btn.getAttribute("data-quick-note");
+          document.getElementById("modal-note-input").value = val;
+          if (val === "Väntar på reservdel") {
+            const wpChk = document.getElementById("modal-waiting-parts");
+            if (wpChk) {
+              wpChk.checked = true;
+              togglePartsEtaField();
+            }
+          }
         });
+      });
+      ["modal-part-name-input", "modal-part-eta-date-input"].forEach(function (inpId) {
+        const el = document.getElementById(inpId);
+        if (el) {
+          el.addEventListener("input", function () {
+            if (el.value.trim()) {
+              const wpChk = document.getElementById("modal-waiting-parts");
+              if (wpChk && !wpChk.checked) {
+                wpChk.checked = true;
+                togglePartsEtaField();
+              }
+            }
+          });
+        }
       });
       document.getElementById("btn-open-morning-ao").addEventListener("click", openMorningAoModal);
       document.getElementById("btn-close-morning-ao").addEventListener("click", closeMorningAoModal);
