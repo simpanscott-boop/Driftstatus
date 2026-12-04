@@ -390,12 +390,6 @@
       <div id="priority-cards-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3"></div>
     </section>
 
-    <!-- Dolda/bevarade referensbehållare för bakåtkompatibilitet -->
-    <section id="active-stops-section" class="hidden"><div id="active-stops-grid"></div></section>
-    <section id="waiting-parts-section" class="hidden"><div id="waiting-parts-grid"></div></section>
-    <section id="ao-assigned-section" class="hidden"><div id="ao-assigned-grid"></div></section>
-    <section id="reminders-section" class="hidden"><div id="reminders-grid"></div></section>
-
     <section id="resolved-log-section" class="bg-slate-900/75 border border-slate-800 rounded-2xl p-3 shadow">
       <div class="flex items-center justify-between gap-2">
         <div class="flex items-center gap-2">
@@ -1886,7 +1880,24 @@
       return getMachinePriorityScore(m) < 99;
     }
 
-    function renderPriorityCards(allMachines, now) {
+    function matchesActiveFilterAndSearch(m, search) {
+      if (currentFilter === "RED" && m.status !== "RED") return false;
+      if (currentFilter === "AO") {
+        const hasAo = Boolean((m.aoNumber && m.aoNumber.trim()) || (m.assignedTech && m.assignedTech.trim()) || (m.aoNote && m.aoNote.trim()));
+        if (!hasAo) return false;
+      }
+      if (currentFilter === "REMINDER" && !(m.reminder && m.reminder.trim())) return false;
+      if (currentFilter !== "ALL" && currentFilter !== "RED" && currentFilter !== "AO" && currentFilter !== "REMINDER" && m.dept !== currentFilter) {
+        return false;
+      }
+      if (search) {
+        const hay = `${m.name} ${m.dept} ${m.aoNumber || ""} ${m.assignedTech || ""} ${m.aoNote || ""} ${m.note || ""} ${m.partsEta || ""} ${m.reminder || ""}`.toLowerCase();
+        if (hay.indexOf(search) === -1) return false;
+      }
+      return true;
+    }
+
+    function renderPriorityCards(allMachines, now, search) {
       const section = document.getElementById("priority-cards-section");
       const grid = document.getElementById("priority-cards-grid");
       const countEl = document.getElementById("priority-cards-count");
@@ -1899,7 +1910,9 @@
       }
 
       const priorityMachines = allMachines
-        .filter(hasAnyPriorityEvent)
+        .filter(function (m) {
+          return hasAnyPriorityEvent(m) && matchesActiveFilterAndSearch(m, search);
+        })
         .slice()
         .sort(function (a, b) {
           const scoreDiff = getMachinePriorityScore(a) - getMachinePriorityScore(b);
@@ -1929,21 +1942,22 @@
         const aoNote = (m.aoNote || "").trim();
         const updatedBy = (m.updatedBy || "").trim();
         const reminderText = (m.reminder || "").trim();
+        const hasAo = Boolean(aoNum || assignedTech || aoNote);
 
         const borderClass = isRed
           ? "bg-slate-900/95 border-red-600/85"
           : (hasParts
             ? "bg-slate-900/95 border-orange-600/75"
-            : ((aoNum || assignedTech || aoNote) ? "bg-slate-900/95 border-indigo-600/75" : "bg-slate-900/95 border-amber-600/75"));
+            : (hasAo ? "bg-slate-900/95 border-indigo-600/75" : "bg-slate-900/95 border-amber-600/75"));
 
         const cursorClass = mechUnlocked ? "cursor-pointer hover:bg-slate-900" : "cursor-default";
         const card = createEl("div", `${cursorClass} ${borderClass} border rounded-2xl p-3.5 shadow-lg flex flex-col justify-between gap-2.5 transition`);
         card.addEventListener("click", function () { handleMachineClick(m.id); });
 
-        // Topprad: Lamp + Maskin + Avdelning + Signatur(er) + Stopptid/Status
+        // Topprad: Lamp + Maskin + Avdelning + AO-badge + Signaturer + Stopptid/Status
         const topRow = createEl("div", "flex items-start justify-between gap-2");
         const leftTop = createEl("div", "flex items-center gap-2 min-w-0 flex-wrap");
-        const lampDot = createEl("span", `w-3 h-3 rounded-full shrink-0 ${isRed ? "lamp-red" : (hasParts ? "bg-orange-400" : ((aoNum || assignedTech || aoNote) ? "bg-indigo-400" : "bg-amber-400"))}`);
+        const lampDot = createEl("span", `w-3 h-3 rounded-full shrink-0 ${isRed ? "lamp-red" : (hasParts ? "bg-orange-400" : (hasAo ? "bg-indigo-400" : "bg-amber-400"))}`);
         leftTop.appendChild(lampDot);
         leftTop.appendChild(createEl("span", "font-extrabold text-base sm:text-lg text-white leading-none", m.name));
         leftTop.appendChild(createEl("span", "text-[10px] uppercase font-bold px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700", m.dept));
@@ -1971,7 +1985,7 @@
         topRow.appendChild(rightTop);
         card.appendChild(topRow);
 
-        // Detaljblock i samma kort
+        // Detaljblock i samma kort (allt samlat på ett enda kort per maskin)
         const bodyStack = createEl("div", "space-y-1.5 text-xs");
 
         if (isRed) {
@@ -1981,15 +1995,19 @@
           reasonRow.appendChild(createEl("span", "font-mono text-[11px] text-red-300 shrink-0", `Tid: ${formatDuration(now - m.stoppedAt)}`));
           stopBox.appendChild(reasonRow);
           if (updatedBy) {
-            stopBox.appendChild(createEl("div", "text-[11px] text-red-300/90", `Rapporterat av: ${updatedBy}`));
+            stopBox.appendChild(createEl("div", "text-[11px] text-red-300/90", `Stoppsignatur: ${updatedBy}`));
           }
           bodyStack.appendChild(stopBox);
         } else if (m.note && m.note.trim()) {
           bodyStack.appendChild(createEl("div", "text-slate-300 bg-slate-950/75 border border-slate-800 rounded-lg px-2.5 py-1.5", `Kommentar: ${m.note.trim()}`));
         }
 
-        if (aoNote) {
-          bodyStack.appendChild(createEl("div", "text-indigo-200 bg-indigo-950/45 border border-indigo-800/60 rounded-lg px-2.5 py-1.5", `Morgon-AO: ${aoNote}`));
+        if (hasAo) {
+          const aoHeader = [aoNum, assignedTech ? `Tilldelad: ${assignedTech}` : ""].filter(Boolean).join(" • ");
+          const aoText = aoNote
+            ? (aoHeader ? `Idus AO (${aoHeader}): ${aoNote}` : `Morgon-AO: ${aoNote}`)
+            : `Idus AO: ${aoHeader}`;
+          bodyStack.appendChild(createEl("div", "text-indigo-200 bg-indigo-950/45 border border-indigo-800/60 rounded-lg px-2.5 py-1.5", aoText));
         }
 
         if (hasParts) {
@@ -2010,13 +2028,6 @@
 
         grid.appendChild(card);
       });
-    }
-
-    function renderSpotlight(redMachines, now) {
-      const spotlightSec = document.getElementById("active-stops-section");
-      const spotlightGrid = document.getElementById("active-stops-grid");
-      if (spotlightSec) spotlightSec.classList.add("hidden");
-      if (spotlightGrid) spotlightGrid.replaceChildren();
     }
 
     function renderDepartments(search, now) {
@@ -2535,23 +2546,13 @@
       const now = Date.now();
       const greenCount = machines.filter(function (m) { return m.status === "GREEN"; }).length;
       const redMachines = machines.filter(function (m) { return m.status === "RED"; });
-      const waitingMachines = machines.filter(function (m) { return Boolean(m.waitingParts); });
-      const aoMachines = machines.filter(function (m) {
-        return Boolean((m.aoNumber && m.aoNumber.trim()) || (m.assignedTech && m.assignedTech.trim()) || (m.aoNote && m.aoNote.trim()));
-      });
-      const reminderMachines = machines.filter(function (m) { return Boolean(m.reminder && m.reminder.trim()); });
-
       document.getElementById("count-green").textContent = `${greenCount} Drift`;
       document.getElementById("count-red").textContent = `${redMachines.length} Stopp`;
 
       renderTopBanner();
       renderActiveWeekCalendar();
       renderResolvedLog();
-      renderPriorityCards(machines, now);
-      renderSpotlight(redMachines, now);
-      renderWaitingParts(waitingMachines);
-      renderAoAssigned(aoMachines);
-      renderReminders(reminderMachines);
+      renderPriorityCards(machines, now, search);
       renderDepartments(search, now);
       updateLayoutModeUI();
       updateViewTabsUI();
@@ -2829,6 +2830,18 @@
       }
       localStorage.setItem(STORAGE_KEY_SPARES, JSON.stringify(spareParts));
 
+      const savedSpares = localStorage.getItem(STORAGE_KEY_SPARES);
+      if (savedSpares) {
+        try {
+          spareParts = sanitizeSpareParts(JSON.parse(savedSpares));
+        } catch (e) {
+          spareParts = createDefaultSpareParts();
+        }
+      } else {
+        spareParts = createDefaultSpareParts();
+      }
+      localStorage.setItem(STORAGE_KEY_SPARES, JSON.stringify(spareParts));
+
       technicians = loadTechnicians();
       try { const rLog = JSON.parse(localStorage.getItem(STORAGE_KEY_RESOLVED) || "[]"); if (Array.isArray(rLog)) resolvedLog = rLog; } catch (e) {}
       renderQuickTechPills();
@@ -2863,10 +2876,13 @@
       document.getElementById("modal-ao-input").value = m.aoNumber || "";
       document.getElementById("modal-note-input").value = m.note || "";
       document.getElementById("modal-ao-note-input").value = m.aoNote || "";
-      if (m.assignedTech && m.assignedTech.trim()) {
-        document.getElementById("modal-user-input").value = m.assignedTech.trim();
-      } else if (m.updatedBy && m.updatedBy.trim()) {
+      const savedSign = localStorage.getItem(STORAGE_KEY_USER) || "";
+      if (m.updatedBy && m.updatedBy.trim()) {
         document.getElementById("modal-user-input").value = m.updatedBy.trim();
+      } else if (savedSign) {
+        document.getElementById("modal-user-input").value = savedSign;
+      } else if (m.assignedTech && m.assignedTech.trim()) {
+        document.getElementById("modal-user-input").value = m.assignedTech.trim();
       }
       document.getElementById("modal-waiting-parts").checked = Boolean(m.waitingParts);
       document.getElementById("modal-parts-eta-input").value = m.partsEta || "";
@@ -2941,9 +2957,9 @@
       if (newStatus === "RED") {
         const wasGreen = m.status === "GREEN";
         m.status = "RED";
-        m.aoNumber = aoNum;
+        if (aoNum) m.aoNumber = aoNum;
         m.note = note;
-        m.aoNote = aoNote;
+        if (aoNote) m.aoNote = aoNote;
         m.waitingParts = waitingParts;
         m.partsEta = waitingParts ? (partsEta || m.partsEta || "") : "";
         // Spara signaturen i updatedBy utan att sätta eller skriva över assignedTech som morgonutdelat Idus AO
