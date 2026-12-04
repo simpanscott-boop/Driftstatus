@@ -2820,18 +2820,6 @@
       }
       localStorage.setItem(STORAGE_KEY_SPARES, JSON.stringify(spareParts));
 
-      const savedSpares = localStorage.getItem(STORAGE_KEY_SPARES);
-      if (savedSpares) {
-        try {
-          spareParts = sanitizeSpareParts(JSON.parse(savedSpares));
-        } catch (e) {
-          spareParts = createDefaultSpareParts();
-        }
-      } else {
-        spareParts = createDefaultSpareParts();
-      }
-      localStorage.setItem(STORAGE_KEY_SPARES, JSON.stringify(spareParts));
-
       technicians = loadTechnicians();
       try { const rLog = JSON.parse(localStorage.getItem(STORAGE_KEY_RESOLVED) || "[]"); if (Array.isArray(rLog)) resolvedLog = rLog; } catch (e) {}
       renderQuickTechPills();
