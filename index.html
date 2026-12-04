@@ -673,35 +673,32 @@
 
         <div class="bg-amber-950/35 border border-amber-800/60 rounded-xl p-2.5 space-y-1.5">
           <div class="flex items-center justify-between gap-2">
-            <label for="modal-reminder-input" class="text-[11px] font-semibold uppercase tracking-wider text-amber-300">Påminnelse (jobb vid stopp)</label>
-            <button type="button" id="btn-clear-reminder" class="text-[11px] text-amber-300/80 hover:text-amber-200 underline">Rensa</button>
+            <button type="button" id="btn-toggle-reminder-panel" aria-expanded="false" aria-controls="modal-reminder-body"
+              class="flex items-center gap-1.5 text-left text-[11px] font-semibold uppercase tracking-wider text-amber-300 hover:text-amber-200">
+              <span id="modal-reminder-chevron" class="font-mono text-xs transition-transform">▸</span>
+              <span>Påminnelse (jobb vid stopp)</span>
+              <span id="modal-reminder-active-badge" class="hidden px-1.5 py-0.5 rounded bg-amber-500 text-slate-950 text-[10px] font-bold normal-case">Sparad</span>
+            </button>
+            <button type="button" id="btn-clear-reminder" class="hidden text-[11px] text-amber-300/80 hover:text-amber-200 underline">Rensa</button>
           </div>
-          <div class="flex flex-wrap gap-1">
-            <button type="button" data-quick-reminder="Smörjning" class="quick-reminder-btn px-2 py-1 rounded bg-amber-950 hover:bg-amber-900 text-[11px] text-amber-200 border border-amber-700/70">Smörjning</button>
-            <button type="button" data-quick-reminder="Byt givare / ventil" class="quick-reminder-btn px-2 py-1 rounded bg-amber-950 hover:bg-amber-900 text-[11px] text-amber-200 border border-amber-700/70">Byt givare / ventil</button>
-            <button type="button" data-quick-reminder="Rengöring" class="quick-reminder-btn px-2 py-1 rounded bg-amber-950 hover:bg-amber-900 text-[11px] text-amber-200 border border-amber-700/70">Rengöring</button>
-            <button type="button" data-quick-reminder="Kontrollera slitage / lager" class="quick-reminder-btn px-2 py-1 rounded bg-amber-950 hover:bg-amber-900 text-[11px] text-amber-200 border border-amber-700/70">Slitage / lager</button>
+          <div id="modal-reminder-body" class="hidden space-y-1.5 pt-1">
+            <div class="flex flex-wrap gap-1">
+              <button type="button" data-quick-reminder="Smörjning" class="quick-reminder-btn px-2 py-1 rounded bg-amber-950 hover:bg-amber-900 text-[11px] text-amber-200 border border-amber-700/70">Smörjning</button>
+              <button type="button" data-quick-reminder="Byt givare / ventil" class="quick-reminder-btn px-2 py-1 rounded bg-amber-950 hover:bg-amber-900 text-[11px] text-amber-200 border border-amber-700/70">Byt givare / ventil</button>
+              <button type="button" data-quick-reminder="Rengöring" class="quick-reminder-btn px-2 py-1 rounded bg-amber-950 hover:bg-amber-900 text-[11px] text-amber-200 border border-amber-700/70">Rengöring</button>
+              <button type="button" data-quick-reminder="Kontrollera slitage / lager" class="quick-reminder-btn px-2 py-1 rounded bg-amber-950 hover:bg-amber-900 text-[11px] text-amber-200 border border-amber-700/70">Slitage / lager</button>
+            </div>
+            <input type="text" id="modal-reminder-input" placeholder="T.ex. Byt lager eller smörj kedja vid stopp..."
+              class="w-full bg-slate-950 border border-amber-700/60 rounded-lg px-2.5 py-1.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-400" />
+            <button type="button" id="btn-save-reminder"
+              class="w-full py-2 rounded-lg bg-amber-600 hover:bg-amber-500 text-slate-950 font-bold text-xs transition">
+              SPARA PÅMINNELSE PÅ LINJEN
+            </button>
           </div>
-          <input type="text" id="modal-reminder-input" placeholder="T.ex. Byt lager eller smörj kedja vid stopp..."
-            class="w-full bg-slate-950 border border-amber-700/60 rounded-lg px-2.5 py-1.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-400" />
-          <button type="button" id="btn-save-reminder"
-            class="w-full py-2 rounded-lg bg-amber-600 hover:bg-amber-500 text-slate-950 font-bold text-xs transition">
-            SPARA PÅMINNELSE PÅ LINJEN
-          </button>
         </div>
       </div>
 
       <div class="pt-1 space-y-1.5 sticky bottom-0 bg-slate-900">
-        <div id="quick-stop-presets-wrap" class="bg-red-950/35 border border-red-800/60 rounded-xl p-2 space-y-1">
-          <div class="text-[10px] font-bold uppercase tracking-wider text-red-300">Snabbstopp (1 klick sätter RÖD direkt)</div>
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-1">
-            <button type="button" data-instant-stop="Mekaniskt stopp" class="instant-stop-btn py-1.5 px-2 rounded-lg bg-red-700 hover:bg-red-600 text-white font-bold text-xs">Mek</button>
-            <button type="button" data-instant-stop="El / Givare" class="instant-stop-btn py-1.5 px-2 rounded-lg bg-red-700 hover:bg-red-600 text-white font-bold text-xs">El / Givare</button>
-            <button type="button" data-instant-stop="Pneumatik / Hydraulik" class="instant-stop-btn py-1.5 px-2 rounded-lg bg-red-700 hover:bg-red-600 text-white font-bold text-xs">Pneum / Hydr</button>
-            <button type="button" data-instant-stop="Väntar på reservdel" data-instant-parts="true" class="instant-stop-btn py-1.5 px-2 rounded-lg bg-red-700 hover:bg-red-600 text-white font-bold text-xs">Reservdel</button>
-          </div>
-        </div>
-
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
           <button type="button" id="btn-save-ao-only"
             class="w-full py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs transition">
@@ -2826,6 +2823,19 @@
       undoSnapshot = null;
     }
 
+    function setReminderPanelExpanded(expanded, hasSavedReminder) {
+      const body = document.getElementById("modal-reminder-body");
+      const btn = document.getElementById("btn-toggle-reminder-panel");
+      const chev = document.getElementById("modal-reminder-chevron");
+      const badge = document.getElementById("modal-reminder-active-badge");
+      const clearBtn = document.getElementById("btn-clear-reminder");
+      if (body) body.classList.toggle("hidden", !expanded);
+      if (btn) btn.setAttribute("aria-expanded", expanded ? "true" : "false");
+      if (chev) chev.textContent = expanded ? "▾" : "▸";
+      if (badge) badge.classList.toggle("hidden", !hasSavedReminder);
+      if (clearBtn) clearBtn.classList.toggle("hidden", !expanded);
+    }
+
     function openStatusModal(id) {
       if (!mechUnlocked) return;
       const m = machines.find(function (x) { return x.id === id; });
@@ -2843,18 +2853,15 @@
       document.getElementById("modal-parts-eta-input").value = m.partsEta || "";
       togglePartsEtaField();
       renderQuickTechPills();
-      document.getElementById("modal-reminder-input").value = m.reminder || "";
+      const remVal = m.reminder || "";
+      document.getElementById("modal-reminder-input").value = remVal;
+      setReminderPanelExpanded(Boolean(remVal.trim()), Boolean(remVal.trim()));
 
       const isRed = m.status === "RED";
       const stopInfo = document.getElementById("modal-stop-info");
       const btnSetRed = document.getElementById("btn-set-red");
       const btnUpdateRed = document.getElementById("btn-update-red");
       const btnSetGreen = document.getElementById("btn-set-green");
-      const quickPresetsWrap = document.getElementById("quick-stop-presets-wrap");
-      if (quickPresetsWrap) {
-        quickPresetsWrap.classList.toggle("hidden", isRed);
-      }
-
       const resolvePartsWrap = document.getElementById("modal-resolve-parts-wrap");
       const clearPartsChk = document.getElementById("modal-clear-parts-on-green");
       if (resolvePartsWrap && clearPartsChk) {
@@ -3361,16 +3368,6 @@
       document.getElementById("btn-cancel-morning-ao").addEventListener("click", closeMorningAoModal);
       document.getElementById("btn-save-morning-ao").addEventListener("click", saveMorningAo);
       document.getElementById("btn-save-ao-only").addEventListener("click", saveAoOnly);
-      document.querySelectorAll(".instant-stop-btn").forEach(function (btn) {
-        btn.addEventListener("click", function () {
-          document.getElementById("modal-note-input").value = btn.getAttribute("data-instant-stop") || "";
-          if (btn.getAttribute("data-instant-parts") === "true") {
-            document.getElementById("modal-waiting-parts").checked = true;
-            togglePartsEtaField();
-          }
-          confirmStatus("RED");
-        });
-      });
       document.getElementById("btn-save-parts-only").addEventListener("click", savePartsOnly);
       document.getElementById("btn-set-red").addEventListener("click", function () { confirmStatus("RED"); });
       document.getElementById("btn-update-red").addEventListener("click", function () { confirmStatus("RED"); });
@@ -3379,6 +3376,12 @@
         btn.addEventListener("click", function () {
           document.getElementById("modal-reminder-input").value = btn.getAttribute("data-quick-reminder");
         });
+      });
+      document.getElementById("btn-toggle-reminder-panel").addEventListener("click", function () {
+        const body = document.getElementById("modal-reminder-body");
+        const willExpand = Boolean(body && body.classList.contains("hidden"));
+        const hasText = Boolean((document.getElementById("modal-reminder-input").value || "").trim());
+        setReminderPanelExpanded(willExpand, hasText);
       });
       document.getElementById("btn-clear-reminder").addEventListener("click", clearReminderInput);
       document.getElementById("btn-save-reminder").addEventListener("click", saveReminderOnly);
