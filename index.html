@@ -663,6 +663,11 @@
               <input type="date" id="modal-part-eta-date-input"
                 class="w-full bg-slate-950 border border-orange-700/60 rounded-lg px-2.5 py-1.5 text-xs sm:text-sm text-white focus:outline-none focus:border-orange-400" />
             </div>
+            <button type="button" id="btn-clear-parts-order"
+              class="hidden w-full py-1.5 px-3 rounded-lg bg-red-950/90 hover:bg-red-900 border border-red-600/80 text-xs font-bold text-red-200 transition flex items-center justify-center gap-1.5">
+              <span>🗑️</span>
+              <span>Rensa / Ta bort reservdel</span>
+            </button>
           </div>
         </div>
 
@@ -1591,8 +1596,52 @@
     function togglePartsEtaField() {
       const chk = document.getElementById("modal-waiting-parts");
       const wrap = document.getElementById("modal-parts-eta-wrap");
+      const clearBtn = document.getElementById("btn-clear-parts-order");
       if (!chk || !wrap) return;
       wrap.classList.toggle("hidden", !chk.checked);
+      if (clearBtn) {
+        const m = selectedMachineId ? machines.find(function (x) { return x.id === selectedMachineId; }) : null;
+        const nameVal = (document.getElementById("modal-part-name-input")?.value || "").trim();
+        const dateVal = (document.getElementById("modal-part-eta-date-input")?.value || "").trim();
+        const hasSavedOrTypedPart = Boolean(
+          (m && (m.waitingParts || getMachinePartOrder(m) || (m.partsEta && m.partsEta.trim()))) ||
+          nameVal ||
+          dateVal
+        );
+        clearBtn.classList.toggle("hidden", !hasSavedOrTypedPart);
+      }
+    }
+
+    function clearMachinePartOrder(machineId, closeModalAfter) {
+      if (!mechUnlocked && !adminUnlocked) {
+        requireAuth("MECH", function () { clearMachinePartOrder(machineId, closeModalAfter); });
+        return;
+      }
+      const targetId = machineId || selectedMachineId;
+      const m = machines.find(function (x) { return x.id === targetId; });
+      if (!m) return;
+
+      const previousMachines = JSON.parse(JSON.stringify(machines));
+      m.waitingParts = false;
+      m.partOrder = null;
+      m.partsEta = "";
+
+      const chk = document.getElementById("modal-waiting-parts");
+      const nameInp = document.getElementById("modal-part-name-input");
+      const dateInp = document.getElementById("modal-part-eta-date-input");
+      if (chk && targetId === selectedMachineId) chk.checked = false;
+      if (nameInp && targetId === selectedMachineId) nameInp.value = "";
+      if (dateInp && targetId === selectedMachineId) dateInp.value = "";
+
+      saveLocal(["machines"]);
+      if (closeModalAfter && selectedMachineId === targetId) {
+        closeStatusModal();
+      }
+      render();
+      if (!document.getElementById("month-planner-modal").classList.contains("hidden")) {
+        renderMonthPlanner();
+      }
+      showUndoToast(`Reservdel rensad på ${m.dept} ${m.name}`, previousMachines);
     }
 
     function getMachinePartOrder(m) {
@@ -2778,8 +2827,7 @@
           top.appendChild(createEl("span", `text-[10px] font-semibold px-1.5 py-0.5 rounded border ${getCategoryBadgeClass(ev.category)}`, ev.category));
 
           if (ev.readonly) {
-            const autoWrap = createEl("div", "flex items-center gap-1.5");
-            autoWrap.appendChild(createEl("span", "text-[10px] text-slate-400 italic", "Styrs från linjekort"));
+            const autoWrap = createEl("div", "flex items-center gap-1.5 flex-wrap justify-end");
             if (canWrite && ev.machineId) {
               const openLineBtn = createEl("button", "px-2 py-0.5 rounded bg-sky-950 hover:bg-sky-900 border border-sky-700/70 text-[11px] text-sky-200", "Öppna linje");
               openLineBtn.type = "button";
@@ -2787,7 +2835,15 @@
                 closeMonthPlanner();
                 handleMachineClick(ev.machineId);
               });
+              const delPartBtn = createEl("button", "px-2 py-0.5 rounded bg-red-950 hover:bg-red-900 border border-red-700/70 text-[11px] text-red-200 font-semibold", "Ta bort");
+              delPartBtn.type = "button";
+              delPartBtn.addEventListener("click", function () {
+                clearMachinePartOrder(ev.machineId, false);
+              });
               autoWrap.appendChild(openLineBtn);
+              autoWrap.appendChild(delPartBtn);
+            } else {
+              autoWrap.appendChild(createEl("span", "text-[10px] text-slate-400 italic", "Styrs från linjekort"));
             }
             top.appendChild(autoWrap);
           } else if (canWrite) {
@@ -3144,7 +3200,8 @@
         document.getElementById("modal-user-input").value = m.assignedTech.trim();
       }
       const existingPo = getMachinePartOrder(m);
-      document.getElementById("modal-waiting-parts").checked = Boolean(m.waitingParts || existingPo);
+      const hasPartState = Boolean(m.waitingParts || existingPo || (m.partsEta && m.partsEta.trim()));
+      document.getElementById("modal-waiting-parts").checked = hasPartState;
       document.getElementById("modal-part-name-input").value = existingPo ? existingPo.partName : "";
       document.getElementById("modal-part-eta-date-input").value = existingPo ? existingPo.etaDate : "";
       togglePartsEtaField();
@@ -3214,9 +3271,7 @@
       let waitingParts = document.getElementById("modal-waiting-parts").checked;
       const partNameVal = document.getElementById("modal-part-name-input").value.trim();
       const partEtaDateVal = document.getElementById("modal-part-eta-date-input").value.trim();
-      if (!waitingParts && (partNameVal || partEtaDateVal)) {
-        waitingParts = true;
-      }
+      // Om användaren uttryckligen bockat ur rutan ska reservdelen rensas även om text/datum stod kvar i fälten.
       const user = document.getElementById("modal-user-input").value.trim();
       if (user) localStorage.setItem(STORAGE_KEY_USER, user);
 
@@ -3396,9 +3451,7 @@
       const user = document.getElementById("modal-user-input").value.trim();
       if (user) localStorage.setItem(STORAGE_KEY_USER, user);
 
-      if (!waitingParts && (partNameVal || partEtaDateVal)) {
-        waitingParts = true;
-      }
+      // Om användaren uttryckligen bockat ur rutan ska reservdelen rensas även om text/datum stod kvar i fälten.
 
       m.waitingParts = waitingParts;
       if (waitingParts) {
@@ -3739,11 +3792,14 @@
               const wpChk = document.getElementById("modal-waiting-parts");
               if (wpChk && !wpChk.checked) {
                 wpChk.checked = true;
-                togglePartsEtaField();
               }
+              togglePartsEtaField();
             }
           });
         }
+      });
+      document.getElementById("btn-clear-parts-order").addEventListener("click", function () {
+        clearMachinePartOrder(selectedMachineId, true);
       });
       document.getElementById("btn-open-morning-ao").addEventListener("click", openMorningAoModal);
       document.getElementById("btn-close-morning-ao").addEventListener("click", closeMorningAoModal);
