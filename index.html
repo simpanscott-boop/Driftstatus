@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Underhåll &amp; Driftstatus - Andon</title>
+  <title>Underh&aring;ll &amp; Driftstatus - Andon</title>
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Driftstatus" />
@@ -378,39 +378,25 @@
       <div id="cal-week-body" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-2"></div>
     </section>
 
-    <section id="active-stops-section" class="hidden">
-      <div class="flex items-center gap-2 mb-2">
-        <span class="w-2.5 h-2.5 rounded-full lamp-red"></span>
-        <h2 class="text-xs sm:text-sm font-bold uppercase tracking-wider text-red-400">Aktiva maskinstopp</h2>
+    <!-- SAMLAT KORT PER MASKIN (STOPP -> RESERVDEL -> IDUS AO -> PÅMINNELSE) -->
+    <section id="priority-cards-section" class="hidden space-y-2.5">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+          <h2 class="text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-200">Prioriterade maskiner &amp; aktiva uppdrag</h2>
+        </div>
+        <span id="priority-cards-count" class="text-[11px] text-slate-400">0 maskiner</span>
       </div>
-      <div id="active-stops-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2.5"></div>
+      <div id="priority-cards-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3"></div>
     </section>
 
-    <section id="waiting-parts-section" class="hidden">
-      <div class="flex items-center gap-2 mb-2">
-        <span class="w-2.5 h-2.5 rounded-full bg-orange-400"></span>
-        <h2 class="text-xs sm:text-sm font-bold uppercase tracking-wider text-orange-300">Väntar på reservdel</h2>
-      </div>
-      <div id="waiting-parts-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2.5"></div>
-    </section>
+    <!-- Dolda/bevarade referensbehållare för bakåtkompatibilitet -->
+    <section id="active-stops-section" class="hidden"><div id="active-stops-grid"></div></section>
+    <section id="waiting-parts-section" class="hidden"><div id="waiting-parts-grid"></div></section>
+    <section id="ao-assigned-section" class="hidden"><div id="ao-assigned-grid"></div></section>
+    <section id="reminders-section" class="hidden"><div id="reminders-grid"></div></section>
 
-    <section id="ao-assigned-section" class="hidden">
-      <div class="flex items-center gap-2 mb-2">
-        <span class="w-2.5 h-2.5 rounded-full bg-indigo-400"></span>
-        <h2 class="text-xs sm:text-sm font-bold uppercase tracking-wider text-indigo-300">Utdelade Idus AO (Morgonfördelning)</h2>
-      </div>
-      <div id="ao-assigned-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2.5"></div>
-    </section>
-
-    <section id="reminders-section" class="hidden">
-      <div class="flex items-center gap-2 mb-2">
-        <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
-        <h2 class="text-xs sm:text-sm font-bold uppercase tracking-wider text-amber-300">Sparade jobb vid nästa stopp</h2>
-      </div>
-      <div id="reminders-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2.5"></div>
-    </section>
-
-        <section id="resolved-log-section" class="bg-slate-900/75 border border-slate-800 rounded-2xl p-3 shadow">
+    <section id="resolved-log-section" class="bg-slate-900/75 border border-slate-800 rounded-2xl p-3 shadow">
       <div class="flex items-center justify-between gap-2">
         <div class="flex items-center gap-2">
           <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
@@ -650,6 +636,12 @@
         </div>
 
         <div>
+          <label for="modal-ao-note-input" class="block text-[11px] font-medium text-indigo-200/90 mb-0.5">Morgon-AO anteckning (valfritt)</label>
+          <input type="text" id="modal-ao-note-input" placeholder="T.ex. Morgonfördelad givarbyte / planerad åtgärd..."
+            class="w-full bg-slate-950 border border-indigo-800/60 rounded-lg px-2.5 py-1.5 text-xs sm:text-sm text-white focus:outline-none focus:border-indigo-400" />
+        </div>
+
+        <div>
           <div class="flex items-center justify-between gap-2 mb-1">
             <label class="block text-[11px] font-medium text-slate-400">Ditt namn / Signatur</label>
             <span class="text-[10px] text-slate-500">Snabbval initialer</span>
@@ -782,7 +774,7 @@
         </div>
 
         <div>
-          <label for="morn-note-input" class="block text-xs font-medium text-slate-400 mb-1">Kort beskrivning / Påminnelse (valfritt)</label>
+          <label for="morn-note-input" class="block text-xs font-medium text-slate-400 mb-1">Kort beskrivning / Morgon-AO anteckning (valfritt)</label>
           <input type="text" id="morn-note-input" placeholder="T.ex. Byt givare vid nästa stopp"
             class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500" />
         </div>
@@ -961,25 +953,44 @@
       return el;
     }
 
+    function normalizeMachineRecord(raw, fallbackIdx) {
+      const base = raw && typeof raw === "object" ? raw : {};
+      return {
+        id: String(base.id || `mach-${fallbackIdx || 0}-${Date.now()}`),
+        name: String(base.name || "").trim(),
+        dept: String(base.dept || "PVC").trim(),
+        status: base.status === "RED" ? "RED" : "GREEN",
+        note: String(base.note || ""),
+        aoNote: String(base.aoNote || ""),
+        updatedBy: String(base.updatedBy || ""),
+        stoppedAt: base.stoppedAt || null,
+        reminder: String(base.reminder || ""),
+        waitingParts: Boolean(base.waitingParts),
+        partsEta: String(base.partsEta || ""),
+        aoNumber: String(base.aoNumber || ""),
+        assignedTech: String(base.assignedTech || "")
+      };
+    }
+
     function generateDefaultMachines() {
       const list = [];
       for (let i = 401; i <= 411; i += 1) {
-        list.push({ id: `pvc-${i}`, name: `${i}`, dept: "PVC", status: "GREEN", note: "", updatedBy: "", stoppedAt: null, reminder: "", aoNumber: "", assignedTech: "" });
+        list.push(normalizeMachineRecord({ id: `pvc-${i}`, name: `${i}`, dept: "PVC", status: "GREEN" }, i));
       }
       for (let i = 301; i <= 318; i += 1) {
-        list.push({ id: `poex-${i}`, name: `${i}`, dept: "PoEx", status: "GREEN", note: "", updatedBy: "", stoppedAt: null, reminder: "" });
+        list.push(normalizeMachineRecord({ id: `poex-${i}`, name: `${i}`, dept: "PoEx", status: "GREEN" }, i));
       }
-      list.push({ id: "poex-601", name: "601", dept: "PoEx", status: "GREEN", note: "", updatedBy: "", stoppedAt: null, reminder: "" });
+      list.push(normalizeMachineRecord({ id: "poex-601", name: "601", dept: "PoEx", status: "GREEN" }, 601));
       const formLines = [
         201, 202, 203, 204, 205, 208, 209, 211, 213, 215, 216, 218,
         219, 220, 221, 222, 223, 224, 225, 226, 227, 228, 229, 230, 231, 232
       ];
       formLines.forEach(function (num) {
-        list.push({ id: `form-${num}`, name: `${num}`, dept: "Formsprutning", status: "GREEN", note: "", updatedBy: "", stoppedAt: null, reminder: "" });
+        list.push(normalizeMachineRecord({ id: `form-${num}`, name: `${num}`, dept: "Formsprutning", status: "GREEN" }, num));
       });
       const bearbetningLines = [502, 707, 711, 712, 715, 716, 721];
       bearbetningLines.forEach(function (num) {
-        list.push({ id: `bearb-${num}`, name: `${num}`, dept: "Bearbetning", status: "GREEN", note: "", updatedBy: "", stoppedAt: null, reminder: "" });
+        list.push(normalizeMachineRecord({ id: `bearb-${num}`, name: `${num}`, dept: "Bearbetning", status: "GREEN" }, num));
       });
       const kvarnar = [
         { id: "kvarn-1", name: "Kvarn 1" },
@@ -989,33 +1000,32 @@
         { id: "kvarn-5", name: "Kvarn 5" },
         { id: "kvarn-fransson", name: "Fransson shredder" }
       ];
-      kvarnar.forEach(function (k) {
-        list.push({ id: k.id, name: k.name, dept: "Kvarnar", status: "GREEN", note: "", updatedBy: "", stoppedAt: null, reminder: "" });
+      kvarnar.forEach(function (k, idx) {
+        list.push(normalizeMachineRecord({ id: k.id, name: k.name, dept: "Kvarnar", status: "GREEN" }, idx));
       });
       return list;
     }
 
     function ensurePermanentLines(machineList) {
       if (!Array.isArray(machineList)) return generateDefaultMachines();
-      const has601 = machineList.some(function (m) {
+      const cleaned = machineList
+        .filter(function (m) { return m && m.name; })
+        .map(function (m, idx) { return normalizeMachineRecord(m, idx); });
+      const has601 = cleaned.some(function (m) {
         return m && m.dept === "PoEx" && String(m.name).trim() === "601";
       });
       if (!has601) {
-        machineList.push({
+        cleaned.push(normalizeMachineRecord({
           id: "poex-601",
           name: "601",
           dept: "PoEx",
-          status: "GREEN",
-          note: "",
-          updatedBy: "",
-          stoppedAt: null,
-          reminder: ""
-        });
-        machineList.sort(function (a, b) {
+          status: "GREEN"
+        }, 601));
+        cleaned.sort(function (a, b) {
           return String(a.name).localeCompare(String(b.name), "sv", { numeric: true });
         });
       }
-      return machineList;
+      return cleaned;
     }
 
     const STORAGE_KEY_MACHINES = "andon_machines_v15";
@@ -1066,7 +1076,6 @@
     let undoTimer = null;
     let isPushing = false;
     let lastLocalSaveAt = 0;
-
 
     const DEFAULT_TECHS = ["LÅA", "HCa", "HSa", "JEr", "JOh", "JRe", "JBo", "TCa", "MLi", "GGi", "JJo", "SSc", "RSa"];
     const STORAGE_KEY_TECHS = "andon_techs_v1";
@@ -1772,13 +1781,8 @@
           }
           if (Array.isArray(data.machines)) {
             const beforeLen = data.machines.length;
-            const normalizedMachines = data.machines.map(function (m) {
-              return Object.assign({}, m, {
-                waitingParts: Boolean(m && m.waitingParts),
-                partsEta: String((m && m.partsEta) || ""),
-                aoNumber: String((m && m.aoNumber) || ""),
-                assignedTech: String((m && m.assignedTech) || "")
-              });
+            const normalizedMachines = data.machines.map(function (m, idx) {
+              return normalizeMachineRecord(m, idx);
             });
             const mergedMachines = ensurePermanentLines(normalizedMachines);
             const incomingReds = mergedMachines.filter(function (m) { return m.status === "RED"; }).map(function (m) { return m.id; });
@@ -1860,60 +1864,159 @@
       }
     }
 
-    function renderSpotlight(redMachines, now) {
-      const spotlightSec = document.getElementById("active-stops-section");
-      const spotlightGrid = document.getElementById("active-stops-grid");
-      spotlightGrid.replaceChildren();
+    function getMachinePriorityScore(m) {
+      const isRed = m.status === "RED";
+      const hasParts = Boolean(m.waitingParts);
+      const hasAo = Boolean((m.aoNumber && m.aoNumber.trim()) || (m.assignedTech && m.assignedTech.trim()) || (m.aoNote && m.aoNote.trim()));
+      const hasReminder = Boolean(m.reminder && m.reminder.trim());
 
-      if (redMachines.length === 0 || editMode) {
-        spotlightSec.classList.add("hidden");
+      // Sorteringsordning:
+      // 1) Röda stopp först
+      // 2) Reservdelar
+      // 3) Tilldelade Idus AO
+      // 4) Påminnelser
+      if (isRed) return 0;
+      if (hasParts) return 1;
+      if (hasAo) return 2;
+      if (hasReminder) return 3;
+      return 99;
+    }
+
+    function hasAnyPriorityEvent(m) {
+      return getMachinePriorityScore(m) < 99;
+    }
+
+    function renderPriorityCards(allMachines, now) {
+      const section = document.getElementById("priority-cards-section");
+      const grid = document.getElementById("priority-cards-grid");
+      const countEl = document.getElementById("priority-cards-count");
+      if (!section || !grid) return;
+      grid.replaceChildren();
+
+      if (editMode) {
+        section.classList.add("hidden");
         return;
       }
 
-      spotlightSec.classList.remove("hidden");
-      redMachines.forEach(function (m) {
-        const cursorClass = mechUnlocked ? "cursor-pointer hover:bg-red-900/70" : "cursor-default";
-        const card = createEl("div", `${cursorClass} bg-red-950/70 border border-red-600/80 rounded-xl p-3 flex items-center justify-between gap-3 transition`);
+      const priorityMachines = allMachines
+        .filter(hasAnyPriorityEvent)
+        .slice()
+        .sort(function (a, b) {
+          const scoreDiff = getMachinePriorityScore(a) - getMachinePriorityScore(b);
+          if (scoreDiff !== 0) return scoreDiff;
+          if (a.status === "RED" && b.status === "RED") {
+            return (Number(a.stoppedAt) || 0) - (Number(b.stoppedAt) || 0);
+          }
+          return String(a.name).localeCompare(String(b.name), "sv", { numeric: true });
+        });
+
+      if (priorityMachines.length === 0) {
+        section.classList.add("hidden");
+        if (countEl) countEl.textContent = "0 maskiner";
+        return;
+      }
+
+      section.classList.remove("hidden");
+      if (countEl) {
+        countEl.textContent = `${priorityMachines.length} ${priorityMachines.length === 1 ? "maskin" : "maskiner"}`;
+      }
+
+      priorityMachines.forEach(function (m) {
+        const isRed = m.status === "RED";
+        const hasParts = Boolean(m.waitingParts);
+        const aoNum = (m.aoNumber || "").trim();
+        const assignedTech = (m.assignedTech || "").trim();
+        const aoNote = (m.aoNote || "").trim();
+        const updatedBy = (m.updatedBy || "").trim();
+        const reminderText = (m.reminder || "").trim();
+
+        const borderClass = isRed
+          ? "bg-slate-900/95 border-red-600/85"
+          : (hasParts
+            ? "bg-slate-900/95 border-orange-600/75"
+            : ((aoNum || assignedTech || aoNote) ? "bg-slate-900/95 border-indigo-600/75" : "bg-slate-900/95 border-amber-600/75"));
+
+        const cursorClass = mechUnlocked ? "cursor-pointer hover:bg-slate-900" : "cursor-default";
+        const card = createEl("div", `${cursorClass} ${borderClass} border rounded-2xl p-3.5 shadow-lg flex flex-col justify-between gap-2.5 transition`);
         card.addEventListener("click", function () { handleMachineClick(m.id); });
 
-        const left = createEl("div", "flex items-center gap-2.5 min-w-0");
-        left.appendChild(createEl("span", "w-3 h-3 rounded-full lamp-red shrink-0"));
+        // Topprad: Lamp + Maskin + Avdelning + Signatur(er) + Stopptid/Status
+        const topRow = createEl("div", "flex items-start justify-between gap-2");
+        const leftTop = createEl("div", "flex items-center gap-2 min-w-0 flex-wrap");
+        const lampDot = createEl("span", `w-3 h-3 rounded-full shrink-0 ${isRed ? "lamp-red" : (hasParts ? "bg-orange-400" : ((aoNum || assignedTech || aoNote) ? "bg-indigo-400" : "bg-amber-400"))}`);
+        leftTop.appendChild(lampDot);
+        leftTop.appendChild(createEl("span", "font-extrabold text-base sm:text-lg text-white leading-none", m.name));
+        leftTop.appendChild(createEl("span", "text-[10px] uppercase font-bold px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700", m.dept));
 
-        const textWrap = createEl("div", "truncate");
-        const titleRow = createEl("div", "flex items-center gap-1.5 flex-wrap");
-        titleRow.appendChild(createEl("span", "font-bold text-white text-base", m.name));
-        titleRow.appendChild(createEl("span", "text-[10px] uppercase font-semibold px-1.5 py-0.5 rounded bg-red-900/90 text-red-200", m.dept));
-        if (m.aoNumber && m.aoNumber.trim()) {
-          titleRow.appendChild(createEl("span", "text-[10px] font-bold px-1.5 py-0.5 rounded bg-indigo-950 border border-indigo-500/80 text-indigo-200", m.aoNumber.trim()));
+        if (aoNum) {
+          leftTop.appendChild(createEl("span", "text-[10px] font-bold px-2 py-0.5 rounded bg-indigo-950 text-indigo-200 border border-indigo-500/70", aoNum));
         }
-        if (m.assignedTech && m.assignedTech.trim()) {
-          titleRow.appendChild(createEl("span", "text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-800 border border-slate-600 text-slate-200", m.assignedTech.trim()));
+        if (assignedTech) {
+          leftTop.appendChild(createEl("span", "text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-700/70", `AO: ${assignedTech}`));
         }
-        textWrap.appendChild(titleRow);
-
-        const partsLabel = m.waitingParts ? (m.partsEta ? ` [Delar: ${m.partsEta}]` : " [Väntar på reservdel]") : "";
-        const detailText = (m.note || "Fel rapporterat") + partsLabel;
-        const byText = m.updatedBy ? ` (${m.updatedBy})` : "";
-        textWrap.appendChild(createEl("p", "text-xs text-red-200 truncate mt-0.5", `${detailText}${byText}`));
-
-        if (m.reminder && m.reminder.trim()) {
-          const remBadge = createEl("div", "mt-1.5 inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-amber-500 text-slate-950 text-[11px] font-bold max-w-full");
-          remBadge.appendChild(createEl("span", "uppercase tracking-wider shrink-0", "PASSA PÅ:"));
-          remBadge.appendChild(createEl("span", "truncate", m.reminder.trim()));
-          textWrap.appendChild(remBadge);
+        if (updatedBy) {
+          leftTop.appendChild(createEl("span", "text-[10px] font-bold px-2 py-0.5 rounded bg-slate-800 text-slate-200 border border-slate-600", `Sign: ${updatedBy}`));
         }
-        left.appendChild(textWrap);
+        topRow.appendChild(leftTop);
 
-        const right = createEl("div", "text-right shrink-0");
-        const timerEl = createEl("div", "font-mono text-sm font-bold text-red-300", formatDuration(now - m.stoppedAt));
-        timerEl.setAttribute("data-stopped-at", String(m.stoppedAt));
-        right.appendChild(timerEl);
-        right.appendChild(createEl("div", "text-[10px] text-red-400", mechUnlocked ? "Tryck för åtgärd" : "Läsläge"));
+        const rightTop = createEl("div", "text-right shrink-0");
+        if (isRed) {
+          const timerEl = createEl("div", "font-mono text-sm font-extrabold text-red-400", formatDuration(now - m.stoppedAt));
+          timerEl.setAttribute("data-stopped-at", String(m.stoppedAt));
+          rightTop.appendChild(timerEl);
+          rightTop.appendChild(createEl("div", "text-[10px] uppercase font-bold text-red-300", "Stopp"));
+        } else {
+          rightTop.appendChild(createEl("div", "text-[10px] uppercase font-bold text-emerald-400", "I drift"));
+        }
+        topRow.appendChild(rightTop);
+        card.appendChild(topRow);
 
-        card.appendChild(left);
-        card.appendChild(right);
-        spotlightGrid.appendChild(card);
+        // Detaljblock i samma kort
+        const bodyStack = createEl("div", "space-y-1.5 text-xs");
+
+        if (isRed) {
+          const stopBox = createEl("div", "bg-red-950/60 border border-red-800/70 rounded-xl px-2.5 py-2 text-red-100 space-y-0.5");
+          const reasonRow = createEl("div", "flex items-center justify-between gap-2 font-semibold");
+          reasonRow.appendChild(createEl("span", "truncate", m.note || "Fel / stopp rapporterat"));
+          reasonRow.appendChild(createEl("span", "font-mono text-[11px] text-red-300 shrink-0", `Tid: ${formatDuration(now - m.stoppedAt)}`));
+          stopBox.appendChild(reasonRow);
+          if (updatedBy) {
+            stopBox.appendChild(createEl("div", "text-[11px] text-red-300/90", `Rapporterat av: ${updatedBy}`));
+          }
+          bodyStack.appendChild(stopBox);
+        } else if (m.note && m.note.trim()) {
+          bodyStack.appendChild(createEl("div", "text-slate-300 bg-slate-950/75 border border-slate-800 rounded-lg px-2.5 py-1.5", `Kommentar: ${m.note.trim()}`));
+        }
+
+        if (aoNote) {
+          bodyStack.appendChild(createEl("div", "text-indigo-200 bg-indigo-950/45 border border-indigo-800/60 rounded-lg px-2.5 py-1.5", `Morgon-AO: ${aoNote}`));
+        }
+
+        if (hasParts) {
+          const partsText = m.partsEta ? `Reservdel ETA: ${m.partsEta}` : "Väntar på reservdel";
+          bodyStack.appendChild(createEl("div", "text-orange-200 font-semibold bg-orange-950/55 border border-orange-700/70 rounded-lg px-2.5 py-1.5", partsText));
+        }
+
+        if (reminderText) {
+          bodyStack.appendChild(createEl("div", "text-slate-950 font-bold bg-amber-400 rounded-lg px-2.5 py-1.5 flex items-center gap-1.5", `PASSA PÅ: ${reminderText}`));
+        }
+
+        card.appendChild(bodyStack);
+
+        const footerRow = createEl("div", "flex items-center justify-between text-[10px] text-slate-400 pt-0.5 border-t border-slate-800/80");
+        footerRow.appendChild(createEl("span", "", m.dept));
+        footerRow.appendChild(createEl("span", "", mechUnlocked ? "Tryck för status & åtgärd" : "Läsläge"));
+        card.appendChild(footerRow);
+
+        grid.appendChild(card);
       });
+    }
+
+    function renderSpotlight(redMachines, now) {
+      const spotlightSec = document.getElementById("active-stops-section");
+      const spotlightGrid = document.getElementById("active-stops-grid");
+      if (spotlightSec) spotlightSec.classList.add("hidden");
+      if (spotlightGrid) spotlightGrid.replaceChildren();
     }
 
     function renderDepartments(search, now) {
@@ -1926,19 +2029,21 @@
       });
 
       depts.forEach(function (dept) {
-        if (currentFilter !== "ALL" && currentFilter !== "RED" && currentFilter !== "REMINDER" && currentFilter !== dept) return;
+        if (currentFilter !== "ALL" && currentFilter !== "RED" && currentFilter !== "REMINDER" && currentFilter !== "AO" && currentFilter !== dept) return;
 
         let deptMachines = machines.filter(function (m) { return m.dept === dept; });
         if (currentFilter === "RED") {
           deptMachines = deptMachines.filter(function (m) { return m.status === "RED"; });
         } else if (currentFilter === "AO") {
-          deptMachines = deptMachines.filter(function (m) { return Boolean((m.aoNumber && m.aoNumber.trim()) || (m.assignedTech && m.assignedTech.trim())); });
+          deptMachines = deptMachines.filter(function (m) {
+            return Boolean((m.aoNumber && m.aoNumber.trim()) || (m.assignedTech && m.assignedTech.trim()) || (m.aoNote && m.aoNote.trim()));
+          });
         } else if (currentFilter === "REMINDER") {
           deptMachines = deptMachines.filter(function (m) { return Boolean(m.reminder && m.reminder.trim()); });
         }
         if (search) {
           deptMachines = deptMachines.filter(function (m) {
-            const hay = `${m.name} ${m.aoNumber || ""} ${m.assignedTech || ""} ${m.note || ""}`.toLowerCase();
+            const hay = `${m.name} ${m.aoNumber || ""} ${m.assignedTech || ""} ${m.aoNote || ""} ${m.note || ""}`.toLowerCase();
             return hay.indexOf(search) !== -1;
           });
         }
@@ -2057,73 +2162,23 @@
     function renderWaitingParts(waitingMachines) {
       const sec = document.getElementById("waiting-parts-section");
       const grid = document.getElementById("waiting-parts-grid");
-      if (!sec || !grid) return;
-      grid.replaceChildren();
-
-      if (waitingMachines.length === 0 || editMode) {
-        sec.classList.add("hidden");
-        return;
-      }
-
-      sec.classList.remove("hidden");
-      waitingMachines.forEach(function (m) {
-        const isRed = m.status === "RED";
-        const cursorClass = mechUnlocked ? "cursor-pointer hover:bg-orange-950/55" : "cursor-default";
-        const card = createEl("div", `${cursorClass} bg-orange-950/35 border border-orange-700/70 rounded-xl p-3 flex items-center justify-between gap-3 transition`);
-        card.addEventListener("click", function () { handleMachineClick(m.id); });
-
-        const left = createEl("div", "flex items-center gap-2.5 min-w-0");
-        left.appendChild(createEl("span", `w-2.5 h-2.5 rounded-full ${isRed ? "lamp-red" : "bg-orange-400"} shrink-0`));
-
-        const textWrap = createEl("div", "truncate");
-        const titleRow = createEl("div", "flex items-center gap-1.5");
-        titleRow.appendChild(createEl("span", "font-bold text-white text-base", m.name));
-        titleRow.appendChild(createEl("span", "text-[10px] uppercase font-semibold px-1.5 py-0.5 rounded bg-orange-900/80 text-orange-200", m.dept));
-        titleRow.appendChild(createEl("span", "text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-900 text-slate-300", isRed ? "STOPP" : "I DRIFT"));
-        textWrap.appendChild(titleRow);
-        const detail = m.partsEta ? `ETA: ${m.partsEta}` : (m.note || "Reservdel beställd");
-        textWrap.appendChild(createEl("p", "text-xs text-orange-200 truncate mt-0.5", detail));
-        left.appendChild(textWrap);
-
-        card.appendChild(left);
-        card.appendChild(createEl("span", "text-[10px] text-orange-300/90 shrink-0", mechUnlocked ? "Redigera" : "Läsläge"));
-        grid.appendChild(card);
-      });
+      if (sec) sec.classList.add("hidden");
+      if (grid) grid.replaceChildren();
     }
 
     function renderReminders(reminderMachines) {
       const sec = document.getElementById("reminders-section");
       const grid = document.getElementById("reminders-grid");
-      grid.replaceChildren();
-
-      if (reminderMachines.length === 0 || editMode) {
-        sec.classList.add("hidden");
-        return;
-      }
-
-      sec.classList.remove("hidden");
-      reminderMachines.forEach(function (m) {
-        const cursorClass = mechUnlocked ? "cursor-pointer hover:bg-amber-950/55" : "cursor-default";
-        const card = createEl("div", `${cursorClass} bg-amber-950/35 border border-amber-700/70 rounded-xl p-3 flex items-center justify-between gap-3 transition`);
-        card.addEventListener("click", function () { handleMachineClick(m.id); });
-
-        const left = createEl("div", "flex items-center gap-2.5 min-w-0");
-        left.appendChild(createEl("span", "w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0"));
-
-        const textWrap = createEl("div", "truncate");
-        const titleRow = createEl("div", "flex items-center gap-1.5");
-        titleRow.appendChild(createEl("span", "font-bold text-white text-base", m.name));
-        titleRow.appendChild(createEl("span", "text-[10px] uppercase font-semibold px-1.5 py-0.5 rounded bg-amber-900/80 text-amber-200", m.dept));
-        textWrap.appendChild(titleRow);
-        textWrap.appendChild(createEl("p", "text-xs text-amber-200 truncate mt-0.5", m.reminder.trim()));
-        left.appendChild(textWrap);
-
-        card.appendChild(left);
-        card.appendChild(createEl("span", "text-[10px] text-amber-300/90 shrink-0", mechUnlocked ? "Redigera" : "Läsläge"));
-        grid.appendChild(card);
-      });
+      if (sec) sec.classList.add("hidden");
+      if (grid) grid.replaceChildren();
     }
 
+    function renderAoAssigned(aoMachines) {
+      const sec = document.getElementById("ao-assigned-section");
+      const grid = document.getElementById("ao-assigned-grid");
+      if (sec) sec.classList.add("hidden");
+      if (grid) grid.replaceChildren();
+    }
 
     function toIsoDateStr(d) {
       const y = d.getFullYear();
@@ -2475,55 +2530,15 @@
       }
     }
 
-    function renderAoAssigned(aoMachines) {
-      const sec = document.getElementById("ao-assigned-section");
-      const grid = document.getElementById("ao-assigned-grid");
-      if (!sec || !grid) return;
-      grid.replaceChildren();
-
-      if (aoMachines.length === 0 || editMode) {
-        sec.classList.add("hidden");
-        return;
-      }
-
-      sec.classList.remove("hidden");
-      aoMachines.forEach(function (m) {
-        const isRed = m.status === "RED";
-        const cursorClass = mechUnlocked ? "cursor-pointer hover:bg-indigo-950/60" : "cursor-default";
-        const card = createEl("div", `${cursorClass} bg-indigo-950/35 border border-indigo-700/70 rounded-xl p-3 flex items-center justify-between gap-3 transition`);
-        card.addEventListener("click", function () { handleMachineClick(m.id); });
-
-        const left = createEl("div", "flex items-center gap-2.5 min-w-0");
-        left.appendChild(createEl("span", `w-2.5 h-2.5 rounded-full ${isRed ? "lamp-red" : "bg-indigo-400"} shrink-0`));
-
-        const textWrap = createEl("div", "truncate");
-        const titleRow = createEl("div", "flex items-center gap-1.5 flex-wrap");
-        titleRow.appendChild(createEl("span", "font-bold text-white text-base", m.name));
-        titleRow.appendChild(createEl("span", "text-[10px] uppercase font-semibold px-1.5 py-0.5 rounded bg-indigo-900/80 text-indigo-200", m.dept));
-        if (m.aoNumber && m.aoNumber.trim()) {
-          titleRow.appendChild(createEl("span", "text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-900 border border-indigo-500/70 text-indigo-200", m.aoNumber.trim()));
-        }
-        if (m.assignedTech && m.assignedTech.trim()) {
-          titleRow.appendChild(createEl("span", "text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-950 border border-emerald-700/70 text-emerald-300", m.assignedTech.trim()));
-        }
-        textWrap.appendChild(titleRow);
-        const detail = m.note || m.reminder || (isRed ? "Pågående stopp" : "Tilldelad i drift");
-        textWrap.appendChild(createEl("p", "text-xs text-indigo-200 truncate mt-0.5", detail));
-        left.appendChild(textWrap);
-
-        card.appendChild(left);
-        card.appendChild(createEl("span", "text-[10px] text-indigo-300/90 shrink-0", mechUnlocked ? "Öppna" : "Läsläge"));
-        grid.appendChild(card);
-      });
-    }
-
     function render() {
       const search = document.getElementById("search-input").value.trim().toLowerCase();
       const now = Date.now();
       const greenCount = machines.filter(function (m) { return m.status === "GREEN"; }).length;
       const redMachines = machines.filter(function (m) { return m.status === "RED"; });
       const waitingMachines = machines.filter(function (m) { return Boolean(m.waitingParts); });
-      const aoMachines = machines.filter(function (m) { return Boolean((m.aoNumber && m.aoNumber.trim()) || (m.assignedTech && m.assignedTech.trim())); });
+      const aoMachines = machines.filter(function (m) {
+        return Boolean((m.aoNumber && m.aoNumber.trim()) || (m.assignedTech && m.assignedTech.trim()) || (m.aoNote && m.aoNote.trim()));
+      });
       const reminderMachines = machines.filter(function (m) { return Boolean(m.reminder && m.reminder.trim()); });
 
       document.getElementById("count-green").textContent = `${greenCount} Drift`;
@@ -2532,6 +2547,7 @@
       renderTopBanner();
       renderActiveWeekCalendar();
       renderResolvedLog();
+      renderPriorityCards(machines, now);
       renderSpotlight(redMachines, now);
       renderWaitingParts(waitingMachines);
       renderAoAssigned(aoMachines);
@@ -2846,8 +2862,11 @@
       document.getElementById("modal-title").textContent = m.name;
       document.getElementById("modal-ao-input").value = m.aoNumber || "";
       document.getElementById("modal-note-input").value = m.note || "";
+      document.getElementById("modal-ao-note-input").value = m.aoNote || "";
       if (m.assignedTech && m.assignedTech.trim()) {
         document.getElementById("modal-user-input").value = m.assignedTech.trim();
+      } else if (m.updatedBy && m.updatedBy.trim()) {
+        document.getElementById("modal-user-input").value = m.updatedBy.trim();
       }
       document.getElementById("modal-waiting-parts").checked = Boolean(m.waitingParts);
       document.getElementById("modal-parts-eta-input").value = m.partsEta || "";
@@ -2873,7 +2892,7 @@
       const clearAoChk = document.getElementById("modal-clear-ao-on-green");
       if (resolveAoWrap && clearAoChk) {
         clearAoChk.checked = true;
-        resolveAoWrap.classList.toggle("hidden", !(isRed && ((m.aoNumber && m.aoNumber.trim()) || (m.assignedTech && m.assignedTech.trim()))));
+        resolveAoWrap.classList.toggle("hidden", !(isRed && ((m.aoNumber && m.aoNumber.trim()) || (m.assignedTech && m.assignedTech.trim()) || (m.aoNote && m.aoNote.trim()))));
       }
 
       if (isRed) {
@@ -2913,6 +2932,7 @@
       const previousMachines = JSON.parse(JSON.stringify(machines));
       const aoNum = document.getElementById("modal-ao-input").value.trim();
       const note = document.getElementById("modal-note-input").value.trim();
+      const aoNote = document.getElementById("modal-ao-note-input").value.trim();
       const waitingParts = document.getElementById("modal-waiting-parts").checked;
       const partsEta = document.getElementById("modal-parts-eta-input").value.trim();
       const user = document.getElementById("modal-user-input").value.trim();
@@ -2923,10 +2943,11 @@
         m.status = "RED";
         m.aoNumber = aoNum;
         m.note = note;
+        m.aoNote = aoNote;
         m.waitingParts = waitingParts;
         m.partsEta = waitingParts ? (partsEta || m.partsEta || "") : "";
+        // Spara signaturen i updatedBy utan att sätta eller skriva över assignedTech som morgonutdelat Idus AO
         m.updatedBy = user;
-        if (user) m.assignedTech = user;
         if (wasGreen) {
           m.stoppedAt = Date.now();
           playAlertChime();
@@ -2957,6 +2978,7 @@
         if (clearAoOnGreen) {
           m.aoNumber = "";
           m.assignedTech = "";
+          m.aoNote = "";
         }
 
         m.status = "GREEN";
@@ -2983,19 +3005,19 @@
       if (!m) return;
       const previousMachines = JSON.parse(JSON.stringify(machines));
       const aoNum = document.getElementById("modal-ao-input").value.trim();
-      const note = document.getElementById("modal-note-input").value.trim();
+      const aoNote = document.getElementById("modal-ao-note-input").value.trim();
       const user = document.getElementById("modal-user-input").value.trim();
       if (user) localStorage.setItem(STORAGE_KEY_USER, user);
 
       m.aoNumber = aoNum;
       m.assignedTech = user;
-      if (note) m.note = note;
+      m.aoNote = aoNote;
 
       saveLocal();
       closeStatusModal();
       render();
       showUndoToast(
-        (aoNum || user) ? `Idus AO / signatur sparad på ${m.name}` : `Idus AO / signatur rensad på ${m.name}`,
+        (aoNum || user || aoNote) ? `Idus AO / signatur sparad på ${m.name}` : `Idus AO / signatur rensad på ${m.name}`,
         previousMachines
       );
     }
@@ -3045,14 +3067,14 @@
       const previousMachines = JSON.parse(JSON.stringify(machines));
       const aoNum = document.getElementById("morn-ao-input").value.trim();
       const tech = document.getElementById("morn-tech-input").value.trim();
-      const note = document.getElementById("morn-note-input").value.trim();
+      const aoNoteVal = document.getElementById("morn-note-input").value.trim();
       const alsoReminder = document.getElementById("morn-also-reminder").checked;
 
       m.aoNumber = aoNum;
       m.assignedTech = tech;
-      if (note) m.note = note;
-      if (alsoReminder && note) {
-        m.reminder = aoNum ? `${aoNum}: ${note}` : note;
+      m.aoNote = aoNoteVal;
+      if (alsoReminder && aoNoteVal) {
+        m.reminder = aoNum ? `${aoNum}: ${aoNoteVal}` : aoNoteVal;
       }
 
       saveLocal();
@@ -3150,16 +3172,12 @@
           m.name = name;
         }
       } else {
-        machines.push({
+        machines.push(normalizeMachineRecord({
           id: `custom-${Date.now()}`,
           name: name,
           dept: dept,
-          status: "GREEN",
-          note: "",
-          updatedBy: "",
-          stoppedAt: null,
-          reminder: ""
-        });
+          status: "GREEN"
+        }, machines.length));
       }
 
       machines.sort(function (a, b) {
@@ -3198,6 +3216,7 @@
           dept: m.dept,
           status: "GREEN",
           note: "",
+          aoNote: "",
           updatedBy: "",
           stoppedAt: null,
           reminder: m.reminder || ""
@@ -3244,16 +3263,17 @@
           return;
         }
         machines = ensurePermanentLines(parsed.map(function (m, idx) {
-          return {
+          return normalizeMachineRecord({
             id: m.id || `imp-${idx}-${Date.now()}`,
             name: String(m.name),
             dept: String(m.dept),
             status: m.status === "RED" ? "RED" : "GREEN",
             note: m.note || "",
+            aoNote: m.aoNote || "",
             updatedBy: m.updatedBy || "",
             stoppedAt: m.stoppedAt || null,
             reminder: m.reminder || ""
-          };
+          }, idx);
         }));
         saveLocal();
         closeImportModal();
