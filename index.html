@@ -11,104 +11,6 @@
   <link id="favicon-svg" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%230f172a'/%3E%3Crect x='20' y='20' width='472' height='472' rx='96' fill='none' stroke='%23334155' stroke-width='12'/%3E%3Ccircle cx='256' cy='185' r='64' fill='%2322c55e'/%3E%3Ccircle cx='256' cy='335' r='44' fill='%23ef4444'/%3E%3C/svg%3E" />
   <link id="apple-touch-icon" rel="apple-touch-icon" href="" />
   <link id="png-icon" rel="icon" type="image/png" href="" />
-  <!-- MODAL: MÅNADSVY & PLANERA ARBETEN (DATOR / ADMIN) -->
-  <div id="month-planner-modal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-4 pb-16">
-    <div class="bg-slate-900 border border-slate-700 w-full max-w-5xl max-h-[88vh] overflow-y-auto rounded-2xl p-4 sm:p-5 shadow-2xl space-y-4">
-      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
-        <div class="flex items-center gap-2">
-          <button type="button" id="btn-cal-prev-month" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200">&lt; Föreg</button>
-          <h3 id="cal-month-title" class="text-base sm:text-xl font-bold text-white min-w-[150px] text-center">Månad</h3>
-          <button type="button" id="btn-cal-next-month" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200">Nästa &gt;</button>
-          <button type="button" id="btn-cal-today" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-indigo-300">Idag</button>
-        </div>
-        <button type="button" id="btn-close-month-planner" class="w-8 h-8 rounded-full bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center">X</button>
-      </div>
-
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        <!-- MÅNADSRUTNÄT -->
-        <div class="lg:col-span-8 space-y-2">
-          <div class="grid grid-cols-7 gap-1 text-center text-[11px] font-bold uppercase tracking-wider text-slate-400">
-            <div>Mån</div>
-            <div>Tis</div>
-            <div>Ons</div>
-            <div>Tor</div>
-            <div>Fre</div>
-            <div>Lör</div>
-            <div>Sön</div>
-          </div>
-          <div id="cal-month-grid" class="grid grid-cols-7 gap-1"></div>
-        </div>
-
-        <!-- HÄNDELSER FÖR VALT DATUM + FORMULÄR -->
-        <div class="lg:col-span-4 bg-slate-950/90 border border-slate-800 rounded-xl p-3.5 space-y-3">
-          <div class="flex items-center justify-between gap-2 border-b border-slate-800 pb-2">
-            <div>
-              <div class="text-[10px] font-bold uppercase tracking-wider text-indigo-400">Valt datum</div>
-              <div id="cal-selected-date-label" class="text-sm font-bold text-white">-</div>
-            </div>
-            <span id="cal-auth-badge" class="text-[11px] px-2 py-0.5 rounded bg-slate-800 text-slate-300">Läsläge</span>
-          </div>
-
-          <div id="cal-day-events-list" class="space-y-2 max-h-44 overflow-y-auto"></div>
-
-          <div id="cal-editor-box" class="space-y-2.5 pt-2 border-t border-slate-800">
-            <div id="cal-locked-notice" class="hidden text-xs text-amber-300 bg-amber-950/50 border border-amber-800/70 rounded-lg p-2">
-              Lås upp Mekaniker eller Admin för att lägga in eller ändra arbeten.
-              <button type="button" id="btn-cal-unlock-prompt" class="ml-1 underline font-bold text-white">Lås upp</button>
-            </div>
-
-            <div id="cal-form-fields" class="space-y-2">
-              <div>
-                <label for="cal-event-title" class="block text-[11px] font-medium text-slate-400 mb-0.5">Arbete / Händelse</label>
-                <input type="text" id="cal-event-title" placeholder="T.ex. Tömma kylvattentankar (julstopp)"
-                  class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs sm:text-sm text-white focus:outline-none focus:border-indigo-500" />
-              </div>
-
-              <div class="grid grid-cols-2 gap-2">
-                <div>
-                  <label for="cal-event-date" class="block text-[11px] font-medium text-slate-400 mb-0.5">Datum</label>
-                  <input type="date" id="cal-event-date"
-                    class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500" />
-                </div>
-                <div>
-                  <label for="cal-event-cat" class="block text-[11px] font-medium text-slate-400 mb-0.5">Typ</label>
-                  <select id="cal-event-cat"
-                    class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500">
-                    <option value="Stoppjobb">Stoppjobb</option>
-                    <option value="Extern firma">Extern firma</option>
-                    <option value="Fastighet">Fastighet</option>
-                    <option value="Leverans">Leverans</option>
-                  </select>
-                </div>
-              </div>
-
-              <div>
-                <label for="cal-event-machine" class="block text-[11px] font-medium text-slate-400 mb-0.5">Koppla till maskin / linje (valfritt)</label>
-                <select id="cal-event-machine"
-                  class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500">
-                  <option value="">-- Allmänt / Ingen specifik linje --</option>
-                </select>
-              </div>
-
-              <div>
-                <label for="cal-event-note" class="block text-[11px] font-medium text-slate-400 mb-0.5">Anteckning (valfritt)</label>
-                <input type="text" id="cal-event-note" placeholder="T.ex. Kontaktperson, avstängning, kylvatten..."
-                  class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500" />
-              </div>
-
-              <div class="flex gap-2 pt-1">
-                <button type="button" id="btn-cal-cancel-edit" class="hidden px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-300">Avbryt</button>
-                <button type="button" id="btn-cal-save-event" class="flex-1 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white">
-                  Lägg till arbete
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-
   <script>
     (function generateAppIcon() {
       try {
@@ -269,6 +171,7 @@
           class="w-full sm:w-48 bg-slate-950 border border-slate-700 rounded-md px-2.5 py-1 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500" />
       </div>
     </div>
+
     <!-- FLIKAR (DATORLÄGE / ADMIN): DRIFTSTATUS & RESERVDELSBAS -->
     <div id="desktop-view-tabs" class="hidden max-w-[1600px] mx-auto mt-2 pt-2 border-t border-slate-800/60 flex items-center gap-2">
       <button type="button" id="tab-view-status" data-view-tab="STATUS"
@@ -318,98 +221,98 @@
   <!-- HUVUDINNEHALL -->
   <main class="max-w-[1600px] mx-auto px-3 py-4 sm:px-6 space-y-5">
     <div id="driftstatus-main-view" class="space-y-5">
-    <!-- TOPPBANNER: PRIO 1-3 + DATUM & INFOTAVLA -->
-    <section id="top-info-section" class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3 sm:p-4 space-y-3 shadow-lg">
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-2">
-        <div class="bg-red-950/55 border border-red-700/70 rounded-xl px-3 py-2 flex items-center gap-2.5 min-w-0">
-          <span class="px-2 py-0.5 rounded bg-red-600 text-white text-[11px] font-extrabold uppercase tracking-wider shrink-0">Prio 1</span>
-          <span id="display-prio-1" class="text-xs sm:text-sm font-semibold text-red-100 truncate">Ingen prio 1 angiven</span>
-        </div>
-
-        <div class="bg-amber-950/50 border border-amber-700/70 rounded-xl px-3 py-2 flex items-center gap-2.5 min-w-0">
-          <span class="px-2 py-0.5 rounded bg-amber-500 text-slate-950 text-[11px] font-extrabold uppercase tracking-wider shrink-0">Prio 2</span>
-          <span id="display-prio-2" class="text-xs sm:text-sm font-semibold text-amber-100 truncate">Ingen prio 2 angiven</span>
-        </div>
-
-        <div class="bg-sky-950/50 border border-sky-700/70 rounded-xl px-3 py-2 flex items-center gap-2.5 min-w-0">
-          <span class="px-2 py-0.5 rounded bg-sky-500 text-slate-950 text-[11px] font-extrabold uppercase tracking-wider shrink-0">Prio 3</span>
-          <span id="display-prio-3" class="text-xs sm:text-sm font-semibold text-sky-100 truncate">Ingen prio 3 angiven</span>
-        </div>
-      </div>
-
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-2.5 items-stretch">
-        <div class="lg:col-span-3 bg-slate-950/90 border border-slate-800 rounded-xl px-3.5 py-2.5 flex flex-col justify-center">
-          <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Dagens datum</span>
-          <span id="display-today-date" class="text-sm sm:text-base font-bold text-white mt-0.5">-</span>
-          <span id="display-week-num" class="text-xs text-slate-400">-</span>
-        </div>
-
-        <div class="lg:col-span-9 bg-slate-950/90 border border-slate-800 rounded-xl px-3.5 py-2.5 flex flex-col justify-center min-w-0">
-          <div class="flex items-center justify-between gap-2">
-            <span class="text-[10px] font-bold uppercase tracking-wider text-sky-400">Dagens info till mekaniker</span>
-            <button type="button" id="btn-quick-edit-info" class="hidden text-[11px] text-sky-400 hover:text-sky-300 underline">Ändra</button>
+      <!-- TOPPBANNER: PRIO 1-3 + DATUM & INFOTAVLA -->
+      <section id="top-info-section" class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3 sm:p-4 space-y-3 shadow-lg">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-2">
+          <div class="bg-red-950/55 border border-red-700/70 rounded-xl px-3 py-2 flex items-center gap-2.5 min-w-0">
+            <span class="px-2 py-0.5 rounded bg-red-600 text-white text-[11px] font-extrabold uppercase tracking-wider shrink-0">Prio 1</span>
+            <span id="display-prio-1" class="text-xs sm:text-sm font-semibold text-red-100 truncate">Ingen prio 1 angiven</span>
           </div>
-          <p id="display-daily-info" class="text-xs sm:text-sm text-slate-200 whitespace-pre-line break-words mt-0.5">Inga särskilda meddelanden inlagda för idag.</p>
-        </div>
-      </div>
-    </section>
 
-    <!-- KALENDER / PLANERING: AKTIV VECKA (MOBIL) + MÅNADSVY (DATOR/ADMIN) -->
-    <section id="calendar-section" class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3 sm:p-4 space-y-3 shadow-lg">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <div class="flex items-center gap-2">
-          <span class="w-2.5 h-2.5 rounded-full bg-indigo-400"></span>
-          <h2 id="cal-week-heading" class="text-xs sm:text-sm font-bold uppercase tracking-wider text-indigo-300">Aktiva veckan</h2>
-          <span id="cal-week-range" class="text-xs text-slate-400"></span>
+          <div class="bg-amber-950/50 border border-amber-700/70 rounded-xl px-3 py-2 flex items-center gap-2.5 min-w-0">
+            <span class="px-2 py-0.5 rounded bg-amber-500 text-slate-950 text-[11px] font-extrabold uppercase tracking-wider shrink-0">Prio 2</span>
+            <span id="display-prio-2" class="text-xs sm:text-sm font-semibold text-amber-100 truncate">Ingen prio 2 angiven</span>
+          </div>
+
+          <div class="bg-sky-950/50 border border-sky-700/70 rounded-xl px-3 py-2 flex items-center gap-2.5 min-w-0">
+            <span class="px-2 py-0.5 rounded bg-sky-500 text-slate-950 text-[11px] font-extrabold uppercase tracking-wider shrink-0">Prio 3</span>
+            <span id="display-prio-3" class="text-xs sm:text-sm font-semibold text-sky-100 truncate">Ingen prio 3 angiven</span>
+          </div>
         </div>
 
-        <div class="flex items-center gap-1.5">
-          <button type="button" id="btn-open-month-planner"
-            class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition">
-            Månadsvy &amp; Lägg in jobb
-          </button>
-          <button type="button" id="btn-toggle-week-compact"
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-2.5 items-stretch">
+          <div class="lg:col-span-3 bg-slate-950/90 border border-slate-800 rounded-xl px-3.5 py-2.5 flex flex-col justify-center">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Dagens datum</span>
+            <span id="display-today-date" class="text-sm sm:text-base font-bold text-white mt-0.5">-</span>
+            <span id="display-week-num" class="text-xs text-slate-400">-</span>
+          </div>
+
+          <div class="lg:col-span-9 bg-slate-950/90 border border-slate-800 rounded-xl px-3.5 py-2.5 flex flex-col justify-center min-w-0">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-sky-400">Dagens info till mekaniker</span>
+              <button type="button" id="btn-quick-edit-info" class="hidden text-[11px] text-sky-400 hover:text-sky-300 underline">Ändra</button>
+            </div>
+            <p id="display-daily-info" class="text-xs sm:text-sm text-slate-200 whitespace-pre-line break-words mt-0.5">Inga särskilda meddelanden inlagda för idag.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- KALENDER / PLANERING: AKTIV VECKA (DATOR) + MÅNADSVY (DATOR/ADMIN) -->
+      <section id="calendar-section" class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3 sm:p-4 space-y-3 shadow-lg">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-indigo-400"></span>
+            <h2 id="cal-week-heading" class="text-xs sm:text-sm font-bold uppercase tracking-wider text-indigo-300">Aktiva veckan</h2>
+            <span id="cal-week-range" class="text-xs text-slate-400"></span>
+          </div>
+
+          <div class="flex items-center gap-1.5">
+            <button type="button" id="btn-open-month-planner"
+              class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition">
+              Månadsvy &amp; Lägg in jobb
+            </button>
+            <button type="button" id="btn-toggle-week-compact"
+              class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-xs font-medium transition">
+              Fäll ihop
+            </button>
+          </div>
+        </div>
+
+        <div id="cal-week-body" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-2"></div>
+      </section>
+
+      <!-- SAMLAT KORT PER MASKIN (STOPP -> RESERVDEL -> IDUS AO -> PÅMINNELSE) -->
+      <section id="priority-cards-section" class="hidden space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+            <h2 class="text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-200">Prioriterade maskiner &amp; aktiva uppdrag</h2>
+          </div>
+          <span id="priority-cards-count" class="text-[11px] text-slate-400">0 maskiner</span>
+        </div>
+        <div id="priority-cards-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 gap-2"></div>
+      </section>
+
+      <section id="resolved-log-section" class="bg-slate-900/75 border border-slate-800 rounded-2xl p-3 shadow">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+            <h2 class="text-xs font-bold uppercase tracking-wider text-emerald-300">Senast åtgärdat (Skiftlogg)</h2>
+            <span id="resolved-log-count" class="text-[11px] text-slate-400 hidden sm:inline">Senaste 5 klarmarkeringar</span>
+          </div>
+          <button type="button" id="btn-toggle-resolved-log"
             class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-xs font-medium transition">
-            Fäll ihop
+            Minimera
           </button>
         </div>
-      </div>
-
-      <div id="cal-week-body" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-2"></div>
-    </section>
-
-    <!-- SAMLAT KORT PER MASKIN (STOPP -> RESERVDEL -> IDUS AO -> PÅMINNELSE) -->
-    <section id="priority-cards-section" class="hidden space-y-2.5">
-      <div class="flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2">
-          <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
-          <h2 class="text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-200">Prioriterade maskiner &amp; aktiva uppdrag</h2>
+        <div id="resolved-log-body" class="mt-2">
+          <div id="resolved-log-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2 text-xs">
+            <div class="text-slate-500 italic">Inga nyligen stängda ärenden loggade.</div>
+          </div>
         </div>
-        <span id="priority-cards-count" class="text-[11px] text-slate-400">0 maskiner</span>
-      </div>
-      <div id="priority-cards-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 gap-2"></div>
-    </section>
+      </section>
 
-    <section id="resolved-log-section" class="bg-slate-900/75 border border-slate-800 rounded-2xl p-3 shadow">
-      <div class="flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2">
-          <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
-          <h2 class="text-xs font-bold uppercase tracking-wider text-emerald-300">Senast åtgärdat (Skiftlogg)</h2>
-          <span id="resolved-log-count" class="text-[11px] text-slate-400 hidden sm:inline">Senaste 5 klarmarkeringar</span>
-        </div>
-        <button type="button" id="btn-toggle-resolved-log"
-          class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-xs font-medium transition">
-          Minimera
-        </button>
-      </div>
-      <div id="resolved-log-body" class="mt-2">
-        <div id="resolved-log-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2 text-xs">
-          <div class="text-slate-500 italic">Inga nyligen stängda ärenden loggade.</div>
-        </div>
-      </div>
-    </section>
-
-    <div id="departments-container" class="space-y-6"></div>
+      <div id="departments-container" class="space-y-6"></div>
     </div>
 
     <!-- EGEN FLIK: RESERVDELSBAS (DATORLÄGE / ADMIN) -->
@@ -527,6 +430,104 @@
       </div>
     </section>
   </main>
+
+  <!-- MODAL: MÅNADSVY & PLANERA ARBETEN (DATOR / ADMIN) -->
+  <div id="month-planner-modal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-4 pb-16">
+    <div class="bg-slate-900 border border-slate-700 w-full max-w-5xl max-h-[88vh] overflow-y-auto rounded-2xl p-4 sm:p-5 shadow-2xl space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+        <div class="flex items-center gap-2">
+          <button type="button" id="btn-cal-prev-month" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200">&lt; Föreg</button>
+          <h3 id="cal-month-title" class="text-base sm:text-xl font-bold text-white min-w-[150px] text-center">Månad</h3>
+          <button type="button" id="btn-cal-next-month" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200">Nästa &gt;</button>
+          <button type="button" id="btn-cal-today" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-indigo-300">Idag</button>
+        </div>
+        <button type="button" id="btn-close-month-planner" class="w-8 h-8 rounded-full bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center">X</button>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <!-- MÅNADSRUTNÄT -->
+        <div class="lg:col-span-8 space-y-2">
+          <div class="grid grid-cols-7 gap-1 text-center text-[11px] font-bold uppercase tracking-wider text-slate-400">
+            <div>Mån</div>
+            <div>Tis</div>
+            <div>Ons</div>
+            <div>Tor</div>
+            <div>Fre</div>
+            <div>Lör</div>
+            <div>Sön</div>
+          </div>
+          <div id="cal-month-grid" class="grid grid-cols-7 gap-1"></div>
+        </div>
+
+        <!-- HÄNDELSER FÖR VALT DATUM + FORMULÄR -->
+        <div class="lg:col-span-4 bg-slate-950/90 border border-slate-800 rounded-xl p-3.5 space-y-3">
+          <div class="flex items-center justify-between gap-2 border-b border-slate-800 pb-2">
+            <div>
+              <div class="text-[10px] font-bold uppercase tracking-wider text-indigo-400">Valt datum</div>
+              <div id="cal-selected-date-label" class="text-sm font-bold text-white">-</div>
+            </div>
+            <span id="cal-auth-badge" class="text-[11px] px-2 py-0.5 rounded bg-slate-800 text-slate-300">Läsläge</span>
+          </div>
+
+          <div id="cal-day-events-list" class="space-y-2 max-h-44 overflow-y-auto"></div>
+
+          <div id="cal-editor-box" class="space-y-2.5 pt-2 border-t border-slate-800">
+            <div id="cal-locked-notice" class="hidden text-xs text-amber-300 bg-amber-950/50 border border-amber-800/70 rounded-lg p-2">
+              Lås upp Mekaniker eller Admin för att lägga in eller ändra arbeten.
+              <button type="button" id="btn-cal-unlock-prompt" class="ml-1 underline font-bold text-white">Lås upp</button>
+            </div>
+
+            <div id="cal-form-fields" class="space-y-2">
+              <div>
+                <label for="cal-event-title" class="block text-[11px] font-medium text-slate-400 mb-0.5">Arbete / Händelse</label>
+                <input type="text" id="cal-event-title" placeholder="T.ex. Tömma kylvattentankar (julstopp)"
+                  class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs sm:text-sm text-white focus:outline-none focus:border-indigo-500" />
+              </div>
+
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label for="cal-event-date" class="block text-[11px] font-medium text-slate-400 mb-0.5">Datum</label>
+                  <input type="date" id="cal-event-date"
+                    class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500" />
+                </div>
+                <div>
+                  <label for="cal-event-cat" class="block text-[11px] font-medium text-slate-400 mb-0.5">Typ</label>
+                  <select id="cal-event-cat"
+                    class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500">
+                    <option value="Stoppjobb">Stoppjobb</option>
+                    <option value="Extern firma">Extern firma</option>
+                    <option value="Fastighet">Fastighet</option>
+                    <option value="Leverans">Leverans</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label for="cal-event-machine" class="block text-[11px] font-medium text-slate-400 mb-0.5">Koppla till maskin / linje (valfritt)</label>
+                <select id="cal-event-machine"
+                  class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500">
+                  <option value="">-- Allmänt / Ingen specifik linje --</option>
+                </select>
+              </div>
+
+              <div>
+                <label for="cal-event-note" class="block text-[11px] font-medium text-slate-400 mb-0.5">Anteckning (valfritt)</label>
+                <input type="text" id="cal-event-note" placeholder="T.ex. Kontaktperson, avstängning, kylvatten..."
+                  class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500" />
+              </div>
+
+              <div class="flex gap-2 pt-1">
+                <button type="button" id="btn-cal-cancel-edit" class="hidden px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-300">Avbryt</button>
+                <button type="button" id="btn-cal-save-event" class="flex-1 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white">
+                  Lägg till arbete
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- MODAL: REDIGERA PRIO 1-3 & DAGENS INFO (ADMIN) -->
   <div id="top-info-modal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 pb-16">
@@ -1864,11 +1865,6 @@
       const hasAo = Boolean((m.aoNumber && m.aoNumber.trim()) || (m.assignedTech && m.assignedTech.trim()) || (m.aoNote && m.aoNote.trim()));
       const hasReminder = Boolean(m.reminder && m.reminder.trim());
 
-      // Sorteringsordning:
-      // 1) Röda stopp först
-      // 2) Reservdelar
-      // 3) Tilldelade Idus AO
-      // 4) Påminnelser
       if (isRed) return 0;
       if (hasParts) return 1;
       if (hasAo) return 2;
@@ -1954,7 +1950,6 @@
         const card = createEl("div", `${cursorClass} ${borderClass} border rounded-xl p-2.5 shadow flex flex-col justify-between gap-1.5 transition`);
         card.addEventListener("click", function () { handleMachineClick(m.id); });
 
-        // Kompakt topprad: Lamp + Maskin + Avdelning + AO/Signatur + Stopptid
         const topRow = createEl("div", "flex items-center justify-between gap-1.5");
         const leftTop = createEl("div", "flex items-center gap-1.5 min-w-0 flex-wrap");
         const lampDot = createEl("span", `w-2.5 h-2.5 rounded-full shrink-0 ${isRed ? "lamp-red" : (hasParts ? "bg-orange-400" : (hasAo ? "bg-indigo-400" : "bg-amber-400"))}`);
@@ -1984,7 +1979,6 @@
         topRow.appendChild(rightTop);
         card.appendChild(topRow);
 
-        // Täta detaljrader utan onödig luft
         const bodyStack = createEl("div", "space-y-1 text-[11px] leading-snug");
 
         if (isRed) {
@@ -2160,27 +2154,6 @@
       });
     }
 
-    function renderWaitingParts(waitingMachines) {
-      const sec = document.getElementById("waiting-parts-section");
-      const grid = document.getElementById("waiting-parts-grid");
-      if (sec) sec.classList.add("hidden");
-      if (grid) grid.replaceChildren();
-    }
-
-    function renderReminders(reminderMachines) {
-      const sec = document.getElementById("reminders-section");
-      const grid = document.getElementById("reminders-grid");
-      if (sec) sec.classList.add("hidden");
-      if (grid) grid.replaceChildren();
-    }
-
-    function renderAoAssigned(aoMachines) {
-      const sec = document.getElementById("ao-assigned-section");
-      const grid = document.getElementById("ao-assigned-grid");
-      if (sec) sec.classList.add("hidden");
-      if (grid) grid.replaceChildren();
-    }
-
     function toIsoDateStr(d) {
       const y = d.getFullYear();
       const m = String(d.getMonth() + 1).padStart(2, "0");
@@ -2220,7 +2193,7 @@
 
     function getCurrentWeekDates(refDate) {
       const d = new Date(refDate.getFullYear(), refDate.getMonth(), refDate.getDate());
-      const day = d.getDay() || 7; // Mon=1..Sun=7
+      const day = d.getDay() || 7;
       const monday = new Date(d);
       monday.setDate(d.getDate() - (day - 1));
       const days = [];
@@ -2290,7 +2263,10 @@
             const item = createEl("div", "bg-slate-900/95 border border-slate-800 rounded-lg px-2 py-1 space-y-0.5");
             const badge = createEl("span", `inline-block text-[10px] font-semibold px-1.5 py-0.2 rounded border ${getCategoryBadgeClass(ev.category)}`, ev.category);
             item.appendChild(badge);
-            if (ev.machineId) { const mm = machines.find(function(x){ return x.id === ev.machineId; }); if (mm) item.appendChild(createEl("div", "text-[10px] font-bold text-indigo-300", `${mm.dept} ${mm.name}`)); }
+            if (ev.machineId) {
+              const mm = machines.find(function (x) { return x.id === ev.machineId; });
+              if (mm) item.appendChild(createEl("div", "text-[10px] font-bold text-indigo-300", `${mm.dept} ${mm.name}`));
+            }
             item.appendChild(createEl("div", "text-xs font-semibold text-white leading-snug break-words", ev.title));
             if (ev.note) {
               item.appendChild(createEl("div", "text-[10px] text-slate-400 truncate", ev.note));
@@ -2521,7 +2497,10 @@
           }
 
           row.appendChild(top);
-          if (ev.machineId) { const mm2 = machines.find(function(x){ return x.id === ev.machineId; }); if (mm2) row.appendChild(createEl("div", "text-[11px] font-bold text-indigo-300", `Linje: ${mm2.dept} ${mm2.name}`)); }
+          if (ev.machineId) {
+            const mm2 = machines.find(function (x) { return x.id === ev.machineId; });
+            if (mm2) row.appendChild(createEl("div", "text-[11px] font-bold text-indigo-300", `Linje: ${mm2.dept} ${mm2.name}`));
+          }
           row.appendChild(createEl("div", "text-xs sm:text-sm font-bold text-white break-words", ev.title));
           if (ev.note) {
             row.appendChild(createEl("div", "text-xs text-slate-400 break-words", ev.note));
@@ -2808,21 +2787,6 @@
     function undoLastAction() {
       if (!undoSnapshot) return;
       machines = undoSnapshot;
-      const savedSpares = localStorage.getItem(STORAGE_KEY_SPARES);
-      if (savedSpares) {
-        try {
-          spareParts = sanitizeSpareParts(JSON.parse(savedSpares));
-        } catch (e) {
-          spareParts = createDefaultSpareParts();
-        }
-      } else {
-        spareParts = createDefaultSpareParts();
-      }
-      localStorage.setItem(STORAGE_KEY_SPARES, JSON.stringify(spareParts));
-
-      technicians = loadTechnicians();
-      try { const rLog = JSON.parse(localStorage.getItem(STORAGE_KEY_RESOLVED) || "[]"); if (Array.isArray(rLog)) resolvedLog = rLog; } catch (e) {}
-      renderQuickTechPills();
       lastRedIds = new Set(machines.filter(function (m) { return m.status === "RED"; }).map(function (m) { return m.id; }));
       saveLocal();
       render();
@@ -2940,7 +2904,6 @@
         if (aoNote) m.aoNote = aoNote;
         m.waitingParts = waitingParts;
         m.partsEta = waitingParts ? (partsEta || m.partsEta || "") : "";
-        // Spara signaturen i updatedBy utan att sätta eller skriva över assignedTech som morgonutdelat Idus AO
         m.updatedBy = user;
         if (wasGreen) {
           m.stoppedAt = Date.now();
@@ -3343,7 +3306,7 @@
         const inp = document.getElementById("new-tech-code-input");
         const val = inp.value.trim();
         if (!val) return;
-        if (!technicians.some(function(t){ return t.toLowerCase() === val.toLowerCase(); })) {
+        if (!technicians.some(function (t) { return t.toLowerCase() === val.toLowerCase(); })) {
           technicians.push(val);
           saveTechnicians();
           renderAdminTechChips();
@@ -3493,6 +3456,19 @@
           calendarEvents = [];
         }
       }
+
+      const savedSpares = localStorage.getItem(STORAGE_KEY_SPARES);
+      if (savedSpares) {
+        try {
+          const parsedSpares = JSON.parse(savedSpares);
+          spareParts = Array.isArray(parsedSpares) ? sanitizeSpareParts(parsedSpares) : createDefaultSpareParts();
+        } catch (e) {
+          spareParts = createDefaultSpareParts();
+        }
+      } else {
+        spareParts = createDefaultSpareParts();
+      }
+      localStorage.setItem(STORAGE_KEY_SPARES, JSON.stringify(spareParts));
 
       const savedBanner = localStorage.getItem(STORAGE_KEY_TOP_BANNER);
       if (savedBanner) {
