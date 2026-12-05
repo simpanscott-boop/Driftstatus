@@ -1,6 +1,22 @@
 <!DOCTYPE html>
 <html lang="sv" class="dark">
 <head>
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("andon_theme_v1") || "dark";
+        if (saved === "light") {
+          document.documentElement.classList.remove("dark");
+          document.documentElement.classList.add("light");
+          document.documentElement.setAttribute("data-theme", "light");
+        } else {
+          document.documentElement.classList.add("dark");
+          document.documentElement.classList.remove("light");
+          document.documentElement.setAttribute("data-theme", "dark");
+        }
+      } catch (e) {}
+    })();
+  </script>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Underh&aring;ll &amp; Driftstatus - Andon</title>
@@ -84,6 +100,188 @@
       background-color: #22c55e;
       box-shadow: 0 0 8px rgba(34, 197, 94, 0.75);
     }
+
+    /* Light mode overrides */
+    html.light body {
+      background-color: #f1f5f9 !important;
+      color: #0f172a !important;
+    }
+    html.light header {
+      background-color: rgba(255, 255, 255, 0.95) !important;
+      border-color: #cbd5e1 !important;
+    }
+    html.light #filter-bar,
+    html.light #desktop-view-tabs {
+      border-color: #e2e8f0 !important;
+    }
+    html.light .bg-slate-950,
+    html.light .bg-slate-950\/95,
+    html.light .bg-slate-950\/90,
+    html.light .bg-slate-950\/85,
+    html.light .bg-slate-950\/75,
+    html.light .bg-slate-950\/50,
+    html.light .bg-slate-950\/40 {
+      background-color: #f8fafc !important;
+    }
+    html.light .bg-slate-900,
+    html.light .bg-slate-900\/95,
+    html.light .bg-slate-900\/90,
+    html.light .bg-slate-900\/75 {
+      background-color: #ffffff !important;
+    }
+    html.light .bg-slate-800,
+    html.light .bg-slate-800\/80 {
+      background-color: #e2e8f0 !important;
+    }
+    html.light .hover\:bg-slate-800\/80:hover,
+    html.light .hover\:bg-slate-800:hover,
+    html.light .hover\:bg-slate-700:hover,
+    html.light .hover\:bg-slate-900:hover,
+    html.light .hover\:bg-slate-900\/70:hover {
+      background-color: #cbd5e1 !important;
+    }
+    html.light .border-slate-800,
+    html.light .border-slate-800\/80,
+    html.light .border-slate-800\/60,
+    html.light .border-slate-900 {
+      border-color: #cbd5e1 !important;
+    }
+    html.light .border-slate-700,
+    html.light .border-slate-600 {
+      border-color: #94a3b8 !important;
+    }
+    html.light .text-white {
+      color: #0f172a !important;
+    }
+    html.light .text-slate-100,
+    html.light .text-slate-200 {
+      color: #1e293b !important;
+    }
+    html.light .text-slate-300 {
+      color: #334155 !important;
+    }
+    html.light .text-slate-400 {
+      color: #475569 !important;
+    }
+    html.light .text-slate-500 {
+      color: #64748b !important;
+    }
+    /* Keep white text on solid saturated buttons/badges */
+    html.light .bg-blue-600,
+    html.light .bg-indigo-600,
+    html.light .bg-emerald-600,
+    html.light .bg-red-600,
+    html.light .bg-orange-600,
+    html.light .bg-sky-700,
+    html.light .bg-indigo-800,
+    html.light .bg-amber-900,
+    html.light .bg-red-900,
+    html.light .bg-indigo-500 {
+      color: #ffffff !important;
+    }
+    html.light .bg-blue-600 .text-white,
+    html.light .bg-indigo-600 .text-white,
+    html.light .bg-emerald-600 .text-white,
+    html.light .bg-red-600 .text-white,
+    html.light .bg-orange-600 .text-white {
+      color: #ffffff !important;
+    }
+    /* Tinted status & priority surfaces in light mode */
+    html.light .bg-emerald-950 {
+      background-color: #dcfce7 !important;
+    }
+    html.light .text-emerald-400,
+    html.light .text-emerald-300,
+    html.light .text-emerald-500\/80 {
+      color: #15803d !important;
+    }
+    html.light .bg-red-950,
+    html.light .bg-red-950\/60,
+    html.light .bg-red-950\/55,
+    html.light .bg-red-950\/90 {
+      background-color: #fee2e2 !important;
+    }
+    html.light .bg-red-950\/80,
+    html.light .bg-red-900\/80 {
+      background-color: #fecaca !important;
+    }
+    html.light .text-red-400,
+    html.light .text-red-300,
+    html.light .text-red-200,
+    html.light .text-red-100 {
+      color: #b91c1c !important;
+    }
+    html.light .text-red-200\/60 {
+      color: rgba(185, 28, 28, 0.65) !important;
+    }
+    html.light .bg-amber-950,
+    html.light .bg-amber-950\/90,
+    html.light .bg-amber-950\/60,
+    html.light .bg-amber-950\/50,
+    html.light .bg-amber-950\/35,
+    html.light .bg-amber-950\/20 {
+      background-color: #fef3c7 !important;
+    }
+    html.light .text-amber-300,
+    html.light .text-amber-200,
+    html.light .text-amber-100 {
+      color: #b45309 !important;
+    }
+    html.light .text-amber-200\/60 {
+      color: rgba(180, 83, 9, 0.65) !important;
+    }
+    html.light .bg-sky-950,
+    html.light .bg-sky-950\/90,
+    html.light .bg-sky-950\/50 {
+      background-color: #e0f2fe !important;
+    }
+    html.light .text-sky-400,
+    html.light .text-sky-300,
+    html.light .text-sky-200,
+    html.light .text-sky-100 {
+      color: #0369a1 !important;
+    }
+    html.light .text-sky-200\/60 {
+      color: rgba(3, 105, 161, 0.65) !important;
+    }
+    html.light .bg-indigo-950,
+    html.light .bg-indigo-950\/90,
+    html.light .bg-indigo-950\/75,
+    html.light .bg-indigo-950\/60,
+    html.light .bg-indigo-950\/45 {
+      background-color: #e0e7ff !important;
+    }
+    html.light .text-indigo-400,
+    html.light .text-indigo-300,
+    html.light .text-indigo-200 {
+      color: #3730a3 !important;
+    }
+    html.light .bg-orange-950\/80,
+    html.light .bg-orange-950\/65,
+    html.light .bg-orange-950\/55,
+    html.light .bg-orange-950\/30 {
+      background-color: #ffedd5 !important;
+    }
+    html.light .text-orange-300,
+    html.light .text-orange-200 {
+      color: #c2410c !important;
+    }
+    html.light input,
+    html.light select,
+    html.light textarea {
+      background-color: #ffffff !important;
+      color: #0f172a !important;
+      border-color: #cbd5e1 !important;
+    }
+    html.light input::placeholder,
+    html.light textarea::placeholder {
+      color: #94a3b8 !important;
+    }
+    html.light #edit-banner {
+      background-color: #fef3c7 !important;
+      border-color: #f59e0b !important;
+      color: #78350f !important;
+    }
   </style>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen font-sans selection:bg-blue-500 selection:text-white pb-20">
@@ -139,6 +337,13 @@
           <span id="sync-label">Lokal</span>
         </button>
 
+        <button type="button" id="btn-theme-toggle"
+          class="px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition flex items-center gap-1"
+          title="Växla mellan mörkt och ljust tema">
+          <span id="theme-toggle-icon">☀️</span>
+          <span id="theme-toggle-label">Ljust</span>
+        </button>
+
         <button type="button" id="btn-layout-mode"
           class="px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-indigo-950/90 hover:bg-indigo-900 text-indigo-200 border border-indigo-700/80 transition flex items-center gap-1">
           <span id="layout-mode-icon">📱</span>
@@ -162,7 +367,6 @@
         <button type="button" data-filter="Formsprutning" class="filter-btn px-3 py-1 rounded-md text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700">Formsprutning</button>
         <button type="button" data-filter="Bearbetning" class="filter-btn px-3 py-1 rounded-md text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700">Bearbetning</button>
         <button type="button" data-filter="Kvarnar" class="filter-btn px-3 py-1 rounded-md text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700">Kvarnar</button>
-        <button type="button" data-filter="PARTS" class="filter-btn px-3 py-1 rounded-md text-xs font-semibold bg-slate-800 text-orange-300 hover:bg-slate-700">Reservdelar</button>
         <button type="button" data-filter="AO" class="filter-btn px-3 py-1 rounded-md text-xs font-semibold bg-slate-800 text-indigo-300 hover:bg-slate-700">Idus AO</button>
         <button type="button" data-filter="REMINDER" class="filter-btn px-3 py-1 rounded-md text-xs font-semibold bg-slate-800 text-amber-300 hover:bg-slate-700">Påminnelser</button>
       </div>
@@ -650,24 +854,12 @@
         <div class="bg-orange-950/30 border border-orange-800/60 rounded-xl p-2.5 space-y-2">
           <label class="flex items-center gap-2 cursor-pointer">
             <input type="checkbox" id="modal-waiting-parts" class="w-4 h-4 accent-orange-500 rounded" />
-            <span class="text-xs font-semibold text-orange-300">Reservdel beställd / väntar på leverans</span>
+            <span class="text-xs font-semibold text-orange-300">Väntar på reservdel</span>
           </label>
-          <div id="modal-parts-eta-wrap" class="hidden space-y-2 pt-0.5">
-            <div>
-              <label for="modal-part-name-input" class="block text-[11px] text-orange-200/80 mb-0.5">Vad är beställt? (artikel / ordernr)</label>
-              <input type="text" id="modal-part-name-input" placeholder="T.ex. SSR-relä 40A (Order 8841)"
-                class="w-full bg-slate-950 border border-orange-700/60 rounded-lg px-2.5 py-1.5 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-orange-400" />
-            </div>
-            <div>
-              <label for="modal-part-eta-date-input" class="block text-[11px] text-orange-200/80 mb-0.5">Beräknad leverans (ETA-datum för kalendern)</label>
-              <input type="date" id="modal-part-eta-date-input"
-                class="w-full bg-slate-950 border border-orange-700/60 rounded-lg px-2.5 py-1.5 text-xs sm:text-sm text-white focus:outline-none focus:border-orange-400" />
-            </div>
-            <button type="button" id="btn-clear-parts-order"
-              class="hidden w-full py-1.5 px-3 rounded-lg bg-red-950/90 hover:bg-red-900 border border-red-600/80 text-xs font-bold text-red-200 transition flex items-center justify-center gap-1.5">
-              <span>🗑️</span>
-              <span>Rensa / Ta bort reservdel</span>
-            </button>
+          <div id="modal-parts-eta-wrap" class="hidden">
+            <label for="modal-parts-eta-input" class="block text-[11px] text-orange-200/80 mb-0.5">Artikel / Beräknad leverans (ETA)</label>
+            <input type="text" id="modal-parts-eta-input" placeholder="T.ex. Magnetventil beställd – lev tors em"
+              class="w-full bg-slate-950 border border-orange-700/60 rounded-lg px-2.5 py-1.5 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-orange-400" />
           </div>
         </div>
 
@@ -945,21 +1137,6 @@
     </div>
   </div>
 
-  <!-- MODAL: BEKRÄFTELSE / MEDDELANDE (ERSÄTTER ALERT/CONFIRM) -->
-  <div id="app-dialog-modal" class="fixed inset-0 z-[60] hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 pb-16">
-    <div class="bg-slate-900 border border-slate-700 w-full max-w-sm rounded-2xl p-4 sm:p-5 shadow-2xl space-y-3.5">
-      <div class="flex items-center justify-between gap-2">
-        <h3 id="app-dialog-title" class="text-base sm:text-lg font-bold text-white">Bekräfta</h3>
-        <button type="button" id="btn-close-app-dialog" class="w-8 h-8 rounded-full bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center">X</button>
-      </div>
-      <p id="app-dialog-message" class="text-xs sm:text-sm text-slate-300 leading-relaxed"></p>
-      <div class="flex gap-2 pt-1">
-        <button type="button" id="btn-app-dialog-cancel" class="flex-1 py-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs sm:text-sm font-medium text-slate-300">Avbryt</button>
-        <button type="button" id="btn-app-dialog-confirm" class="flex-1 py-2.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-xs sm:text-sm font-bold text-slate-950">OK</button>
-      </div>
-    </div>
-  </div>
-
   <script>
     window.addEventListener("error", function (ev) {
       const banner = document.getElementById("error-banner");
@@ -988,19 +1165,8 @@
         updatedBy: String(base.updatedBy || ""),
         stoppedAt: base.stoppedAt || null,
         reminder: String(base.reminder || ""),
-        waitingParts: Boolean(base.waitingParts || (base.partOrder && (base.partOrder.partName || base.partOrder.etaDate))),
+        waitingParts: Boolean(base.waitingParts),
         partsEta: String(base.partsEta || ""),
-        partOrder: (base.partOrder && typeof base.partOrder === "object" && (base.partOrder.partName || base.partOrder.etaDate))
-          ? {
-              partName: String(base.partOrder.partName || "").trim(),
-              etaDate: String(base.partOrder.etaDate || "").trim()
-            }
-          : (base.waitingParts && base.partsEta
-              ? {
-                  partName: String(base.partsEta || "").trim(),
-                  etaDate: /^\d{4}-\d{2}-\d{2}$/.test(String(base.partsEta || "").trim()) ? String(base.partsEta || "").trim() : ""
-                }
-              : null),
         aoNumber: String(base.aoNumber || ""),
         assignedTech: String(base.assignedTech || "")
       };
@@ -1094,6 +1260,8 @@
     let changingPinTarget = "ADMIN"; // "MECH" or "ADMIN"
     let adminPin = localStorage.getItem(STORAGE_KEY_ADMIN_PIN) || DEFAULT_ADMIN_PIN;
     let mechPin = localStorage.getItem(STORAGE_KEY_MECH_PIN) || DEFAULT_MECH_PIN;
+    const STORAGE_KEY_THEME = "andon_theme_v1";
+    let themeMode = localStorage.getItem(STORAGE_KEY_THEME) || "dark";
     const STORAGE_KEY_LAYOUT_MODE = "andon_layout_mode_v1";
     const STORAGE_KEY_RESOLVED_MIN = "andon_resolved_min_v1";
     let layoutMode = localStorage.getItem(STORAGE_KEY_LAYOUT_MODE) || (window.innerWidth < 768 ? "MOBILE" : "DESKTOP");
@@ -1120,83 +1288,6 @@
     let spareParts = [];
     let activeViewTab = "STATUS"; // "STATUS" or "SPARES"
     let editingSpareId = null;
-    let deferredCloudSync = false;
-    let pendingPushTimer = null;
-    let dirtySections = new Set();
-    let appDialogResolver = null;
-
-    function debounce(fn, waitMs) {
-      let timer = null;
-      return function () {
-        const ctx = this;
-        const args = arguments;
-        if (timer) clearTimeout(timer);
-        timer = setTimeout(function () {
-          timer = null;
-          fn.apply(ctx, args);
-        }, waitMs);
-      };
-    }
-
-    function isAnyModalOpen() {
-      const modalIds = [
-        "month-planner-modal",
-        "top-info-modal",
-        "status-modal",
-        "morning-ao-modal",
-        "machine-modal",
-        "import-modal",
-        "sync-modal",
-        "pin-modal",
-        "change-pin-modal",
-        "tech-modal",
-        "app-dialog-modal"
-      ];
-      return modalIds.some(function (id) {
-        const el = document.getElementById(id);
-        return el && !el.classList.contains("hidden");
-      });
-    }
-
-    function flushDeferredSyncIfReady() {
-      if (deferredCloudSync && !isAnyModalOpen() && !isPushing) {
-        deferredCloudSync = false;
-        pullFromCloud();
-      }
-    }
-
-    function showAppDialog(options) {
-      return new Promise(function (resolve) {
-        const modal = document.getElementById("app-dialog-modal");
-        const titleEl = document.getElementById("app-dialog-title");
-        const msgEl = document.getElementById("app-dialog-message");
-        const cancelBtn = document.getElementById("btn-app-dialog-cancel");
-        const confirmBtn = document.getElementById("btn-app-dialog-confirm");
-        if (!modal || !titleEl || !msgEl || !cancelBtn || !confirmBtn) {
-          resolve(false);
-          return;
-        }
-        appDialogResolver = resolve;
-        titleEl.textContent = (options && options.title) || "Bekräfta";
-        msgEl.textContent = (options && options.message) || "";
-        confirmBtn.textContent = (options && options.confirmText) || "OK";
-        cancelBtn.textContent = (options && options.cancelText) || "Avbryt";
-        cancelBtn.classList.toggle("hidden", Boolean(options && options.alertOnly));
-        confirmBtn.className = (options && options.danger)
-          ? "flex-1 py-2.5 rounded-lg bg-red-600 hover:bg-red-500 text-xs sm:text-sm font-bold text-white"
-          : "flex-1 py-2.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-xs sm:text-sm font-bold text-slate-950";
-        modal.classList.remove("hidden");
-      });
-    }
-
-    function closeAppDialog(result) {
-      const modal = document.getElementById("app-dialog-modal");
-      if (modal) modal.classList.add("hidden");
-      const res = appDialogResolver;
-      appDialogResolver = null;
-      if (res) res(Boolean(result));
-      flushDeferredSyncIfReady();
-    }
 
     function createDefaultSpareParts() {
       return [
@@ -1318,7 +1409,7 @@
     function saveSparePartsLocal() {
       lastLocalSaveAt = Date.now();
       localStorage.setItem(STORAGE_KEY_SPARES, JSON.stringify(spareParts));
-      if (firebaseUrl) scheduleCloudPush(["spareParts"]);
+      if (firebaseUrl) pushToCloud();
     }
 
     function openSpareForm(itemId) {
@@ -1535,7 +1626,7 @@
     function saveTechnicians() {
       lastLocalSaveAt = Date.now();
       localStorage.setItem(STORAGE_KEY_TECHS, JSON.stringify(technicians));
-      if (firebaseUrl) scheduleCloudPush(["technicians"]);
+      if (firebaseUrl) pushToCloud();
     }
 
     function renderQuickTechPills() {
@@ -1568,7 +1659,6 @@
 
     function closeTechModal() {
       document.getElementById("tech-modal").classList.add("hidden");
-      flushDeferredSyncIfReady();
     }
 
     function renderAdminTechChips() {
@@ -1596,138 +1686,8 @@
     function togglePartsEtaField() {
       const chk = document.getElementById("modal-waiting-parts");
       const wrap = document.getElementById("modal-parts-eta-wrap");
-      const clearBtn = document.getElementById("btn-clear-parts-order");
       if (!chk || !wrap) return;
       wrap.classList.toggle("hidden", !chk.checked);
-      if (clearBtn) {
-        const m = selectedMachineId ? machines.find(function (x) { return x.id === selectedMachineId; }) : null;
-        const nameVal = (document.getElementById("modal-part-name-input")?.value || "").trim();
-        const dateVal = (document.getElementById("modal-part-eta-date-input")?.value || "").trim();
-        const hasSavedOrTypedPart = Boolean(
-          (m && (m.waitingParts || getMachinePartOrder(m) || (m.partsEta && m.partsEta.trim()))) ||
-          nameVal ||
-          dateVal
-        );
-        clearBtn.classList.toggle("hidden", !hasSavedOrTypedPart);
-      }
-    }
-
-    function clearMachinePartOrder(machineId, closeModalAfter) {
-      if (!mechUnlocked && !adminUnlocked) {
-        requireAuth("MECH", function () { clearMachinePartOrder(machineId, closeModalAfter); });
-        return;
-      }
-      const targetId = machineId || selectedMachineId;
-      const m = machines.find(function (x) { return x.id === targetId; });
-      if (!m) return;
-
-      const previousMachines = JSON.parse(JSON.stringify(machines));
-      m.waitingParts = false;
-      m.partOrder = null;
-      m.partsEta = "";
-
-      const chk = document.getElementById("modal-waiting-parts");
-      const nameInp = document.getElementById("modal-part-name-input");
-      const dateInp = document.getElementById("modal-part-eta-date-input");
-      if (chk && targetId === selectedMachineId) chk.checked = false;
-      if (nameInp && targetId === selectedMachineId) nameInp.value = "";
-      if (dateInp && targetId === selectedMachineId) dateInp.value = "";
-
-      saveLocal(["machines"]);
-      if (closeModalAfter && selectedMachineId === targetId) {
-        closeStatusModal();
-      }
-      render();
-      if (!document.getElementById("month-planner-modal").classList.contains("hidden")) {
-        renderMonthPlanner();
-      }
-      showUndoToast(`Reservdel rensad på ${m.dept} ${m.name}`, previousMachines);
-    }
-
-    function getMachinePartOrder(m) {
-      if (!m) return null;
-      if (m.partOrder && typeof m.partOrder === "object") {
-        const pName = String(m.partOrder.partName || "").trim();
-        const eDate = String(m.partOrder.etaDate || "").trim();
-        if (pName || eDate) {
-          return { partName: pName, etaDate: eDate };
-        }
-      }
-      if (m.waitingParts) {
-        const legacy = String(m.partsEta || "").trim();
-        const isIso = /^\d{4}-\d{2}-\d{2}$/.test(legacy);
-        return {
-          partName: isIso ? "" : legacy,
-          etaDate: isIso ? legacy : ""
-        };
-      }
-      return null;
-    }
-
-    function formatShortSvDate(isoDateStr) {
-      if (!isoDateStr || !/^\d{4}-\d{2}-\d{2}$/.test(isoDateStr)) return isoDateStr || "";
-      const dateObj = new Date(isoDateStr + "T00:00:00");
-      if (Number.isNaN(dateObj.getTime())) return isoDateStr;
-      return dateObj.toLocaleDateString("sv-SE", { day: "numeric", month: "short" });
-    }
-
-    function getPartOrderBadgeInfo(m) {
-      const po = getMachinePartOrder(m);
-      if (!po && !m.waitingParts) return null;
-      const todayIso = toIsoDateStr(new Date());
-      const etaDate = po ? po.etaDate : "";
-      const partName = po ? po.partName : "";
-      const isOverdue = Boolean(etaDate && etaDate < todayIso);
-      const shortDate = etaDate ? formatShortSvDate(etaDate) : "";
-
-      let text = "";
-      if (etaDate && isOverdue) {
-        text = partName ? `⚠️ Försenad del (${shortDate}): ${partName}` : `⚠️ Försenad del (${shortDate})`;
-      } else if (etaDate) {
-        text = partName ? `📦 Väntas ${shortDate}: ${partName}` : `📦 Del väntas: ${shortDate}`;
-      } else if (partName) {
-        text = `📦 Del beställd: ${partName}`;
-      } else {
-        text = "📦 Väntar på reservdel";
-      }
-
-      return {
-        isOverdue: isOverdue,
-        text: text,
-        etaDate: etaDate,
-        partName: partName
-      };
-    }
-
-    function getCombinedCalendarEvents() {
-      const combined = Array.isArray(calendarEvents) ? [...calendarEvents] : [];
-      const todayIso = toIsoDateStr(new Date());
-
-      machines.forEach(function (m) {
-        const po = getMachinePartOrder(m);
-        if (!po || !po.etaDate) return;
-        const isOverdue = po.etaDate < todayIso;
-        const partLabel = po.partName || "Reservdel";
-        const noteParts = [];
-        if (m.note && m.note.trim()) noteParts.push(`Fel: ${m.note.trim()}`);
-        if (m.aoNumber && m.aoNumber.trim()) noteParts.push(m.aoNumber.trim());
-        if (isOverdue) noteParts.push("Försenad leverans");
-
-        combined.push({
-          id: `part-${m.id}`,
-          date: po.etaDate,
-          title: `${isOverdue ? "⚠️" : "📦"} ${m.dept} ${m.name}: ${partLabel}`,
-          category: isOverdue ? "Försenad leverans" : "Leverans",
-          machineId: m.id,
-          note: noteParts.join(" • "),
-          readonly: true,
-          isOverduePart: isOverdue
-        });
-      });
-
-      return combined.sort(function (a, b) {
-        return String(a.date || "").localeCompare(String(b.date || ""));
-      });
     }
 
     function renderResolvedLog() {
@@ -1840,7 +1800,6 @@
 
     function closeTopInfoModal() {
       document.getElementById("top-info-modal").classList.add("hidden");
-      flushDeferredSyncIfReady();
     }
 
     function saveTopInfo() {
@@ -1851,7 +1810,7 @@
         prio3: document.getElementById("input-prio-3").value.trim(),
         dailyInfo: document.getElementById("input-daily-info").value.trim()
       };
-      saveLocal(["topBanner"]);
+      saveLocal();
       renderTopBanner();
       closeTopInfoModal();
       showUndoToast("Prio 1–3 och dagens info uppdaterad", null);
@@ -1920,38 +1879,17 @@
     function toggleSound() {
       soundEnabled = !soundEnabled;
       localStorage.setItem(STORAGE_KEY_SOUND, String(soundEnabled));
+      applyThemeUI();
       updateSoundButton();
       if (soundEnabled) playAlertChime();
     }
 
-    function saveLocal(sections) {
+    function saveLocal() {
       lastLocalSaveAt = Date.now();
-      const targets = Array.isArray(sections) && sections.length > 0
-        ? sections
-        : ["machines", "topBanner", "calendarEvents", "resolvedLog"];
-      if (targets.indexOf("machines") !== -1) {
-        localStorage.setItem(STORAGE_KEY_MACHINES, JSON.stringify(machines));
-      }
-      if (targets.indexOf("topBanner") !== -1) {
-        localStorage.setItem(STORAGE_KEY_TOP_BANNER, JSON.stringify(topBanner));
-      }
-      if (targets.indexOf("calendarEvents") !== -1) {
-        localStorage.setItem(STORAGE_KEY_CAL_EVENTS, JSON.stringify(calendarEvents));
-      }
-      if (targets.indexOf("resolvedLog") !== -1) {
-        localStorage.setItem(STORAGE_KEY_RESOLVED, JSON.stringify(resolvedLog));
-      }
-      if (firebaseUrl) scheduleCloudPush(targets);
-    }
-
-    function scheduleCloudPush(sections) {
-      if (!firebaseUrl) return;
-      (sections || []).forEach(function (s) { dirtySections.add(s); });
-      if (pendingPushTimer) clearTimeout(pendingPushTimer);
-      pendingPushTimer = setTimeout(function () {
-        pendingPushTimer = null;
-        pushToCloud();
-      }, 250);
+      localStorage.setItem(STORAGE_KEY_MACHINES, JSON.stringify(machines));
+      localStorage.setItem(STORAGE_KEY_TOP_BANNER, JSON.stringify(topBanner));
+      localStorage.setItem(STORAGE_KEY_CAL_EVENTS, JSON.stringify(calendarEvents));
+      if (firebaseUrl) pushToCloud();
     }
 
     function updateSyncBadge(state) {
@@ -1960,9 +1898,6 @@
       if (state === "connected") {
         dot.className = "w-2 h-2 rounded-full bg-emerald-400";
         label.textContent = "Synkad";
-      } else if (state === "paused") {
-        dot.className = "w-2 h-2 rounded-full bg-sky-400";
-        label.textContent = "Redigerar...";
       } else if (state === "connecting") {
         dot.className = "w-2 h-2 rounded-full bg-amber-400 animate-pulse";
         label.textContent = "Ansluter...";
@@ -1976,21 +1911,12 @@
     }
 
     async function pullFromCloud() {
-      if (!firebaseUrl || isPushing || pendingPushTimer || dirtySections.size > 0) return;
-      if (isAnyModalOpen()) {
-        deferredCloudSync = true;
-        updateSyncBadge("paused");
-        return;
-      }
-      if (Date.now() - lastLocalSaveAt < 3500) return;
+      if (!firebaseUrl || isPushing) return;
+      if (Date.now() - lastLocalSaveAt < 4000) return;
       try {
         const cleanUrl = firebaseUrl.replace(/\/+$/, "");
         const res = await fetch(`${cleanUrl}/andonBoard.json`);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        if (isAnyModalOpen() || isPushing || dirtySections.size > 0 || Date.now() - lastLocalSaveAt < 3500) {
-          deferredCloudSync = true;
-          return;
-        }
         const data = await res.json();
         updateSyncBadge("connected");
         if (data) {
@@ -2065,98 +1991,56 @@
             const incomingReds = mergedMachines.filter(function (m) { return m.status === "RED"; }).map(function (m) { return m.id; });
             const hasNewStop = incomingReds.some(function (id) { return !lastRedIds.has(id); });
             lastRedIds = new Set(incomingReds);
-            if (JSON.stringify(mergedMachines) !== JSON.stringify(machines)) {
-              machines = mergedMachines;
-              localStorage.setItem(STORAGE_KEY_MACHINES, JSON.stringify(machines));
-              changed = true;
-            }
+            machines = mergedMachines;
+            localStorage.setItem(STORAGE_KEY_MACHINES, JSON.stringify(machines));
+            changed = true;
             if (mergedMachines.length !== beforeLen) {
-              scheduleCloudPush(["machines"]);
+              pushToCloud();
             }
             if (hasNewStop) playAlertChime();
           }
           if (changed) render();
         } else if (data === null) {
-          pushToCloud(true);
+          pushToCloud();
         }
       } catch (err) {
         updateSyncBadge("error");
       }
     }
 
-    async function pushToCloud(forceFull) {
+    async function pushToCloud() {
       if (!firebaseUrl) return;
-      if (isPushing) {
-        scheduleCloudPush([]);
-        return;
-      }
       isPushing = true;
-      const sectionsToSync = forceFull || dirtySections.size === 0
-        ? ["machines", "topBanner", "calendarEvents", "spareParts", "technicians", "resolvedLog", "pins"]
-        : Array.from(dirtySections);
-      dirtySections.clear();
-
       try {
         const cleanUrl = firebaseUrl.replace(/\/+$/, "");
-        const payload = { updatedAt: Date.now() };
-        if (sectionsToSync.indexOf("machines") !== -1) payload.machines = machines;
-        if (sectionsToSync.indexOf("topBanner") !== -1) payload.topBanner = topBanner;
-        if (sectionsToSync.indexOf("calendarEvents") !== -1) payload.calendarEvents = calendarEvents;
-        if (sectionsToSync.indexOf("spareParts") !== -1) payload.spareParts = spareParts;
-        if (sectionsToSync.indexOf("technicians") !== -1) payload.technicians = technicians;
-        if (sectionsToSync.indexOf("resolvedLog") !== -1) payload.resolvedLog = resolvedLog;
-        if (sectionsToSync.indexOf("pins") !== -1) {
-          payload.adminPin = adminPin;
-          payload.mechPin = mechPin;
-        }
-
-        const res = await fetch(`${cleanUrl}/andonBoard.json`, {
-          method: forceFull ? "PUT" : "PATCH",
+        await fetch(`${cleanUrl}/andonBoard.json`, {
+          method: "PUT",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload)
+          body: JSON.stringify({
+            machines: machines,
+            topBanner: topBanner,
+            calendarEvents: calendarEvents,
+            spareParts: spareParts,
+            technicians: technicians,
+            resolvedLog: resolvedLog,
+            adminPin: adminPin,
+            mechPin: mechPin,
+            updatedAt: Date.now()
+          })
         });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
         updateSyncBadge("connected");
       } catch (err) {
-        sectionsToSync.forEach(function (s) { dirtySections.add(s); });
         updateSyncBadge("error");
       } finally {
         isPushing = false;
-        if (dirtySections.size > 0) {
-          scheduleCloudPush([]);
-        } else {
-          flushDeferredSyncIfReady();
-        }
-      }
-    }
-
-    function stopCloudSyncInterval() {
-      if (syncInterval) {
-        clearInterval(syncInterval);
-        syncInterval = null;
       }
     }
 
     function startCloudSync() {
       updateSyncBadge("connecting");
-      stopCloudSyncInterval();
-      if (!document.hidden) {
-        pullFromCloud();
-        syncInterval = setInterval(function () {
-          if (!document.hidden) {
-            pullFromCloud();
-          }
-        }, 3000);
-      }
-    }
-
-    function handleVisibilityChange() {
-      if (!firebaseUrl) return;
-      if (document.hidden) {
-        stopCloudSyncInterval();
-      } else {
-        startCloudSync();
-      }
+      pullFromCloud();
+      if (syncInterval) clearInterval(syncInterval);
+      syncInterval = setInterval(pullFromCloud, 3000);
     }
 
     function formatDuration(ms) {
@@ -2185,7 +2069,7 @@
 
     function getMachinePriorityScore(m) {
       const isRed = m.status === "RED";
-      const hasParts = Boolean(m.waitingParts || getMachinePartOrder(m));
+      const hasParts = Boolean(m.waitingParts);
       const hasAo = Boolean((m.aoNumber && m.aoNumber.trim()) || (m.assignedTech && m.assignedTech.trim()) || (m.aoNote && m.aoNote.trim()));
       const hasReminder = Boolean(m.reminder && m.reminder.trim());
 
@@ -2202,13 +2086,12 @@
 
     function matchesActiveFilterAndSearch(m, search) {
       if (currentFilter === "RED" && m.status !== "RED") return false;
-      if (currentFilter === "PARTS" && !(m.waitingParts || getMachinePartOrder(m))) return false;
       if (currentFilter === "AO") {
         const hasAo = Boolean((m.aoNumber && m.aoNumber.trim()) || (m.assignedTech && m.assignedTech.trim()) || (m.aoNote && m.aoNote.trim()));
         if (!hasAo) return false;
       }
       if (currentFilter === "REMINDER" && !(m.reminder && m.reminder.trim())) return false;
-      if (currentFilter !== "ALL" && currentFilter !== "RED" && currentFilter !== "PARTS" && currentFilter !== "AO" && currentFilter !== "REMINDER" && m.dept !== currentFilter) {
+      if (currentFilter !== "ALL" && currentFilter !== "RED" && currentFilter !== "AO" && currentFilter !== "REMINDER" && m.dept !== currentFilter) {
         return false;
       }
       if (search) {
@@ -2257,7 +2140,7 @@
 
       priorityMachines.forEach(function (m) {
         const isRed = m.status === "RED";
-        const hasParts = Boolean(m.waitingParts || getMachinePartOrder(m));
+        const hasParts = Boolean(m.waitingParts);
         const aoNum = (m.aoNumber || "").trim();
         const assignedTech = (m.assignedTech || "").trim();
         const aoNote = (m.aoNote || "").trim();
@@ -2325,12 +2208,9 @@
           bodyStack.appendChild(createEl("div", "text-indigo-200 bg-indigo-950/45 border border-indigo-800/60 rounded-lg px-2 py-1 truncate", aoText));
         }
 
-        const partBadgeInfo = getPartOrderBadgeInfo(m);
-        if (partBadgeInfo) {
-          const badgeStyle = partBadgeInfo.isOverdue
-            ? "text-red-100 font-bold bg-red-950/80 border border-red-500/85 rounded-lg px-2 py-1 truncate"
-            : "text-orange-200 font-semibold bg-orange-950/55 border border-orange-700/70 rounded-lg px-2 py-1 truncate";
-          bodyStack.appendChild(createEl("div", badgeStyle, partBadgeInfo.text));
+        if (hasParts) {
+          const partsText = m.partsEta ? `Del ETA: ${m.partsEta}` : "Väntar på reservdel";
+          bodyStack.appendChild(createEl("div", "text-orange-200 font-semibold bg-orange-950/55 border border-orange-700/70 rounded-lg px-2 py-1 truncate", partsText));
         }
 
         if (reminderText) {
@@ -2352,13 +2232,11 @@
       });
 
       depts.forEach(function (dept) {
-        if (currentFilter !== "ALL" && currentFilter !== "RED" && currentFilter !== "PARTS" && currentFilter !== "REMINDER" && currentFilter !== "AO" && currentFilter !== dept) return;
+        if (currentFilter !== "ALL" && currentFilter !== "RED" && currentFilter !== "REMINDER" && currentFilter !== "AO" && currentFilter !== dept) return;
 
         let deptMachines = machines.filter(function (m) { return m.dept === dept; });
         if (currentFilter === "RED") {
           deptMachines = deptMachines.filter(function (m) { return m.status === "RED"; });
-        } else if (currentFilter === "PARTS") {
-          deptMachines = deptMachines.filter(function (m) { return Boolean(m.waitingParts || getMachinePartOrder(m)); });
         } else if (currentFilter === "AO") {
           deptMachines = deptMachines.filter(function (m) {
             return Boolean((m.aoNumber && m.aoNumber.trim()) || (m.assignedTech && m.assignedTech.trim()) || (m.aoNote && m.aoNote.trim()));
@@ -2450,29 +2328,18 @@
             btn.appendChild(aoRow);
           }
 
-          const cardPartBadge = getPartOrderBadgeInfo(m);
           if (isRed) {
             const subRow = createEl("div", "mt-1 flex items-center justify-between w-full text-[10px] text-red-300 gap-1");
-            const cardNote = m.note || (cardPartBadge ? cardPartBadge.text : "Stopp");
+            const cardNote = m.waitingParts ? (m.partsEta ? `Del: ${m.partsEta}` : "Reservdel") : (m.note || "Stopp");
             subRow.appendChild(createEl("span", "truncate", cardNote));
             const timerSpan = createEl("span", "font-mono font-semibold shrink-0", formatDuration(now - m.stoppedAt));
             timerSpan.setAttribute("data-stopped-at", String(m.stoppedAt));
             subRow.appendChild(timerSpan);
             btn.appendChild(subRow);
-            if (cardPartBadge) {
-              const redPartClass = cardPartBadge.isOverdue
-                ? "mt-1 flex items-center gap-1 w-full text-[10px] font-bold text-red-100 bg-red-900/80 border border-red-500/80 rounded px-1.5 py-0.5"
-                : "mt-1 flex items-center gap-1 w-full text-[10px] font-semibold text-orange-200 bg-orange-950/80 border border-orange-600/70 rounded px-1.5 py-0.5";
-              const redPartRow = createEl("div", redPartClass);
-              redPartRow.appendChild(createEl("span", "truncate", cardPartBadge.text));
-              btn.appendChild(redPartRow);
-            }
-          } else if (cardPartBadge) {
-            const greenPartClass = cardPartBadge.isOverdue
-              ? "mt-1 flex items-center gap-1 w-full text-[10px] font-bold text-red-200 bg-red-950/80 border border-red-600/80 rounded px-1.5 py-0.5"
-              : "mt-1 flex items-center gap-1 w-full text-[10px] font-semibold text-orange-300 bg-orange-950/65 border border-orange-700/60 rounded px-1.5 py-0.5";
-            const partsRow = createEl("div", greenPartClass);
-            partsRow.appendChild(createEl("span", "truncate", cardPartBadge.text));
+          } else if (m.waitingParts) {
+            const partsRow = createEl("div", "mt-1 flex items-center gap-1 w-full text-[10px] font-semibold text-orange-300 bg-orange-950/65 border border-orange-700/60 rounded px-1.5 py-0.5");
+            partsRow.appendChild(createEl("span", "w-1.5 h-1.5 rounded-full bg-orange-400 shrink-0"));
+            partsRow.appendChild(createEl("span", "truncate", m.partsEta ? `Del: ${m.partsEta}` : "Väntar på del"));
             btn.appendChild(partsRow);
           }
 
@@ -2528,7 +2395,6 @@
     function getCategoryBadgeClass(cat) {
       if (cat === "Extern firma") return "bg-amber-950 text-amber-300 border-amber-700/70";
       if (cat === "Fastighet") return "bg-emerald-950 text-emerald-300 border-emerald-700/70";
-      if (cat === "Försenad leverans") return "bg-red-950 text-red-200 border-red-600/80";
       if (cat === "Leverans") return "bg-sky-950 text-sky-300 border-sky-700/70";
       return "bg-rose-950 text-rose-300 border-rose-700/70";
     }
@@ -2574,11 +2440,10 @@
       bodyEl.replaceChildren();
 
       const todayIso = toIsoDateStr(now);
-      const allCalEvents = getCombinedCalendarEvents();
 
       weekDays.forEach(function (dayObj) {
         const iso = toIsoDateStr(dayObj);
-        const dayEvents = allCalEvents.filter(function (ev) { return ev.date === iso; });
+        const dayEvents = calendarEvents.filter(function (ev) { return ev.date === iso; });
         const isToday = iso === todayIso;
 
         const cardClass = isToday
@@ -2637,7 +2502,6 @@
     function closeMonthPlanner() {
       editingEventId = null;
       document.getElementById("month-planner-modal").classList.add("hidden");
-      flushDeferredSyncIfReady();
     }
 
     function resetEventForm(dateIso) {
@@ -2679,7 +2543,7 @@
       }
       calendarEvents = calendarEvents.filter(function (x) { return x.id !== eventId; });
       if (editingEventId === eventId) resetEventForm(calSelectedIso);
-      saveLocal(["calendarEvents"]);
+      saveLocal();
       render();
       renderMonthPlanner();
       showUndoToast("Planerat arbete borttaget", null);
@@ -2722,7 +2586,7 @@
       const dObj = parseIsoDateLocal(dateVal);
       calViewDate = new Date(dObj.getFullYear(), dObj.getMonth(), 1);
 
-      saveLocal(["calendarEvents"]);
+      saveLocal();
       resetEventForm(calSelectedIso);
       render();
       renderMonthPlanner();
@@ -2758,7 +2622,6 @@
       const startOffset = (firstDayOfMonth.getDay() || 7) - 1;
       const daysInMonth = new Date(year, month + 1, 0).getDate();
       const todayIso = toIsoDateStr(new Date());
-      const allCalEvents = getCombinedCalendarEvents();
 
       for (let empty = 0; empty < startOffset; empty += 1) {
         grid.appendChild(createEl("div", "min-h-[64px] sm:min-h-[76px] bg-slate-950/40 border border-slate-900 rounded-lg"));
@@ -2767,7 +2630,7 @@
       for (let day = 1; day <= daysInMonth; day += 1) {
         const dObj = new Date(year, month, day);
         const iso = toIsoDateStr(dObj);
-        const evList = allCalEvents.filter(function (ev) { return ev.date === iso; });
+        const evList = calendarEvents.filter(function (ev) { return ev.date === iso; });
         const isSelected = iso === calSelectedIso;
         const isToday = iso === todayIso;
 
@@ -2816,7 +2679,7 @@
 
       const dayListEl = document.getElementById("cal-day-events-list");
       dayListEl.replaceChildren();
-      const selectedEvents = allCalEvents.filter(function (ev) { return ev.date === calSelectedIso; });
+      const selectedEvents = calendarEvents.filter(function (ev) { return ev.date === calSelectedIso; });
 
       if (selectedEvents.length === 0) {
         dayListEl.appendChild(createEl("p", "text-xs text-slate-500 italic", "Inga arbeten inlagda detta datum."));
@@ -2826,27 +2689,7 @@
           const top = createEl("div", "flex items-center justify-between gap-2");
           top.appendChild(createEl("span", `text-[10px] font-semibold px-1.5 py-0.5 rounded border ${getCategoryBadgeClass(ev.category)}`, ev.category));
 
-          if (ev.readonly) {
-            const autoWrap = createEl("div", "flex items-center gap-1.5 flex-wrap justify-end");
-            if (canWrite && ev.machineId) {
-              const openLineBtn = createEl("button", "px-2 py-0.5 rounded bg-sky-950 hover:bg-sky-900 border border-sky-700/70 text-[11px] text-sky-200", "Öppna linje");
-              openLineBtn.type = "button";
-              openLineBtn.addEventListener("click", function () {
-                closeMonthPlanner();
-                handleMachineClick(ev.machineId);
-              });
-              const delPartBtn = createEl("button", "px-2 py-0.5 rounded bg-red-950 hover:bg-red-900 border border-red-700/70 text-[11px] text-red-200 font-semibold", "Ta bort");
-              delPartBtn.type = "button";
-              delPartBtn.addEventListener("click", function () {
-                clearMachinePartOrder(ev.machineId, false);
-              });
-              autoWrap.appendChild(openLineBtn);
-              autoWrap.appendChild(delPartBtn);
-            } else {
-              autoWrap.appendChild(createEl("span", "text-[10px] text-slate-400 italic", "Styrs från linjekort"));
-            }
-            top.appendChild(autoWrap);
-          } else if (canWrite) {
+          if (canWrite) {
             const btns = createEl("div", "flex items-center gap-1");
             const editBtn = createEl("button", "px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[11px] text-slate-200", "Ändra");
             editBtn.type = "button";
@@ -2942,7 +2785,6 @@
       pendingAuthLevel = null;
       pendingAuthAction = null;
       document.getElementById("pin-modal").classList.add("hidden");
-      flushDeferredSyncIfReady();
     }
 
     function submitPin() {
@@ -2986,17 +2828,11 @@
       }
     }
 
-    async function handleMechAccessClick() {
+    function handleMechAccessClick() {
       if (!mechUnlocked) {
         requireAuth("MECH", null);
       } else {
-        const ok = await showAppDialog({
-          title: "Återgå till läsläge",
-          message: "Sätta denna skärm/enhet tillbaka i rent läsläge (låsa mekanikerfunktionerna)?",
-          confirmText: "Lås till läsläge",
-          cancelText: "Avbryt"
-        });
-        if (ok) {
+        if (confirm("Sätta denna skärm/enhet tillbaka i rent läsläge (låsa mekanikerfunktionerna)?")) {
           mechUnlocked = false;
           localStorage.removeItem(STORAGE_KEY_MECH_UNLOCKED);
           if (editMode) toggleEditMode();
@@ -3036,7 +2872,6 @@
 
     function closeChangePinModal() {
       document.getElementById("change-pin-modal").classList.add("hidden");
-      flushDeferredSyncIfReady();
     }
 
     function saveNewPin() {
@@ -3048,13 +2883,13 @@
       if (changingPinTarget === "MECH") {
         mechPin = val;
         localStorage.setItem(STORAGE_KEY_MECH_PIN, val);
-        if (firebaseUrl) scheduleCloudPush(["pins"]);
+        if (firebaseUrl) pushToCloud();
         closeChangePinModal();
         showUndoToast("Ny Mekaniker-PIN sparad och synkad", null);
       } else {
         adminPin = val;
         localStorage.setItem(STORAGE_KEY_ADMIN_PIN, val);
-        if (firebaseUrl) scheduleCloudPush(["pins"]);
+        if (firebaseUrl) pushToCloud();
         closeChangePinModal();
         showUndoToast("Ny Admin-PIN sparad och synkad", null);
       }
@@ -3092,6 +2927,32 @@
       tvMode = !tvMode;
       document.getElementById("filter-bar").classList.toggle("hidden", tvMode);
       document.getElementById("btn-tv").textContent = tvMode ? "Avsluta TV-läge" : "TV-läge";
+    }
+
+    function applyThemeUI() {
+      const isLight = themeMode === "light";
+      const root = document.documentElement;
+      if (isLight) {
+        root.classList.remove("dark");
+        root.classList.add("light");
+        root.setAttribute("data-theme", "light");
+      } else {
+        root.classList.add("dark");
+        root.classList.remove("light");
+        root.setAttribute("data-theme", "dark");
+      }
+      const metaTheme = document.querySelector('meta[name="theme-color"]');
+      if (metaTheme) metaTheme.setAttribute("content", isLight ? "#f1f5f9" : "#0f172a");
+      const iconEl = document.getElementById("theme-toggle-icon");
+      const labelEl = document.getElementById("theme-toggle-label");
+      if (iconEl) iconEl.textContent = isLight ? "🌙" : "☀️";
+      if (labelEl) labelEl.textContent = isLight ? "Mörkt" : "Ljust";
+    }
+
+    function toggleThemeMode() {
+      themeMode = themeMode === "light" ? "dark" : "light";
+      localStorage.setItem(STORAGE_KEY_THEME, themeMode);
+      applyThemeUI();
     }
 
     function updateLayoutModeUI() {
@@ -3199,11 +3060,8 @@
       } else if (m.assignedTech && m.assignedTech.trim()) {
         document.getElementById("modal-user-input").value = m.assignedTech.trim();
       }
-      const existingPo = getMachinePartOrder(m);
-      const hasPartState = Boolean(m.waitingParts || existingPo || (m.partsEta && m.partsEta.trim()));
-      document.getElementById("modal-waiting-parts").checked = hasPartState;
-      document.getElementById("modal-part-name-input").value = existingPo ? existingPo.partName : "";
-      document.getElementById("modal-part-eta-date-input").value = existingPo ? existingPo.etaDate : "";
+      document.getElementById("modal-waiting-parts").checked = Boolean(m.waitingParts);
+      document.getElementById("modal-parts-eta-input").value = m.partsEta || "";
       togglePartsEtaField();
       renderQuickTechPills();
       const remVal = m.reminder || "";
@@ -3256,7 +3114,6 @@
     function closeStatusModal() {
       selectedMachineId = null;
       document.getElementById("status-modal").classList.add("hidden");
-      flushDeferredSyncIfReady();
     }
 
     function confirmStatus(newStatus) {
@@ -3268,10 +3125,8 @@
       const aoNum = document.getElementById("modal-ao-input").value.trim();
       const note = document.getElementById("modal-note-input").value.trim();
       const aoNote = document.getElementById("modal-ao-note-input").value.trim();
-      let waitingParts = document.getElementById("modal-waiting-parts").checked;
-      const partNameVal = document.getElementById("modal-part-name-input").value.trim();
-      const partEtaDateVal = document.getElementById("modal-part-eta-date-input").value.trim();
-      // Om användaren uttryckligen bockat ur rutan ska reservdelen rensas även om text/datum stod kvar i fälten.
+      const waitingParts = document.getElementById("modal-waiting-parts").checked;
+      const partsEta = document.getElementById("modal-parts-eta-input").value.trim();
       const user = document.getElementById("modal-user-input").value.trim();
       if (user) localStorage.setItem(STORAGE_KEY_USER, user);
 
@@ -3282,20 +3137,7 @@
         m.note = note;
         if (aoNote) m.aoNote = aoNote;
         m.waitingParts = waitingParts;
-        if (waitingParts) {
-          const prevPo = getMachinePartOrder(m);
-          const finalPartName = partNameVal || (prevPo ? prevPo.partName : "");
-          const finalEtaDate = partEtaDateVal || (prevPo ? prevPo.etaDate : "");
-          m.partOrder = (finalPartName || finalEtaDate)
-            ? { partName: finalPartName, etaDate: finalEtaDate }
-            : null;
-          m.partsEta = finalPartName && finalEtaDate
-            ? `${finalPartName} (${formatShortSvDate(finalEtaDate)})`
-            : (finalPartName || (finalEtaDate ? formatShortSvDate(finalEtaDate) : ""));
-        } else {
-          m.partOrder = null;
-          m.partsEta = "";
-        }
+        m.partsEta = waitingParts ? (partsEta || m.partsEta || "") : "";
         m.updatedBy = user;
         if (wasGreen) {
           m.stoppedAt = Date.now();
@@ -3320,7 +3162,6 @@
         const clearChkEl = document.getElementById("modal-clear-parts-on-green");
         const clearPartsOnGreen = Boolean(clearChkEl && !clearChkEl.closest(".hidden") && clearChkEl.checked);
         const keepWaitingParts = Boolean(m.waitingParts) && !clearPartsOnGreen;
-        const keepPartOrder = keepWaitingParts ? getMachinePartOrder(m) : null;
         const keepPartsEta = keepWaitingParts ? String(m.partsEta || "") : "";
 
         const clearAoChkEl = document.getElementById("modal-clear-ao-on-green");
@@ -3334,7 +3175,6 @@
         m.status = "GREEN";
         m.note = "";
         m.waitingParts = keepWaitingParts;
-        m.partOrder = keepPartOrder;
         m.partsEta = keepPartsEta;
         m.updatedBy = "";
         m.stoppedAt = null;
@@ -3360,13 +3200,11 @@
       const user = document.getElementById("modal-user-input").value.trim();
       if (user) localStorage.setItem(STORAGE_KEY_USER, user);
 
-      const note = document.getElementById("modal-note-input").value.trim();
       m.aoNumber = aoNum;
       m.assignedTech = user;
       m.aoNote = aoNote;
-      if (note) m.note = note;
 
-      saveLocal(["machines"]);
+      saveLocal();
       closeStatusModal();
       render();
       showUndoToast(
@@ -3410,7 +3248,6 @@
 
     function closeMorningAoModal() {
       document.getElementById("morning-ao-modal").classList.add("hidden");
-      flushDeferredSyncIfReady();
     }
 
     function saveMorningAo() {
@@ -3442,35 +3279,18 @@
       const m = machines.find(function (x) { return x.id === selectedMachineId; });
       if (!m) return;
       const previousMachines = JSON.parse(JSON.stringify(machines));
-      let waitingParts = document.getElementById("modal-waiting-parts").checked;
-      const partNameVal = document.getElementById("modal-part-name-input").value.trim();
-      const partEtaDateVal = document.getElementById("modal-part-eta-date-input").value.trim();
-      const aoNum = document.getElementById("modal-ao-input").value.trim();
-      const aoNote = document.getElementById("modal-ao-note-input").value.trim();
+      const waitingParts = document.getElementById("modal-waiting-parts").checked;
+      const partsEta = document.getElementById("modal-parts-eta-input").value.trim();
       const note = document.getElementById("modal-note-input").value.trim();
       const user = document.getElementById("modal-user-input").value.trim();
       if (user) localStorage.setItem(STORAGE_KEY_USER, user);
 
-      // Om användaren uttryckligen bockat ur rutan ska reservdelen rensas även om text/datum stod kvar i fälten.
-
       m.waitingParts = waitingParts;
-      if (waitingParts) {
-        m.partOrder = (partNameVal || partEtaDateVal)
-          ? { partName: partNameVal, etaDate: partEtaDateVal }
-          : null;
-        m.partsEta = partNameVal && partEtaDateVal
-          ? `${partNameVal} (${formatShortSvDate(partEtaDateVal)})`
-          : (partNameVal || (partEtaDateVal ? formatShortSvDate(partEtaDateVal) : ""));
-      } else {
-        m.partOrder = null;
-        m.partsEta = "";
-      }
-      if (aoNum) m.aoNumber = aoNum;
-      if (aoNote) m.aoNote = aoNote;
-      if (note) m.note = note;
+      m.partsEta = waitingParts ? partsEta : "";
+      if (note && !m.note) m.note = note;
       if (user) m.updatedBy = user;
 
-      saveLocal(["machines"]);
+      saveLocal();
       closeStatusModal();
       render();
       showUndoToast(
@@ -3528,7 +3348,6 @@
     function closeMachineModal() {
       editingMachineId = null;
       document.getElementById("machine-modal").classList.add("hidden");
-      flushDeferredSyncIfReady();
     }
 
     function saveMachine() {
@@ -3571,20 +3390,12 @@
       showUndoToast(`Raderade ${m.dept} ${m.name}`, previousMachines);
     }
 
-    async function resetToDefaultList() {
+    function resetToDefaultList() {
       if (!adminUnlocked) return;
-      const ok = await showAppDialog({
-        title: "Återställ standardlista",
-        message: "Återställa standardlistan med alla 69 maskiner/kvarnar (inkl. linje 601 på PoEx)?",
-        confirmText: "Återställ lista",
-        cancelText: "Avbryt",
-        danger: true
-      });
-      if (ok) {
+      if (confirm("Återställa standardlistan med alla 69 maskiner/kvarnar (inkl. linje 601 på PoEx)?")) {
         machines = generateDefaultMachines();
-        saveLocal(["machines"]);
+        saveLocal();
         render();
-        showUndoToast("Standardlistan (69 st) återställd", null);
       }
     }
 
@@ -3620,7 +3431,6 @@
 
     function closeImportModal() {
       document.getElementById("import-modal").classList.add("hidden");
-      flushDeferredSyncIfReady();
     }
 
     function handleImportFile(event) {
@@ -3633,19 +3443,14 @@
       reader.readAsText(file);
     }
 
-    async function applyImportText() {
+    function applyImportText() {
       if (!adminUnlocked) return;
       const raw = document.getElementById("import-text-input").value.trim();
       if (!raw) return;
       try {
         const parsed = JSON.parse(raw);
         if (!Array.isArray(parsed) || parsed.length === 0 || !parsed[0].name || !parsed[0].dept) {
-          await showAppDialog({
-            title: "Ogiltigt format",
-            message: "Ogiltigt format på maskinlistan. Kontrollera att JSON-filen innehåller namn och avdelning.",
-            confirmText: "Stäng",
-            alertOnly: true
-          });
+          alert("Ogiltigt format på maskinlistan.");
           return;
         }
         machines = ensurePermanentLines(parsed.map(function (m, idx) {
@@ -3661,17 +3466,11 @@
             reminder: m.reminder || ""
           }, idx);
         }));
-        saveLocal(["machines"]);
+        saveLocal();
         closeImportModal();
         render();
-        showUndoToast("Maskinlistan importerad", null);
       } catch (err) {
-        await showAppDialog({
-          title: "Läsfel",
-          message: "Kunde inte läsa listkoden. Kontrollera att texten är giltig JSON.",
-          confirmText: "Stäng",
-          alertOnly: true
-        });
+        alert("Kunde inte läsa listkoden.");
       }
     }
 
@@ -3693,7 +3492,6 @@
         document.getElementById("admin-lock-icon").textContent = "🔒";
         updateAccessUI();
       }
-      flushDeferredSyncIfReady();
     }
 
     function saveSyncUrl() {
@@ -3711,7 +3509,7 @@
       if (!adminUnlocked) return;
       firebaseUrl = "";
       localStorage.removeItem(STORAGE_KEY_FB_URL);
-      stopCloudSyncInterval();
+      if (syncInterval) clearInterval(syncInterval);
       updateSyncBadge("local");
       closeSyncModal();
     }
@@ -3722,10 +3520,11 @@
       document.getElementById("btn-edit-mode").addEventListener("click", toggleEditMode);
       document.getElementById("btn-open-add").addEventListener("click", openAddModal);
       document.getElementById("btn-sync").addEventListener("click", openSyncModal);
+      document.getElementById("btn-theme-toggle").addEventListener("click", toggleThemeMode);
       document.getElementById("btn-layout-mode").addEventListener("click", toggleLayoutMode);
       document.getElementById("btn-toggle-resolved-log").addEventListener("click", toggleResolvedLogMinimize);
       document.getElementById("btn-tv").addEventListener("click", toggleTvMode);
-      document.getElementById("search-input").addEventListener("input", debounce(render, 150));
+      document.getElementById("search-input").addEventListener("input", render);
 
       document.querySelectorAll(".filter-btn").forEach(function (btn) {
         btn.addEventListener("click", function () {
@@ -3773,33 +3572,8 @@
       document.getElementById("btn-close-status").addEventListener("click", closeStatusModal);
       document.querySelectorAll(".quick-note-btn").forEach(function (btn) {
         btn.addEventListener("click", function () {
-          const val = btn.getAttribute("data-quick-note");
-          document.getElementById("modal-note-input").value = val;
-          if (val === "Väntar på reservdel") {
-            const wpChk = document.getElementById("modal-waiting-parts");
-            if (wpChk) {
-              wpChk.checked = true;
-              togglePartsEtaField();
-            }
-          }
+          document.getElementById("modal-note-input").value = btn.getAttribute("data-quick-note");
         });
-      });
-      ["modal-part-name-input", "modal-part-eta-date-input"].forEach(function (inpId) {
-        const el = document.getElementById(inpId);
-        if (el) {
-          el.addEventListener("input", function () {
-            if (el.value.trim()) {
-              const wpChk = document.getElementById("modal-waiting-parts");
-              if (wpChk && !wpChk.checked) {
-                wpChk.checked = true;
-              }
-              togglePartsEtaField();
-            }
-          });
-        }
-      });
-      document.getElementById("btn-clear-parts-order").addEventListener("click", function () {
-        clearMachinePartOrder(selectedMachineId, true);
       });
       document.getElementById("btn-open-morning-ao").addEventListener("click", openMorningAoModal);
       document.getElementById("btn-close-morning-ao").addEventListener("click", closeMorningAoModal);
@@ -3891,12 +3665,8 @@
       document.getElementById("btn-sp-add-item").addEventListener("click", function () { openSpareForm(null); });
       document.getElementById("btn-sp-cancel-form").addEventListener("click", closeSpareForm);
       document.getElementById("btn-sp-save-item").addEventListener("click", saveSparePartItem);
-      document.getElementById("sp-search-input").addEventListener("input", debounce(renderSpareParts, 150));
-      document.getElementById("btn-close-app-dialog").addEventListener("click", function () { closeAppDialog(false); });
-      document.getElementById("btn-app-dialog-cancel").addEventListener("click", function () { closeAppDialog(false); });
-      document.getElementById("btn-app-dialog-confirm").addEventListener("click", function () { closeAppDialog(true); });
+      document.getElementById("sp-search-input").addEventListener("input", renderSpareParts);
       document.getElementById("sp-dept-filter").addEventListener("change", renderSpareParts);
-      document.addEventListener("visibilitychange", handleVisibilityChange);
     }
 
     function init() {
