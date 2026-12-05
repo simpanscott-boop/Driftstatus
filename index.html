@@ -295,6 +295,44 @@
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen font-sans selection:bg-blue-500 selection:text-white pb-20">
 
+    <!-- INLOGGNINGSVY (KRÄVS FÖR ATT LÅSA UPP TAVLAN) -->
+  <div id="auth-gate-modal" class="fixed inset-0 z-[70] bg-slate-950/95 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 w-full max-w-sm rounded-2xl p-5 shadow-2xl space-y-4">
+      <div>
+        <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-400">Andon • Driftstatus</span>
+        <h2 class="text-xl font-bold text-white mt-0.5">Logga in</h2>
+        <p class="text-xs text-slate-400 mt-1">Logga in med ditt Firebase-användarkonto för att läsa och uppdatera driftstatus.</p>
+      </div>
+
+      <div class="space-y-3">
+        <div>
+          <label for="auth-email-input" class="block text-xs font-medium text-slate-300 mb-1">E-post</label>
+          <input type="email" id="auth-email-input" autocomplete="username" placeholder="namn@foretag.se"
+            class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500" />
+        </div>
+
+        <div>
+          <label for="auth-password-input" class="block text-xs font-medium text-slate-300 mb-1">Lösenord</label>
+          <input type="password" id="auth-password-input" autocomplete="current-password" placeholder="••••••••"
+            class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500" />
+        </div>
+
+        <div>
+          <label for="auth-api-key-input" class="block text-xs font-medium text-slate-400 mb-1">Firebase Web API Key (sparas på enheten)</label>
+          <input type="text" id="auth-api-key-input" placeholder="AIzaSy..."
+            class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-xs font-mono text-slate-200 focus:outline-none focus:border-indigo-500" />
+        </div>
+
+        <p id="auth-error-msg" class="hidden text-xs text-red-400 font-medium"></p>
+      </div>
+
+      <button type="button" id="btn-auth-login"
+        class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm transition">
+        Logga in
+      </button>
+    </div>
+  </div>
+
   <div id="error-banner" class="hidden bg-red-900 border-b border-red-500 text-white px-4 py-2 text-xs font-mono"></div>
 
   <!-- TOPPBAR -->
@@ -344,6 +382,11 @@
           class="px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition flex items-center gap-1.5">
           <span id="sync-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
           <span id="sync-label">Lokal</span>
+        </button>
+
+        <button type="button" id="btn-auth-logout"
+          class="hidden px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-slate-800 hover:bg-slate-700 text-rose-300 border border-slate-700 transition">
+          Logga ut
         </button>
 
         <button type="button" id="btn-theme-toggle"
@@ -1081,8 +1124,18 @@
         Klistra in din Firebase Realtime Database URL nedan när ni vill synka mellan flera telefoner och TV-skärm.
       </p>
 
-      <input type="text" id="firebase-url-input" placeholder="https://....firebasedatabase.app"
-        class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500" />
+      <div class="space-y-2.5">
+        <div>
+          <label for="firebase-url-input" class="block text-xs font-medium text-slate-400 mb-1">Firebase Realtime Database URL</label>
+          <input type="text" id="firebase-url-input" placeholder="https://....firebasedatabase.app"
+            class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500" />
+        </div>
+        <div>
+          <label for="firebase-api-key-input" class="block text-xs font-medium text-slate-400 mb-1">Firebase Web API Key (för inloggning)</label>
+          <input type="text" id="firebase-api-key-input" placeholder="AIzaSy..."
+            class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm font-mono text-white focus:outline-none focus:border-blue-500" />
+        </div>
+      </div>
 
       <div class="flex items-center justify-between pt-2 gap-2">
         <button type="button" id="btn-disconnect-sync" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-400">Kör lokalt</button>
@@ -1318,7 +1371,140 @@
     let selectedMachineId = null;
     let editingMachineId = null;
     const DEFAULT_FIREBASE_URL = "https://andon-d24b0-default-rtdb.europe-west1.firebasedatabase.app";
+    const STORAGE_KEY_FB_API_KEY = "andon_firebase_api_key_v1";
+    const STORAGE_KEY_AUTH_SESSION = "andon_auth_session_v1";
+    const DEFAULT_FIREBASE_API_KEY = "AIzaSyA0M8Ysx_SweTnXHzCgrM7xCMWDnPFBqfU";
+
     let firebaseUrl = localStorage.getItem(STORAGE_KEY_FB_URL) || DEFAULT_FIREBASE_URL;
+    let firebaseApiKey = localStorage.getItem(STORAGE_KEY_FB_API_KEY) || DEFAULT_FIREBASE_API_KEY;
+    let authSession = null;
+
+    function loadAuthSession() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_AUTH_SESSION);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.idToken && parsed.refreshToken) return parsed;
+      } catch (e) {}
+      return null;
+    }
+
+    function saveAuthSession(session) {
+      authSession = session;
+      if (session) {
+        localStorage.setItem(STORAGE_KEY_AUTH_SESSION, JSON.stringify(session));
+      } else {
+        localStorage.removeItem(STORAGE_KEY_AUTH_SESSION);
+      }
+      updateAuthGateUI();
+    }
+
+    function updateAuthGateUI() {
+      const gate = document.getElementById("auth-gate-modal");
+      const logoutBtn = document.getElementById("btn-auth-logout");
+      const apiKeyInp = document.getElementById("auth-api-key-input");
+      const isLoggedIn = Boolean(authSession && authSession.idToken);
+      if (gate) gate.classList.toggle("hidden", isLoggedIn);
+      if (apiKeyInp && !isLoggedIn && firebaseApiKey && !apiKeyInp.value) {
+        apiKeyInp.value = firebaseApiKey;
+      }
+      if (logoutBtn) {
+        logoutBtn.classList.toggle("hidden", !isLoggedIn);
+        logoutBtn.title = isLoggedIn && authSession.email ? `Inloggad som ${authSession.email}` : "Logga ut";
+      }
+    }
+
+    async function ensureValidIdToken() {
+      if (!authSession || !authSession.idToken) return null;
+      const nowSec = Math.floor(Date.now() / 1000);
+      if (authSession.expiresAt && nowSec < authSession.expiresAt - 60) {
+        return authSession.idToken;
+      }
+      if (!firebaseApiKey || !authSession.refreshToken) return authSession.idToken;
+
+      try {
+        const res = await fetch(`https://securetoken.googleapis.com/v1/token?key=${encodeURIComponent(firebaseApiKey)}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/x-www-form-urlencoded" },
+          body: `grant_type=refresh_token&refresh_token=${encodeURIComponent(authSession.refreshToken)}`
+        });
+        if (!res.ok) throw new Error("Token refresh failed");
+        const data = await res.json();
+        const nextSession = {
+          idToken: data.id_token,
+          refreshToken: data.refresh_token || authSession.refreshToken,
+          email: authSession.email || "",
+          expiresAt: Math.floor(Date.now() / 1000) + Number(data.expires_in || 3600)
+        };
+        saveAuthSession(nextSession);
+        return nextSession.idToken;
+      } catch (e) {
+        saveAuthSession(null);
+        return null;
+      }
+    }
+
+    async function loginWithEmailPassword() {
+      const emailEl = document.getElementById("auth-email-input");
+      const passEl = document.getElementById("auth-password-input");
+      const apiEl = document.getElementById("auth-api-key-input");
+      const errEl = document.getElementById("auth-error-msg");
+      const btn = document.getElementById("btn-auth-login");
+
+      const email = (emailEl.value || "").trim();
+      const password = passEl.value || "";
+      const enteredApiKey = (apiEl && apiEl.value ? apiEl.value : "").trim();
+      if (enteredApiKey) {
+        firebaseApiKey = enteredApiKey;
+        localStorage.setItem(STORAGE_KEY_FB_API_KEY, firebaseApiKey);
+      }
+      errEl.classList.add("hidden");
+
+      if (!firebaseApiKey) {
+        errEl.textContent = "Ange din Firebase Web API Key i fältet ovan för att logga in.";
+        errEl.classList.remove("hidden");
+        return;
+      }
+      if (!email || !password) {
+        errEl.textContent = "Ange både e-post och lösenord.";
+        errEl.classList.remove("hidden");
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = "Loggar in...";
+      try {
+        const res = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${encodeURIComponent(firebaseApiKey)}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email: email, password: password, returnSecureToken: true })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error((data && data.error && data.error.message) || "Fel e-post eller lösenord");
+        }
+        saveAuthSession({
+          idToken: data.idToken,
+          refreshToken: data.refreshToken,
+          email: data.email || email,
+          expiresAt: Math.floor(Date.now() / 1000) + Number(data.expiresIn || 3600)
+        });
+        passEl.value = "";
+        if (firebaseUrl) startCloudSync();
+      } catch (err) {
+        errEl.textContent = "Inloggningen misslyckades: kontrollera e-post, lösenord och API-nyckel.";
+        errEl.classList.remove("hidden");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Logga in";
+      }
+    }
+
+    function logoutUser() {
+      stopCloudSyncInterval();
+      saveAuthSession(null);
+      updateSyncBadge("local");
+    }
     let soundEnabled = localStorage.getItem(STORAGE_KEY_SOUND) === "true";
     let syncInterval = null;
     let lastRedIds = new Set();
@@ -1366,7 +1552,8 @@
         "pin-modal",
         "change-pin-modal",
         "tech-modal",
-        "app-dialog-modal"
+        "app-dialog-modal",
+        "auth-gate-modal"
       ];
       return modalIds.some(function (id) {
         const el = document.getElementById(id);
@@ -2200,9 +2387,18 @@
         return;
       }
       if (Date.now() - lastLocalSaveAt < 3500) return;
+      const token = await ensureValidIdToken();
+      if (!token) {
+        updateAuthGateUI();
+        return;
+      }
       try {
         const cleanUrl = firebaseUrl.replace(/\/+$/, "");
-        const res = await fetch(`${cleanUrl}/andonBoard.json`);
+        const res = await fetch(`${cleanUrl}/andonBoard.json?auth=${encodeURIComponent(token)}`);
+        if (res.status === 401 || res.status === 403) {
+          saveAuthSession(null);
+          throw new Error("Ej behörig (logga in igen)");
+        }
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         if (isAnyModalOpen() || isPushing || dirtySections.size > 0 || Date.now() - lastLocalSaveAt < 3500) {
           deferredCloudSync = true;
@@ -2313,6 +2509,14 @@
         : Array.from(dirtySections);
       dirtySections.clear();
 
+      const token = await ensureValidIdToken();
+      if (!token) {
+        sectionsToSync.forEach(function (s) { dirtySections.add(s); });
+        isPushing = false;
+        updateAuthGateUI();
+        return;
+      }
+
       try {
         const cleanUrl = firebaseUrl.replace(/\/+$/, "");
         const payload = { updatedAt: Date.now() };
@@ -2327,11 +2531,14 @@
           payload.mechPin = mechPin;
         }
 
-        const res = await fetch(`${cleanUrl}/andonBoard.json`, {
+        const res = await fetch(`${cleanUrl}/andonBoard.json?auth=${encodeURIComponent(token)}`, {
           method: forceFull ? "PUT" : "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload)
         });
+        if (res.status === 401 || res.status === 403) {
+          saveAuthSession(null);
+        }
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         updateSyncBadge("connected");
       } catch (err) {
@@ -3926,6 +4133,7 @@
         return;
       }
       document.getElementById("firebase-url-input").value = firebaseUrl || DEFAULT_FIREBASE_URL;
+      document.getElementById("firebase-api-key-input").value = firebaseApiKey || DEFAULT_FIREBASE_API_KEY;
       document.getElementById("sync-modal").classList.remove("hidden");
     }
 
@@ -3942,6 +4150,11 @@
     function saveSyncUrl() {
       if (!adminUnlocked) return;
       const val = document.getElementById("firebase-url-input").value.trim();
+      const apiKeyVal = document.getElementById("firebase-api-key-input").value.trim();
+      if (apiKeyVal) {
+        firebaseApiKey = apiKeyVal;
+        localStorage.setItem(STORAGE_KEY_FB_API_KEY, firebaseApiKey);
+      }
       if (val) {
         firebaseUrl = val;
         localStorage.setItem(STORAGE_KEY_FB_URL, firebaseUrl);
@@ -3960,6 +4173,11 @@
     }
 
     function bindEvents() {
+      document.getElementById("btn-auth-login").addEventListener("click", loginWithEmailPassword);
+      document.getElementById("auth-password-input").addEventListener("keydown", function (e) {
+        if (e.key === "Enter") loginWithEmailPassword();
+      });
+      document.getElementById("btn-auth-logout").addEventListener("click", logoutUser);
       document.getElementById("btn-mech-access").addEventListener("click", handleMechAccessClick);
       document.getElementById("btn-sound").addEventListener("click", toggleSound);
       document.getElementById("btn-edit-mode").addEventListener("click", toggleEditMode);
@@ -4208,10 +4426,12 @@
       const savedUser = localStorage.getItem(STORAGE_KEY_USER);
       if (savedUser) document.getElementById("modal-user-input").value = savedUser;
 
+      authSession = loadAuthSession();
       bindEvents();
+      updateAuthGateUI();
       updateSoundButton();
       updateAccessUI();
-      if (firebaseUrl) startCloudSync();
+      if (firebaseUrl && authSession && authSession.idToken) startCloudSync();
       render();
       setInterval(updateTimers, 1000);
     }
