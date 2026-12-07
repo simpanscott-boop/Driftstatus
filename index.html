@@ -101,6 +101,14 @@
       box-shadow: 0 0 8px rgba(34, 197, 94, 0.75);
     }
 
+    input[type="date"] {
+      color-scheme: dark;
+      cursor: pointer;
+    }
+    html.light input[type="date"] {
+      color-scheme: light;
+    }
+
     /* Light mode overrides */
     html.light body {
       background-color: #f1f5f9 !important;
@@ -4260,6 +4268,12 @@
           });
         }
       });
+      const partEtaDateEl = document.getElementById("modal-part-eta-date-input");
+      if (partEtaDateEl && typeof partEtaDateEl.showPicker === "function") {
+        partEtaDateEl.addEventListener("click", function () {
+          try { partEtaDateEl.showPicker(); } catch (e) {}
+        });
+      }
       document.getElementById("btn-clear-parts-order").addEventListener("click", function () {
         clearMachinePartOrder(selectedMachineId, true);
       });
