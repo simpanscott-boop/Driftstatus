@@ -307,7 +307,10 @@
   <div id="auth-gate-modal" class="fixed inset-0 z-[70] bg-slate-950/95 backdrop-blur-md flex items-center justify-center p-4">
     <div class="bg-slate-900 border border-slate-700 w-full max-w-sm rounded-2xl p-5 shadow-2xl space-y-4">
       <div>
-        <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-400">Andon • Driftstatus</span>
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-400">Andon • Driftstatus</span>
+          <span class="text-[11px] font-mono font-bold px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">v1.138</span>
+        </div>
         <h2 class="text-xl font-bold text-white mt-0.5">Logga in</h2>
         <p class="text-xs text-slate-400 mt-1">Logga in med ditt Firebase-användarkonto för att läsa och uppdatera driftstatus.</p>
       </div>
@@ -358,6 +361,7 @@
         <div class="flex items-center gap-2">
           <span class="w-3 h-3 rounded-full bg-emerald-500 inline-block"></span>
           <h1 class="text-base sm:text-xl font-bold tracking-tight text-white">DRIFTSTATUS</h1>
+          <span id="app-version-badge" class="text-[10px] sm:text-xs font-mono font-bold px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700" title="Appversion">v1.138</span>
         </div>
         <div class="flex items-center gap-1.5 text-xs sm:text-sm font-semibold">
           <span id="count-green" class="bg-emerald-950 text-emerald-400 border border-emerald-800/70 px-2 py-0.5 rounded-md">0 Drift</span>
