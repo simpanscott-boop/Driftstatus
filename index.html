@@ -326,9 +326,16 @@
         </div>
 
         <div>
-          <label for="auth-api-key-input" class="block text-xs font-medium text-slate-400 mb-1">Firebase Web API Key (sparas på enheten)</label>
-          <input type="text" id="auth-api-key-input" placeholder="AIzaSy..."
-            class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-xs font-mono text-slate-200 focus:outline-none focus:border-indigo-500" />
+          <div class="flex items-center justify-between">
+            <button type="button" id="btn-toggle-auth-apikey" class="text-[11px] text-slate-400 hover:text-indigo-300 underline">
+              Ändra Firebase Web API Key
+            </button>
+          </div>
+          <div id="auth-api-key-wrap" class="hidden mt-1.5">
+            <label for="auth-api-key-input" class="block text-[11px] font-medium text-slate-400 mb-1">Firebase Web API Key (sparas på enheten)</label>
+            <input type="text" id="auth-api-key-input" placeholder="AIzaSy..."
+              class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-xs font-mono text-slate-200 focus:outline-none focus:border-indigo-500" />
+          </div>
         </div>
 
         <p id="auth-error-msg" class="hidden text-xs text-red-400 font-medium"></p>
@@ -698,8 +705,8 @@
   </main>
 
   <!-- MODAL: MÅNADSVY & PLANERA ARBETEN (DATOR / ADMIN) -->
-  <div id="month-planner-modal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-4 pb-16">
-    <div class="bg-slate-900 border border-slate-700 w-full max-w-5xl max-h-[88vh] overflow-y-auto rounded-2xl p-4 sm:p-5 shadow-2xl space-y-4">
+  <div id="month-planner-modal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-4 pb-16 lg:pb-4">
+    <div class="bg-slate-900 border border-slate-700 w-full max-w-5xl lg:max-w-[1440px] max-h-[88vh] lg:max-h-[94vh] overflow-y-auto rounded-2xl p-4 sm:p-5 lg:p-6 shadow-2xl space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
         <div class="flex items-center gap-2">
           <button type="button" id="btn-cal-prev-month" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200">&lt; Föreg</button>
@@ -710,10 +717,10 @@
         <button type="button" id="btn-close-month-planner" class="w-8 h-8 rounded-full bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center">X</button>
       </div>
 
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-5">
         <!-- MÅNADSRUTNÄT -->
-        <div class="lg:col-span-8 space-y-2">
-          <div class="grid grid-cols-7 gap-1 text-center text-[11px] font-bold uppercase tracking-wider text-slate-400">
+        <div class="lg:col-span-9 space-y-2">
+          <div class="grid grid-cols-7 gap-1 lg:gap-1.5 text-center text-[11px] lg:text-xs font-bold uppercase tracking-wider text-slate-400">
             <div>Mån</div>
             <div>Tis</div>
             <div>Ons</div>
@@ -722,11 +729,11 @@
             <div>Lör</div>
             <div>Sön</div>
           </div>
-          <div id="cal-month-grid" class="grid grid-cols-7 gap-1"></div>
+          <div id="cal-month-grid" class="grid grid-cols-7 gap-1 lg:gap-1.5"></div>
         </div>
 
         <!-- HÄNDELSER FÖR VALT DATUM + FORMULÄR -->
-        <div class="lg:col-span-4 bg-slate-950/90 border border-slate-800 rounded-xl p-3.5 space-y-3">
+        <div class="lg:col-span-3 bg-slate-950/90 border border-slate-800 rounded-xl p-3.5 space-y-3">
           <div class="flex items-center justify-between gap-2 border-b border-slate-800 pb-2">
             <div>
               <div class="text-[10px] font-bold uppercase tracking-wider text-indigo-400">Valt datum</div>
@@ -2668,6 +2675,16 @@
         })
         .slice()
         .sort(function (a, b) {
+          if (currentFilter === "PARTS") {
+            const pa = getPartOrderBadgeInfo(a);
+            const pb = getPartOrderBadgeInfo(b);
+            const overdueA = pa && pa.isOverdue ? 0 : 1;
+            const overdueB = pb && pb.isOverdue ? 0 : 1;
+            if (overdueA !== overdueB) return overdueA - overdueB;
+            const etaA = (pa && pa.etaDate) || "9999-12-31";
+            const etaB = (pb && pb.etaDate) || "9999-12-31";
+            if (etaA !== etaB) return etaA.localeCompare(etaB);
+          }
           const scoreDiff = getMachinePriorityScore(a) - getMachinePriorityScore(b);
           if (scoreDiff !== 0) return scoreDiff;
           if (a.status === "RED" && b.status === "RED") {
@@ -2866,7 +2883,7 @@
           topRow.appendChild(createEl("span", "font-bold text-sm sm:text-base text-white tracking-tight truncate", m.name));
           const rightIcons = createEl("div", "flex items-center gap-1 shrink-0");
           if (m.assignedTech && m.assignedTech.trim()) {
-            rightIcons.appendChild(createEl("span", "text-[9px] font-bold px-1 py-0.2 rounded bg-slate-800 border border-slate-600 text-slate-200", m.assignedTech.trim()));
+            rightIcons.appendChild(createEl("span", "text-[9px] font-bold px-1 py-0.5 rounded bg-slate-800 border border-slate-600 text-slate-200", m.assignedTech.trim()));
           }
           rightIcons.appendChild(createEl("span", `w-2.5 h-2.5 rounded-full ${lampClass} shrink-0`));
           topRow.appendChild(rightIcons);
@@ -3036,7 +3053,7 @@
         } else {
           dayEvents.forEach(function (ev) {
             const item = createEl("div", "bg-slate-900/95 border border-slate-800 rounded-lg px-2 py-1 space-y-0.5");
-            const badge = createEl("span", `inline-block text-[10px] font-semibold px-1.5 py-0.2 rounded border ${getCategoryBadgeClass(ev.category)}`, ev.category);
+            const badge = createEl("span", `inline-block text-[10px] font-semibold px-1.5 py-0.5 rounded border ${getCategoryBadgeClass(ev.category)}`, ev.category);
             item.appendChild(badge);
             if (ev.machineId) {
               const mm = machines.find(function (x) { return x.id === ev.machineId; });
@@ -3193,7 +3210,7 @@
       const allCalEvents = getCombinedCalendarEvents();
 
       for (let empty = 0; empty < startOffset; empty += 1) {
-        grid.appendChild(createEl("div", "min-h-[64px] sm:min-h-[76px] bg-slate-950/40 border border-slate-900 rounded-lg"));
+        grid.appendChild(createEl("div", "min-h-[64px] sm:min-h-[76px] lg:min-h-[112px] bg-slate-950/40 border border-slate-900 rounded-lg"));
       }
 
       for (let day = 1; day <= daysInMonth; day += 1) {
@@ -3203,7 +3220,7 @@
         const isSelected = iso === calSelectedIso;
         const isToday = iso === todayIso;
 
-        let cellClass = "min-h-[64px] sm:min-h-[76px] rounded-lg p-1.5 border text-left flex flex-col justify-between cursor-pointer transition ";
+        let cellClass = "min-h-[64px] sm:min-h-[76px] lg:min-h-[112px] rounded-lg p-1.5 lg:p-2 border text-left flex flex-col justify-between cursor-pointer transition ";
         if (isSelected) {
           cellClass += "bg-indigo-950/60 border-indigo-400";
         } else if (isToday) {
@@ -3230,12 +3247,13 @@
         cell.appendChild(topBar);
 
         const previewWrap = createEl("div", "w-full space-y-0.5 mt-1");
-        evList.slice(0, 2).forEach(function (ev) {
-          const pill = createEl("div", `text-[10px] truncate px-1 py-0.5 rounded border ${getCategoryBadgeClass(ev.category)}`, ev.title);
+        const maxPreview = window.innerWidth >= 1024 ? 3 : 2;
+        evList.slice(0, maxPreview).forEach(function (ev) {
+          const pill = createEl("div", `text-[10px] lg:text-[11px] truncate px-1.5 py-0.5 rounded border ${getCategoryBadgeClass(ev.category)}`, ev.title);
           previewWrap.appendChild(pill);
         });
-        if (evList.length > 2) {
-          previewWrap.appendChild(createEl("div", "text-[9px] text-slate-400", `+${evList.length - 2} till`));
+        if (evList.length > maxPreview) {
+          previewWrap.appendChild(createEl("div", "text-[9px] lg:text-[10px] text-slate-400", `+${evList.length - maxPreview} till`));
         }
         cell.appendChild(previewWrap);
 
@@ -3840,12 +3858,24 @@
       }
       const sel = document.getElementById("morn-machine-select");
       sel.replaceChildren();
+      const search = (document.getElementById("search-input")?.value || "").trim().toLowerCase();
+      let preselectId = "";
       machines.forEach(function (m) {
         const opt = document.createElement("option");
         opt.value = m.id;
-        opt.textContent = `${m.dept} – ${m.name}`;
+        const tags = [];
+        if (m.status === "RED") tags.push("STOPP");
+        if (m.aoNumber && m.aoNumber.trim()) tags.push(m.aoNumber.trim());
+        if (m.assignedTech && m.assignedTech.trim()) tags.push(m.assignedTech.trim());
+        opt.textContent = tags.length > 0
+          ? `${m.dept} – ${m.name} (${tags.join(" • ")})`
+          : `${m.dept} – ${m.name}`;
         sel.appendChild(opt);
+        if (!preselectId && (currentFilter !== "ALL" || search) && matchesActiveFilterAndSearch(m, search)) {
+          preselectId = m.id;
+        }
       });
+      if (preselectId) sel.value = preselectId;
       document.getElementById("morn-ao-input").value = "";
       document.getElementById("morn-tech-input").value = localStorage.getItem(STORAGE_KEY_USER) || "";
       document.getElementById("morn-note-input").value = "";
@@ -4181,6 +4211,10 @@
     }
 
     function bindEvents() {
+      document.getElementById("btn-toggle-auth-apikey").addEventListener("click", function () {
+        const wrap = document.getElementById("auth-api-key-wrap");
+        if (wrap) wrap.classList.toggle("hidden");
+      });
       document.getElementById("btn-auth-login").addEventListener("click", loginWithEmailPassword);
       document.getElementById("auth-password-input").addEventListener("keydown", function (e) {
         if (e.key === "Enter") loginWithEmailPassword();
