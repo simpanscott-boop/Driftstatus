@@ -309,7 +309,7 @@
       <div>
         <div class="flex items-center justify-between gap-2">
           <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-400">Andon • Driftstatus</span>
-          <span class="text-[11px] font-mono font-bold px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">v1.138</span>
+          <span class="text-[11px] font-mono font-bold px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">v1.139</span>
         </div>
         <h2 class="text-xl font-bold text-white mt-0.5">Logga in</h2>
         <p class="text-xs text-slate-400 mt-1">Logga in med ditt Firebase-användarkonto för att läsa och uppdatera driftstatus.</p>
@@ -361,7 +361,7 @@
         <div class="flex items-center gap-2">
           <span class="w-3 h-3 rounded-full bg-emerald-500 inline-block"></span>
           <h1 class="text-base sm:text-xl font-bold tracking-tight text-white">DRIFTSTATUS</h1>
-          <span id="app-version-badge" class="text-[10px] sm:text-xs font-mono font-bold px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700" title="Appversion">v1.138</span>
+          <span id="app-version-badge" class="text-[10px] sm:text-xs font-mono font-bold px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700" title="Appversion">v1.139</span>
         </div>
         <div class="flex items-center gap-1.5 text-xs sm:text-sm font-semibold">
           <span id="count-green" class="bg-emerald-950 text-emerald-400 border border-emerald-800/70 px-2 py-0.5 rounded-md">0 Drift</span>
@@ -771,7 +771,7 @@
                   <label for="cal-event-cat" class="block text-[11px] font-medium text-slate-400 mb-0.5">Typ</label>
                   <select id="cal-event-cat"
                     class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500">
-                    <option value="Stoppjobb">Stoppjobb</option>
+                    <option value="Underhåll">Underhåll</option>
                     <option value="Extern firma">Extern firma</option>
                     <option value="Fastighet">Fastighet</option>
                     <option value="Leverans">Leverans</option>
@@ -887,7 +887,7 @@
         <div>
           <label class="block text-[11px] font-medium text-slate-400 mb-1">Snabbval / Orsak</label>
           <div class="flex flex-wrap gap-1">
-            <button type="button" data-quick-note="Mek på plats" class="quick-note-btn px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[11px] text-slate-200 border border-slate-700">Mek på plats</button>
+            <button type="button" data-quick-note="Felsökning pågår" class="quick-note-btn px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[11px] text-slate-200 border border-slate-700">Felsökning pågår</button>
             <button type="button" data-quick-note="Elfel / Givare" class="quick-note-btn px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[11px] text-slate-200 border border-slate-700">Elfel / Givare</button>
             <button type="button" data-quick-note="Mekaniskt haveri" class="quick-note-btn px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[11px] text-slate-200 border border-slate-700">Mekaniskt haveri</button>
             <button type="button" data-quick-note="Väntar på reservdel" class="quick-note-btn px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[11px] text-slate-200 border border-slate-700">Väntar på reservdel</button>
@@ -908,8 +908,8 @@
         </div>
 
         <div>
-          <label for="modal-ao-note-input" class="block text-[11px] font-medium text-indigo-200/90 mb-0.5">Morgon-AO anteckning (valfritt)</label>
-          <input type="text" id="modal-ao-note-input" placeholder="T.ex. Morgonfördelad givarbyte / planerad åtgärd..."
+          <label for="modal-ao-note-input" class="block text-[11px] font-medium text-indigo-200/90 mb-0.5">Planerad åtgärd (valfritt)</label>
+          <input type="text" id="modal-ao-note-input" placeholder="T.ex. Givarbyte, smörjning, ventilbyte..."
             class="w-full bg-slate-950 border border-indigo-800/60 rounded-lg px-2.5 py-1.5 text-xs sm:text-sm text-white focus:outline-none focus:border-indigo-400" />
         </div>
 
@@ -1058,7 +1058,7 @@
         </div>
 
         <div>
-          <label for="morn-note-input" class="block text-xs font-medium text-slate-400 mb-1">Kort beskrivning / Morgon-AO anteckning (valfritt)</label>
+          <label for="morn-note-input" class="block text-xs font-medium text-slate-400 mb-1">Planerad åtgärd (valfritt)</label>
           <input type="text" id="morn-note-input" placeholder="T.ex. Byt givare vid nästa stopp"
             class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500" />
         </div>
@@ -2970,7 +2970,7 @@
             id: String(ev.id || `cal-${idx}-${Date.now()}`),
             title: String(ev.title).trim(),
             date: String(ev.date).slice(0, 10),
-            category: String(ev.category || "Stoppjobb"),
+            category: String(ev.category || "Underhåll"),
             machineId: String(ev.machineId || ""),
             note: String(ev.note || "").trim()
           };
@@ -3097,7 +3097,7 @@
       editingEventId = null;
       document.getElementById("cal-event-title").value = "";
       document.getElementById("cal-event-date").value = dateIso || calSelectedIso || toIsoDateStr(new Date());
-      document.getElementById("cal-event-cat").value = "Stoppjobb";
+      document.getElementById("cal-event-cat").value = "Underhåll";
       populateCalendarMachineOptions();
       document.getElementById("cal-event-machine").value = "";
       document.getElementById("cal-event-note").value = "";
@@ -3116,7 +3116,7 @@
       calSelectedIso = ev.date;
       document.getElementById("cal-event-title").value = ev.title;
       document.getElementById("cal-event-date").value = ev.date;
-      document.getElementById("cal-event-cat").value = ev.category || "Stoppjobb";
+      document.getElementById("cal-event-cat").value = ev.category || "Underhåll";
       populateCalendarMachineOptions();
       document.getElementById("cal-event-machine").value = ev.machineId || "";
       document.getElementById("cal-event-note").value = ev.note || "";
