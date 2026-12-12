@@ -350,7 +350,7 @@
       <div>
         <div class="flex items-center justify-between gap-2">
           <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-400">Andon • Driftstatus</span>
-          <span id="auth-version-badge" class="text-[11px] font-mono font-bold px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">v1.142</span>
+          <span id="auth-version-badge" class="text-[11px] font-mono font-bold px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">v1.144</span>
         </div>
         <h2 class="text-xl font-bold text-white mt-0.5">Logga in</h2>
         <p class="text-xs text-slate-400 mt-1">Logga in med ditt Firebase-användarkonto för att läsa och uppdatera driftstatus.</p>
@@ -402,7 +402,7 @@
         <div class="flex items-center gap-2">
           <span class="w-3 h-3 rounded-full bg-emerald-500 inline-block"></span>
           <h1 class="text-base sm:text-xl font-bold tracking-tight text-white">DRIFTSTATUS</h1>
-          <span id="app-version-badge" class="text-[10px] sm:text-xs font-mono font-bold px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700" title="Appversion">v1.142</span>
+          <span id="app-version-badge" class="text-[10px] sm:text-xs font-mono font-bold px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700" title="Appversion">v1.144</span>
         </div>
         <div class="flex items-center gap-1.5 text-xs sm:text-sm font-semibold">
           <span id="count-green" class="bg-emerald-950 text-emerald-400 border border-emerald-800/70 px-2 py-0.5 rounded-md">0 Drift</span>
@@ -1454,7 +1454,7 @@
     const STORAGE_KEY_ADMIN_PIN = "andon_admin_pin_v1";
     const STORAGE_KEY_MECH_PIN = "andon_mech_pin_v1";
     const STORAGE_KEY_MECH_UNLOCKED = "andon_mech_unlocked_v1";
-    const APP_VERSION = "v1.143";
+    const APP_VERSION = "v1.144";
     const DEFAULT_ADMIN_PIN = "1979";
     const DEFAULT_MECH_PIN = "1234";
 
@@ -2588,6 +2588,11 @@
         const res = await fetch(`${cleanUrl}/andonBoard.json?auth=${encodeURIComponent(token)}`);
         if (res.status === 401 || res.status === 403) {
           saveAuthSession(null);
+          const errEl = document.getElementById("auth-error-msg");
+          if (errEl) {
+            errEl.textContent = "Inloggningssessionen har gått ut. Logga in igen för att synka.";
+            errEl.classList.remove("hidden");
+          }
           throw new Error("Ej behörig (logga in igen)");
         }
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -2736,6 +2741,11 @@
         });
         if (res.status === 401 || res.status === 403) {
           saveAuthSession(null);
+          const errEl = document.getElementById("auth-error-msg");
+          if (errEl) {
+            errEl.textContent = "Inloggningssessionen har gått ut. Logga in igen för att spara till molnet.";
+            errEl.classList.remove("hidden");
+          }
         }
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
 
@@ -3005,24 +3015,9 @@
       depts.forEach(function (dept) {
         if (currentFilter !== "ALL" && currentFilter !== "RED" && currentFilter !== "PARTS" && currentFilter !== "REMINDER" && currentFilter !== "AO" && currentFilter !== dept) return;
 
-        let deptMachines = machines.filter(function (m) { return m.dept === dept; });
-        if (currentFilter === "RED") {
-          deptMachines = deptMachines.filter(function (m) { return m.status === "RED"; });
-        } else if (currentFilter === "PARTS") {
-          deptMachines = deptMachines.filter(function (m) { return Boolean(m.waitingParts || getMachinePartOrder(m)); });
-        } else if (currentFilter === "AO") {
-          deptMachines = deptMachines.filter(function (m) {
-            return Boolean((m.aoNumber && m.aoNumber.trim()) || (m.assignedTech && m.assignedTech.trim()) || (m.aoNote && m.aoNote.trim()));
-          });
-        } else if (currentFilter === "REMINDER") {
-          deptMachines = deptMachines.filter(function (m) { return Boolean(m.reminder && m.reminder.trim()); });
-        }
-        if (search) {
-          deptMachines = deptMachines.filter(function (m) {
-            const hay = `${m.name} ${m.aoNumber || ""} ${m.assignedTech || ""} ${m.aoNote || ""} ${m.note || ""}`.toLowerCase();
-            return hay.indexOf(search) !== -1;
-          });
-        }
+        const deptMachines = machines.filter(function (m) {
+          return m.dept === dept && matchesActiveFilterAndSearch(m, search);
+        });
         if (deptMachines.length === 0) return;
 
         const deptRed = deptMachines.filter(function (m) { return m.status === "RED"; }).length;
@@ -4227,7 +4222,10 @@
     }
 
     function saveMorningAo() {
-      if (!mechUnlocked && !adminUnlocked) return;
+      if (!mechUnlocked && !adminUnlocked) {
+        requireAuth("MECH", function () { saveMorningAo(); });
+        return;
+      }
       const machineId = document.getElementById("morn-machine-select").value;
       const m = machines.find(function (x) { return x.id === machineId; });
       if (!m) return;
