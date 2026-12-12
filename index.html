@@ -309,7 +309,7 @@
       <div>
         <div class="flex items-center justify-between gap-2">
           <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-400">Andon • Driftstatus</span>
-          <span class="text-[11px] font-mono font-bold px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">v1.139</span>
+          <span id="auth-version-badge" class="text-[11px] font-mono font-bold px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">v1.140</span>
         </div>
         <h2 class="text-xl font-bold text-white mt-0.5">Logga in</h2>
         <p class="text-xs text-slate-400 mt-1">Logga in med ditt Firebase-användarkonto för att läsa och uppdatera driftstatus.</p>
@@ -361,7 +361,7 @@
         <div class="flex items-center gap-2">
           <span class="w-3 h-3 rounded-full bg-emerald-500 inline-block"></span>
           <h1 class="text-base sm:text-xl font-bold tracking-tight text-white">DRIFTSTATUS</h1>
-          <span id="app-version-badge" class="text-[10px] sm:text-xs font-mono font-bold px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700" title="Appversion">v1.139</span>
+          <span id="app-version-badge" class="text-[10px] sm:text-xs font-mono font-bold px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700" title="Appversion">v1.140</span>
         </div>
         <div class="flex items-center gap-1.5 text-xs sm:text-sm font-semibold">
           <span id="count-green" class="bg-emerald-950 text-emerald-400 border border-emerald-800/70 px-2 py-0.5 rounded-md">0 Drift</span>
@@ -438,7 +438,7 @@
         <button type="button" data-filter="Formsprutning" class="filter-btn px-3 py-1 rounded-md text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700">Formsprutning</button>
         <button type="button" data-filter="Bearbetning" class="filter-btn px-3 py-1 rounded-md text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700">Bearbetning</button>
         <button type="button" data-filter="Kvarnar" class="filter-btn px-3 py-1 rounded-md text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700">Kvarnar</button>
-        <button type="button" data-filter="PARTS" class="filter-btn px-3 py-1 rounded-md text-xs font-semibold bg-slate-800 text-orange-300 hover:bg-slate-700">Reservdelar</button>
+        <button type="button" id="filter-btn-parts" data-filter="PARTS" class="filter-btn px-3 py-1 rounded-md text-xs font-semibold bg-slate-800 text-orange-300 hover:bg-slate-700">Reservdelar</button>
         <button type="button" data-filter="AO" class="filter-btn px-3 py-1 rounded-md text-xs font-semibold bg-slate-800 text-indigo-300 hover:bg-slate-700">Idus AO</button>
         <button type="button" data-filter="REMINDER" class="filter-btn px-3 py-1 rounded-md text-xs font-semibold bg-slate-800 text-amber-300 hover:bg-slate-700">Påminnelser</button>
       </div>
@@ -717,6 +717,7 @@
           <h3 id="cal-month-title" class="text-base sm:text-xl font-bold text-white min-w-[150px] text-center">Månad</h3>
           <button type="button" id="btn-cal-next-month" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200">Nästa &gt;</button>
           <button type="button" id="btn-cal-today" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-indigo-300">Idag</button>
+          <button type="button" id="btn-cal-clean-old" class="hidden px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-red-950/80 border border-slate-700 hover:border-red-700/70 text-xs font-medium text-slate-300 hover:text-red-200 transition" title="Ta bort passerade kalenderhändelser">Rensa passerade</button>
         </div>
         <button type="button" id="btn-close-month-planner" class="w-8 h-8 rounded-full bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center">X</button>
       </div>
@@ -930,6 +931,13 @@
           </label>
           <div id="modal-parts-eta-wrap" class="hidden space-y-2 pt-0.5">
             <div>
+              <label for="modal-spare-base-select" class="block text-[11px] text-amber-200/90 mb-0.5">Hämta från Reservdelsbas (valfritt)</label>
+              <select id="modal-spare-base-select"
+                class="w-full bg-slate-950 border border-amber-700/60 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-amber-400">
+                <option value="">-- Välj artikel från lagret --</option>
+              </select>
+            </div>
+            <div>
               <label for="modal-part-name-input" class="block text-[11px] text-orange-200/80 mb-0.5">Vad är beställt? (artikel / ordernr)</label>
               <input type="text" id="modal-part-name-input" placeholder="T.ex. SSR-relä 40A (Order 8841)"
                 class="w-full bg-slate-950 border border-orange-700/60 rounded-lg px-2.5 py-1.5 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-orange-400" />
@@ -996,10 +1004,14 @@
           UPPDATERA KOMMENTAR / AO
         </button>
 
-        <div id="modal-resolve-parts-wrap" class="hidden bg-slate-950/90 border border-orange-700/60 rounded-xl px-3 py-2">
+        <div id="modal-resolve-parts-wrap" class="hidden bg-slate-950/90 border border-orange-700/60 rounded-xl px-3 py-2 space-y-1.5">
           <label class="flex items-center gap-2 cursor-pointer">
             <input type="checkbox" id="modal-clear-parts-on-green" class="w-4 h-4 accent-orange-500 rounded" />
             <span class="text-xs font-medium text-orange-200">Rensa reservdelsväntan vid klarmarkering (delen är monterad)</span>
+          </label>
+          <label id="modal-deduct-stock-wrap" class="hidden flex items-center gap-2 cursor-pointer pl-6">
+            <input type="checkbox" id="modal-deduct-stock-on-green" checked class="w-4 h-4 accent-amber-500 rounded" />
+            <span id="modal-deduct-stock-label" class="text-[11px] font-medium text-amber-300">Dra av 1 st från lagersaldot i Reservdelsbas</span>
           </label>
         </div>
 
@@ -1279,16 +1291,19 @@
         partOrder: (base.partOrder && typeof base.partOrder === "object" && (base.partOrder.partName || base.partOrder.etaDate))
           ? {
               partName: String(base.partOrder.partName || "").trim(),
-              etaDate: String(base.partOrder.etaDate || "").trim()
+              etaDate: String(base.partOrder.etaDate || "").trim(),
+              spareId: String(base.partOrder.spareId || "").trim()
             }
           : (base.waitingParts && base.partsEta
               ? {
                   partName: String(base.partsEta || "").trim(),
-                  etaDate: /^\d{4}-\d{2}-\d{2}$/.test(String(base.partsEta || "").trim()) ? String(base.partsEta || "").trim() : ""
+                  etaDate: /^\d{4}-\d{2}-\d{2}$/.test(String(base.partsEta || "").trim()) ? String(base.partsEta || "").trim() : "",
+                  spareId: ""
                 }
               : null),
         aoNumber: String(base.aoNumber || ""),
-        assignedTech: String(base.assignedTech || "")
+        assignedTech: String(base.assignedTech || ""),
+        updatedAt: Number(base.updatedAt) || 0
       };
     }
 
@@ -1357,6 +1372,7 @@
     const STORAGE_KEY_ADMIN_PIN = "andon_admin_pin_v1";
     const STORAGE_KEY_MECH_PIN = "andon_mech_pin_v1";
     const STORAGE_KEY_MECH_UNLOCKED = "andon_mech_unlocked_v1";
+    const APP_VERSION = "v1.140";
     const DEFAULT_ADMIN_PIN = "1979";
     const DEFAULT_MECH_PIN = "1234";
 
@@ -1544,6 +1560,7 @@
     let deferredCloudSync = false;
     let pendingPushTimer = null;
     let dirtySections = new Set();
+    let dirtyMachineIds = new Set();
     let appDialogResolver = null;
 
     function debounce(fn, waitMs) {
@@ -2015,6 +2032,28 @@
       });
     }
 
+    function populateModalSpareBaseSelect(selectedSpareId) {
+      const sel = document.getElementById("modal-spare-base-select");
+      if (!sel) return;
+      while (sel.options.length > 1) sel.remove(1);
+      const m = selectedMachineId ? machines.find(function (x) { return x.id === selectedMachineId; }) : null;
+      const sorted = spareParts.slice().sort(function (a, b) {
+        const aMatch = m && a.dept === m.dept ? 0 : 1;
+        const bMatch = m && b.dept === m.dept ? 0 : 1;
+        if (aMatch !== bMatch) return aMatch - bMatch;
+        return String(a.artNo || a.name).localeCompare(String(b.artNo || b.name), "sv", { numeric: true });
+      });
+      sorted.forEach(function (sp) {
+        const opt = document.createElement("option");
+        opt.value = sp.id;
+        const codePart = sp.artNo ? `${sp.artNo} – ` : "";
+        const shelfPart = sp.shelf ? ` • Hylla ${sp.shelf}` : "";
+        opt.textContent = `${codePart}${sp.name} (${sp.dept}, saldo: ${sp.stock}${shelfPart})`;
+        sel.appendChild(opt);
+      });
+      sel.value = selectedSpareId || "";
+    }
+
     function togglePartsEtaField() {
       const chk = document.getElementById("modal-waiting-parts");
       const wrap = document.getElementById("modal-parts-eta-wrap");
@@ -2047,13 +2086,17 @@
       m.waitingParts = false;
       m.partOrder = null;
       m.partsEta = "";
+      m.updatedAt = Date.now();
+      dirtyMachineIds.add(m.id);
 
       const chk = document.getElementById("modal-waiting-parts");
       const nameInp = document.getElementById("modal-part-name-input");
       const dateInp = document.getElementById("modal-part-eta-date-input");
+      const spareSel = document.getElementById("modal-spare-base-select");
       if (chk && targetId === selectedMachineId) chk.checked = false;
       if (nameInp && targetId === selectedMachineId) nameInp.value = "";
       if (dateInp && targetId === selectedMachineId) dateInp.value = "";
+      if (spareSel && targetId === selectedMachineId) spareSel.value = "";
 
       saveLocal(["machines"]);
       if (closeModalAfter && selectedMachineId === targetId) {
@@ -2071,8 +2114,9 @@
       if (m.partOrder && typeof m.partOrder === "object") {
         const pName = String(m.partOrder.partName || "").trim();
         const eDate = String(m.partOrder.etaDate || "").trim();
-        if (pName || eDate) {
-          return { partName: pName, etaDate: eDate };
+        const sId = String(m.partOrder.spareId || "").trim();
+        if (pName || eDate || sId) {
+          return { partName: pName, etaDate: eDate, spareId: sId };
         }
       }
       if (m.waitingParts) {
@@ -2080,7 +2124,8 @@
         const isIso = /^\d{4}-\d{2}-\d{2}$/.test(legacy);
         return {
           partName: isIso ? "" : legacy,
-          etaDate: isIso ? legacy : ""
+          etaDate: isIso ? legacy : "",
+          spareId: ""
         };
       }
       return null;
@@ -2164,7 +2209,12 @@
         const card = createEl("div", "bg-slate-950/90 border border-slate-800 rounded-xl px-2.5 py-2 space-y-0.5 min-w-0");
         const top = createEl("div", "flex items-center justify-between gap-1");
         top.appendChild(createEl("span", "font-bold text-emerald-300 truncate", item.machine || ""));
-        top.appendChild(createEl("span", "text-[10px] text-slate-400 shrink-0", item.time || ""));
+        const rightMeta = createEl("div", "flex items-center gap-1 shrink-0");
+        if (item.durationMs && Number(item.durationMs) > 0) {
+          rightMeta.appendChild(createEl("span", "text-[10px] font-mono font-semibold px-1.5 py-0.2 rounded bg-red-950/80 text-red-300 border border-red-800/60", formatDuration(Number(item.durationMs))));
+        }
+        rightMeta.appendChild(createEl("span", "text-[10px] text-slate-400", item.time || ""));
+        top.appendChild(rightMeta);
         card.appendChild(top);
         card.appendChild(createEl("div", "text-[11px] text-slate-200 truncate", item.note || "Åtgärdad"));
         if (item.by) {
@@ -2479,7 +2529,8 @@
                 machine: String((entry && entry.machine) || ""),
                 note: String((entry && entry.note) || "Åtgärdad"),
                 by: String((entry && entry.by) || ""),
-                time: String((entry && entry.time) || "")
+                time: String((entry && entry.time) || ""),
+                durationMs: Number((entry && entry.durationMs) || 0)
               };
             });
             if (JSON.stringify(cleanLog) !== JSON.stringify(resolvedLog)) {
@@ -2503,6 +2554,7 @@
               changed = true;
             }
             if (mergedMachines.length !== beforeLen) {
+              dirtyMachineIds.clear();
               scheduleCloudPush(["machines"]);
             }
             if (hasNewStop) playAlertChime();
@@ -2526,11 +2578,14 @@
       const sectionsToSync = forceFull || dirtySections.size === 0
         ? ["machines", "topBanner", "calendarEvents", "spareParts", "technicians", "resolvedLog", "pins"]
         : Array.from(dirtySections);
+      const machineIdsSnapshot = Array.from(dirtyMachineIds);
       dirtySections.clear();
+      dirtyMachineIds.clear();
 
       const token = await ensureValidIdToken();
       if (!token) {
         sectionsToSync.forEach(function (s) { dirtySections.add(s); });
+        machineIdsSnapshot.forEach(function (id) { dirtyMachineIds.add(id); });
         isPushing = false;
         updateAuthGateUI();
         return;
@@ -2539,7 +2594,18 @@
       try {
         const cleanUrl = firebaseUrl.replace(/\/+$/, "");
         const payload = { updatedAt: Date.now() };
-        if (sectionsToSync.indexOf("machines") !== -1) payload.machines = machines;
+        if (sectionsToSync.indexOf("machines") !== -1) {
+          if (!forceFull && machineIdsSnapshot.length > 0 && machineIdsSnapshot.length < machines.length) {
+            machineIdsSnapshot.forEach(function (mId) {
+              const idx = machines.findIndex(function (x) { return x.id === mId; });
+              if (idx !== -1) {
+                payload[`machines/${idx}`] = machines[idx];
+              }
+            });
+          } else {
+            payload.machines = machines;
+          }
+        }
         if (sectionsToSync.indexOf("topBanner") !== -1) payload.topBanner = topBanner;
         if (sectionsToSync.indexOf("calendarEvents") !== -1) payload.calendarEvents = calendarEvents;
         if (sectionsToSync.indexOf("spareParts") !== -1) payload.spareParts = spareParts;
@@ -2562,6 +2628,7 @@
         updateSyncBadge("connected");
       } catch (err) {
         sectionsToSync.forEach(function (s) { dirtySections.add(s); });
+        machineIdsSnapshot.forEach(function (id) { dirtyMachineIds.add(id); });
         updateSyncBadge("error");
       } finally {
         isPushing = false;
@@ -3182,11 +3249,44 @@
       showUndoToast("Kalenderuppdatering sparad", null);
     }
 
+    async function cleanPastCalendarEvents() {
+      if (!mechUnlocked && !adminUnlocked) {
+        requireAuth("MECH", function () { cleanPastCalendarEvents(); });
+        return;
+      }
+      const todayIso = toIsoDateStr(new Date());
+      const pastCount = calendarEvents.filter(function (ev) { return ev.date && ev.date < todayIso; }).length;
+      if (pastCount === 0) return;
+      const ok = await showAppDialog({
+        title: "Rensa passerade händelser",
+        message: `Ta bort ${pastCount} planerade kalenderhändelse${pastCount === 1 ? "" : "r"} med datum före idag (${todayIso})?`,
+        confirmText: "Ta bort passerade",
+        cancelText: "Avbryt",
+        danger: true
+      });
+      if (!ok) return;
+      calendarEvents = calendarEvents.filter(function (ev) { return !ev.date || ev.date >= todayIso; });
+      if (editingEventId && !calendarEvents.some(function (ev) { return ev.id === editingEventId; })) {
+        resetEventForm(calSelectedIso);
+      }
+      saveLocal(["calendarEvents"]);
+      render();
+      renderMonthPlanner();
+      showUndoToast(`Rensade ${pastCount} passerade kalenderhändelse${pastCount === 1 ? "" : "r"}`, null);
+    }
+
     function renderMonthPlanner() {
       const canWrite = mechUnlocked || adminUnlocked;
       const badge = document.getElementById("cal-auth-badge");
       const lockedBox = document.getElementById("cal-locked-notice");
       const formFields = document.getElementById("cal-form-fields");
+      const cleanOldBtn = document.getElementById("btn-cal-clean-old");
+      if (cleanOldBtn) {
+        const todayIsoCheck = toIsoDateStr(new Date());
+        const pastCount = calendarEvents.filter(function (ev) { return ev.date && ev.date < todayIsoCheck; }).length;
+        cleanOldBtn.classList.toggle("hidden", !(canWrite && pastCount > 0));
+        if (pastCount > 0) cleanOldBtn.textContent = `Rensa passerade (${pastCount})`;
+      }
       if (canWrite) {
         badge.textContent = adminUnlocked ? "Admin" : "Mekaniker";
         badge.className = "text-[11px] px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-700/70";
@@ -3336,6 +3436,22 @@
       const redMachines = machines.filter(function (m) { return m.status === "RED"; });
       document.getElementById("count-green").textContent = `${greenCount} Drift`;
       document.getElementById("count-red").textContent = `${redMachines.length} Stopp`;
+
+      const partsFilterBtn = document.getElementById("filter-btn-parts");
+      if (partsFilterBtn) {
+        const partMachines = machines.filter(function (m) { return Boolean(m.waitingParts || getMachinePartOrder(m)); });
+        const overduePartsCount = partMachines.filter(function (m) {
+          const info = getPartOrderBadgeInfo(m);
+          return Boolean(info && info.isOverdue);
+        }).length;
+        if (overduePartsCount > 0) {
+          partsFilterBtn.textContent = `Reservdelar (${partMachines.length} • ⚠️ ${overduePartsCount})`;
+        } else if (partMachines.length > 0) {
+          partsFilterBtn.textContent = `Reservdelar (${partMachines.length})`;
+        } else {
+          partsFilterBtn.textContent = "Reservdelar";
+        }
+      }
 
       renderTopBanner();
       renderActiveWeekCalendar();
@@ -3544,7 +3660,29 @@
 
     function toggleTvMode() {
       tvMode = !tvMode;
+      if (tvMode && editMode) {
+        toggleEditMode();
+      }
+      if (tvMode && activeViewTab === "SPARES") {
+        setActiveViewTab("STATUS");
+      }
       document.getElementById("filter-bar").classList.toggle("hidden", tvMode);
+      const tvHideIds = [
+        "btn-mech-access",
+        "btn-edit-mode",
+        "btn-open-morning-ao",
+        "btn-open-add",
+        "btn-layout-mode",
+        "desktop-view-tabs"
+      ];
+      tvHideIds.forEach(function (elId) {
+        const el = document.getElementById(elId);
+        if (el) el.classList.toggle("hidden", tvMode);
+      });
+      if (!tvMode) {
+        updateAccessUI();
+        updateViewTabsUI();
+      }
       document.getElementById("btn-tv").textContent = tvMode ? "Avsluta TV-läge" : "TV-läge";
     }
 
@@ -3681,6 +3819,7 @@
       }
       const existingPo = getMachinePartOrder(m);
       const hasPartState = Boolean(m.waitingParts || existingPo || (m.partsEta && m.partsEta.trim()));
+      populateModalSpareBaseSelect(existingPo ? existingPo.spareId : "");
       document.getElementById("modal-waiting-parts").checked = hasPartState;
       document.getElementById("modal-part-name-input").value = existingPo ? existingPo.partName : "";
       document.getElementById("modal-part-eta-date-input").value = existingPo ? existingPo.etaDate : "";
@@ -3697,9 +3836,24 @@
       const btnSetGreen = document.getElementById("btn-set-green");
       const resolvePartsWrap = document.getElementById("modal-resolve-parts-wrap");
       const clearPartsChk = document.getElementById("modal-clear-parts-on-green");
+      const deductWrap = document.getElementById("modal-deduct-stock-wrap");
+      const deductChk = document.getElementById("modal-deduct-stock-on-green");
+      const deductLbl = document.getElementById("modal-deduct-stock-label");
       if (resolvePartsWrap && clearPartsChk) {
         clearPartsChk.checked = false;
         resolvePartsWrap.classList.toggle("hidden", !(isRed && m.waitingParts));
+        const linkedSpare = existingPo && existingPo.spareId
+          ? spareParts.find(function (sp) { return sp.id === existingPo.spareId; })
+          : null;
+        if (deductWrap && deductChk && deductLbl) {
+          deductChk.checked = true;
+          if (isRed && m.waitingParts && linkedSpare) {
+            deductWrap.classList.remove("hidden");
+            deductLbl.textContent = `Dra av 1 st från lagersaldot (${linkedSpare.artNo || linkedSpare.name}, saldo: ${linkedSpare.stock})`;
+          } else {
+            deductWrap.classList.add("hidden");
+          }
+        }
       }
 
       const resolveAoWrap = document.getElementById("modal-resolve-ao-wrap");
@@ -3749,11 +3903,13 @@
       const note = document.getElementById("modal-note-input").value.trim();
       const aoNote = document.getElementById("modal-ao-note-input").value.trim();
       let waitingParts = document.getElementById("modal-waiting-parts").checked;
+      const selectedSpareId = (document.getElementById("modal-spare-base-select")?.value || "").trim();
       const partNameVal = document.getElementById("modal-part-name-input").value.trim();
       const partEtaDateVal = document.getElementById("modal-part-eta-date-input").value.trim();
       // Om användaren uttryckligen bockat ur rutan ska reservdelen rensas även om text/datum stod kvar i fälten.
       const user = document.getElementById("modal-user-input").value.trim();
       if (user) localStorage.setItem(STORAGE_KEY_USER, user);
+      let spareStockChanged = false;
 
       if (newStatus === "RED") {
         const wasGreen = m.status === "GREEN";
@@ -3766,8 +3922,9 @@
           const prevPo = getMachinePartOrder(m);
           const finalPartName = partNameVal || (prevPo ? prevPo.partName : "");
           const finalEtaDate = partEtaDateVal || (prevPo ? prevPo.etaDate : "");
-          m.partOrder = (finalPartName || finalEtaDate)
-            ? { partName: finalPartName, etaDate: finalEtaDate }
+          const finalSpareId = selectedSpareId || (prevPo ? prevPo.spareId : "");
+          m.partOrder = (finalPartName || finalEtaDate || finalSpareId)
+            ? { partName: finalPartName, etaDate: finalEtaDate, spareId: finalSpareId }
             : null;
           m.partsEta = finalPartName && finalEtaDate
             ? `${finalPartName} (${formatShortSvDate(finalEtaDate)})`
@@ -3777,6 +3934,8 @@
           m.partsEta = "";
         }
         m.updatedBy = user;
+        m.updatedAt = Date.now();
+        dirtyMachineIds.add(m.id);
         if (wasGreen) {
           m.stoppedAt = Date.now();
           playAlertChime();
@@ -3785,6 +3944,7 @@
           showUndoToast(`Uppdaterad på ${m.name}`, previousMachines);
         }
       } else {
+        const stopDurationMs = (m.status === "RED" && m.stoppedAt) ? Math.max(0, Date.now() - Number(m.stoppedAt)) : 0;
         if (m.status === "RED") {
           const nowStr = new Date().toLocaleTimeString("sv-SE", { hour: "2-digit", minute: "2-digit" });
           const aoPrefix = m.aoNumber ? `[${m.aoNumber}] ` : "";
@@ -3792,13 +3952,26 @@
             machine: `${m.dept} ${m.name}`,
             note: aoPrefix + (m.note || (m.waitingParts ? "Reservdel" : "Åtgärdad")),
             by: user || m.updatedBy || m.assignedTech || "",
-            time: nowStr
+            time: nowStr,
+            durationMs: stopDurationMs
           });
           resolvedLog = resolvedLog.slice(0, 5);
           localStorage.setItem(STORAGE_KEY_RESOLVED, JSON.stringify(resolvedLog));
         }
         const clearChkEl = document.getElementById("modal-clear-parts-on-green");
         const clearPartsOnGreen = Boolean(clearChkEl && !clearChkEl.closest(".hidden") && clearChkEl.checked);
+        const existingPoBeforeClear = getMachinePartOrder(m);
+        if (clearPartsOnGreen && existingPoBeforeClear && existingPoBeforeClear.spareId) {
+          const deductChk = document.getElementById("modal-deduct-stock-on-green");
+          if (deductChk && deductChk.checked) {
+            const spItem = spareParts.find(function (sp) { return sp.id === existingPoBeforeClear.spareId; });
+            if (spItem) {
+              spItem.stock = Math.max(0, (Number(spItem.stock) || 0) - 1);
+              localStorage.setItem(STORAGE_KEY_SPARES, JSON.stringify(spareParts));
+              spareStockChanged = true;
+            }
+          }
+        }
         const keepWaitingParts = Boolean(m.waitingParts) && !clearPartsOnGreen;
         const keepPartOrder = keepWaitingParts ? getMachinePartOrder(m) : null;
         const keepPartsEta = keepWaitingParts ? String(m.partsEta || "") : "";
@@ -3818,14 +3991,19 @@
         m.partsEta = keepPartsEta;
         m.updatedBy = "";
         m.stoppedAt = null;
+        m.updatedAt = Date.now();
+        dirtyMachineIds.add(m.id);
         showUndoToast(
-          keepWaitingParts ? `${m.name} klarmarkerad (reservdel kvarstår)` : `${m.name} klarmarkerad`,
+          keepWaitingParts
+            ? `${m.name} klarmarkerad (reservdel kvarstår)`
+            : (spareStockChanged ? `${m.name} klarmarkerad & lagersaldo uppdaterat` : `${m.name} klarmarkerad`),
           previousMachines
         );
       }
 
       lastRedIds = new Set(machines.filter(function (x) { return x.status === "RED"; }).map(function (x) { return x.id; }));
-      saveLocal();
+      const syncSecs = spareStockChanged ? ["machines", "resolvedLog", "spareParts"] : ["machines", "resolvedLog"];
+      saveLocal(syncSecs);
       closeStatusModal();
       render();
     }
@@ -3845,6 +4023,8 @@
       m.assignedTech = user;
       m.aoNote = aoNote;
       if (note) m.note = note;
+      m.updatedAt = Date.now();
+      dirtyMachineIds.add(m.id);
 
       saveLocal(["machines"]);
       closeStatusModal();
@@ -3922,8 +4102,10 @@
       if (alsoReminder && aoNoteVal) {
         m.reminder = aoNum ? `${aoNum}: ${aoNoteVal}` : aoNoteVal;
       }
+      m.updatedAt = Date.now();
+      dirtyMachineIds.add(m.id);
 
-      saveLocal();
+      saveLocal(["machines"]);
       closeMorningAoModal();
       render();
       showUndoToast(`Morgonfördelning sparad på ${m.dept} ${m.name}`, previousMachines);
@@ -3935,6 +4117,7 @@
       if (!m) return;
       const previousMachines = JSON.parse(JSON.stringify(machines));
       let waitingParts = document.getElementById("modal-waiting-parts").checked;
+      const selectedSpareId = (document.getElementById("modal-spare-base-select")?.value || "").trim();
       const partNameVal = document.getElementById("modal-part-name-input").value.trim();
       const partEtaDateVal = document.getElementById("modal-part-eta-date-input").value.trim();
       const aoNum = document.getElementById("modal-ao-input").value.trim();
@@ -3947,8 +4130,8 @@
 
       m.waitingParts = waitingParts;
       if (waitingParts) {
-        m.partOrder = (partNameVal || partEtaDateVal)
-          ? { partName: partNameVal, etaDate: partEtaDateVal }
+        m.partOrder = (partNameVal || partEtaDateVal || selectedSpareId)
+          ? { partName: partNameVal, etaDate: partEtaDateVal, spareId: selectedSpareId }
           : null;
         m.partsEta = partNameVal && partEtaDateVal
           ? `${partNameVal} (${formatShortSvDate(partEtaDateVal)})`
@@ -3961,6 +4144,8 @@
       if (aoNote) m.aoNote = aoNote;
       if (note) m.note = note;
       if (user) m.updatedBy = user;
+      m.updatedAt = Date.now();
+      dirtyMachineIds.add(m.id);
 
       saveLocal(["machines"]);
       closeStatusModal();
@@ -3978,7 +4163,9 @@
       const previousMachines = JSON.parse(JSON.stringify(machines));
       const remText = document.getElementById("modal-reminder-input").value.trim();
       m.reminder = remText;
-      saveLocal();
+      m.updatedAt = Date.now();
+      dirtyMachineIds.add(m.id);
+      saveLocal(["machines"]);
       closeStatusModal();
       render();
       if (remText) {
@@ -4312,6 +4499,20 @@
           try { partEtaDateEl.showPicker(); } catch (e) {}
         });
       }
+      const spareBaseSel = document.getElementById("modal-spare-base-select");
+      if (spareBaseSel) {
+        spareBaseSel.addEventListener("change", function () {
+          const spId = spareBaseSel.value;
+          if (!spId) return;
+          const sp = spareParts.find(function (x) { return x.id === spId; });
+          if (!sp) return;
+          const label = sp.artNo ? `${sp.artNo} – ${sp.name}` : sp.name;
+          document.getElementById("modal-part-name-input").value = label;
+          const wpChk = document.getElementById("modal-waiting-parts");
+          if (wpChk && !wpChk.checked) wpChk.checked = true;
+          togglePartsEtaField();
+        });
+      }
       document.getElementById("btn-clear-parts-order").addEventListener("click", function () {
         clearMachinePartOrder(selectedMachineId, true);
       });
@@ -4388,6 +4589,7 @@
         if (!editingEventId) document.getElementById("cal-event-date").value = calSelectedIso;
         renderMonthPlanner();
       });
+      document.getElementById("btn-cal-clean-old").addEventListener("click", cleanPastCalendarEvents);
       document.getElementById("btn-cal-unlock-prompt").addEventListener("click", function () {
         requireAuth("MECH", function () { renderMonthPlanner(); });
       });
@@ -4477,6 +4679,11 @@
       lastRedIds = new Set(machines.filter(function (m) { return m.status === "RED"; }).map(function (m) { return m.id; }));
       const savedUser = localStorage.getItem(STORAGE_KEY_USER);
       if (savedUser) document.getElementById("modal-user-input").value = savedUser;
+
+      const authVerEl = document.getElementById("auth-version-badge");
+      const appVerEl = document.getElementById("app-version-badge");
+      if (authVerEl) authVerEl.textContent = APP_VERSION;
+      if (appVerEl) appVerEl.textContent = APP_VERSION;
 
       authSession = loadAuthSession();
       bindEvents();
