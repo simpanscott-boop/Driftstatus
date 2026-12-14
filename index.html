@@ -340,6 +340,37 @@
     ::-webkit-scrollbar-thumb:hover {
       background: rgba(100, 116, 139, 0.55);
     }
+
+    /* Dedicated TV-läge layout enhancements */
+    html.tv-active main {
+      max-width: 1920px !important;
+    }
+    html.tv-active #priority-cards-grid {
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)) !important;
+      gap: 0.85rem !important;
+    }
+    html.tv-active #priority-cards-grid > div {
+      padding: 0.9rem !important;
+      border-width: 2px !important;
+    }
+    html.tv-active #priority-cards-grid [data-stopped-at] {
+      font-size: 1.15rem !important;
+    }
+    html.tv-active #top-info-section {
+      padding: 1rem !important;
+    }
+    html.tv-active #display-prio-1,
+    html.tv-active #display-prio-2,
+    html.tv-active #display-prio-3 {
+      font-size: 1rem !important;
+    }
+    html.tv-active #departments-container h2 {
+      font-size: 1.15rem !important;
+    }
+    html.tv-active #departments-container button {
+      min-height: 58px !important;
+      padding: 0.6rem 0.75rem !important;
+    }
   </style>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen font-sans selection:bg-blue-500 selection:text-white pb-20">
@@ -350,7 +381,7 @@
       <div>
         <div class="flex items-center justify-between gap-2">
           <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-400">Andon • Driftstatus</span>
-          <span id="auth-version-badge" class="text-[11px] font-mono font-bold px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">v1.144</span>
+          <span id="auth-version-badge" class="text-[11px] font-mono font-bold px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">v1.145</span>
         </div>
         <h2 class="text-xl font-bold text-white mt-0.5">Logga in</h2>
         <p class="text-xs text-slate-400 mt-1">Logga in med ditt Firebase-användarkonto för att läsa och uppdatera driftstatus.</p>
@@ -393,6 +424,7 @@
   </div>
 
   <div id="error-banner" class="hidden bg-red-900 border-b border-red-500 text-white px-4 py-2 text-xs font-mono"></div>
+  <div id="sync-warning-banner" class="hidden bg-amber-950/95 border-b border-amber-600/80 text-amber-200 px-4 py-1.5 text-xs flex items-center justify-between gap-2 max-w-[1600px] mx-auto"></div>
 
   <!-- TOPPBAR -->
   <header class="sticky top-0 z-30 bg-slate-900/95 backdrop-blur border-b border-slate-800 px-3 py-2.5 sm:px-6">
@@ -402,7 +434,7 @@
         <div class="flex items-center gap-2">
           <span class="w-3 h-3 rounded-full bg-emerald-500 inline-block"></span>
           <h1 class="text-base sm:text-xl font-bold tracking-tight text-white">DRIFTSTATUS</h1>
-          <span id="app-version-badge" class="text-[10px] sm:text-xs font-mono font-bold px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700" title="Appversion">v1.144</span>
+          <span id="app-version-badge" class="text-[10px] sm:text-xs font-mono font-bold px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700" title="Appversion">v1.145</span>
         </div>
         <div class="flex items-center gap-1.5 text-xs sm:text-sm font-semibold">
           <span id="count-green" class="bg-emerald-950 text-emerald-400 border border-emerald-800/70 px-2 py-0.5 rounded-md">0 Drift</span>
@@ -1451,12 +1483,35 @@
     const STORAGE_KEY_USER = "andon_last_user_v1";
     const STORAGE_KEY_FB_URL = "andon_firebase_url_v1";
     const STORAGE_KEY_SOUND = "andon_sound_enabled_v1";
+    const STORAGE_KEY_ADMIN_PIN_HASH = "andon_admin_pin_hash_v2";
+    const STORAGE_KEY_MECH_PIN_HASH = "andon_mech_pin_hash_v2";
     const STORAGE_KEY_ADMIN_PIN = "andon_admin_pin_v1";
     const STORAGE_KEY_MECH_PIN = "andon_mech_pin_v1";
     const STORAGE_KEY_MECH_UNLOCKED = "andon_mech_unlocked_v1";
-    const APP_VERSION = "v1.144";
+    const APP_VERSION = "v1.145";
     const DEFAULT_ADMIN_PIN = "1979";
     const DEFAULT_MECH_PIN = "1234";
+    const PIN_HASH_SALT = "andon_pipelife_v2_salt_";
+
+    async function hashPinValue(rawPin) {
+      const clean = String(rawPin || "").trim();
+      if (!clean) return "";
+      try {
+        if (window.crypto && window.crypto.subtle && window.TextEncoder) {
+          const buf = await window.crypto.subtle.digest("SHA-256", new TextEncoder().encode(PIN_HASH_SALT + clean));
+          return "sha256:" + Array.from(new Uint8Array(buf)).map(function (b) {
+            return b.toString(16).padStart(2, "0");
+          }).join("");
+        }
+      } catch (e) {}
+      let h = 2166136261;
+      const str = PIN_HASH_SALT + clean;
+      for (let i = 0; i < str.length; i += 1) {
+        h ^= str.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return "fnv1a:" + (h >>> 0).toString(16);
+    }
 
     function createDefaultTopBanner() {
       return { prio1: "", prio2: "", prio3: "", dailyInfo: "" };
@@ -1476,8 +1531,10 @@
     let pendingAuthLevel = null; // "MECH" or "ADMIN"
     let pendingAuthAction = null;
     let changingPinTarget = "ADMIN"; // "MECH" or "ADMIN"
-    let adminPin = localStorage.getItem(STORAGE_KEY_ADMIN_PIN) || DEFAULT_ADMIN_PIN;
-    let mechPin = localStorage.getItem(STORAGE_KEY_MECH_PIN) || DEFAULT_MECH_PIN;
+    let adminPinHash = localStorage.getItem(STORAGE_KEY_ADMIN_PIN_HASH) || "";
+    let mechPinHash = localStorage.getItem(STORAGE_KEY_MECH_PIN_HASH) || "";
+    let legacyAdminPin = localStorage.getItem(STORAGE_KEY_ADMIN_PIN) || "";
+    let legacyMechPin = localStorage.getItem(STORAGE_KEY_MECH_PIN) || "";
     const STORAGE_KEY_THEME = "andon_theme_v1";
     let themeMode = localStorage.getItem(STORAGE_KEY_THEME) || "dark";
     const STORAGE_KEY_LAYOUT_MODE = "andon_layout_mode_v1";
@@ -2524,12 +2581,14 @@
       }, 250);
     }
 
-    function updateSyncBadge(state) {
+    function updateSyncBadge(state, detailMsg) {
       const dot = document.getElementById("sync-dot");
       const label = document.getElementById("sync-label");
+      const warnBanner = document.getElementById("sync-warning-banner");
       if (state === "connected") {
         dot.className = "w-2 h-2 rounded-full bg-emerald-400";
         label.textContent = "Synkad";
+        if (warnBanner) warnBanner.classList.add("hidden");
       } else if (state === "paused") {
         dot.className = "w-2 h-2 rounded-full bg-sky-400";
         label.textContent = "Redigerar...";
@@ -2539,9 +2598,14 @@
       } else if (state === "error") {
         dot.className = "w-2 h-2 rounded-full bg-red-500";
         label.textContent = "Synkfel";
+        if (warnBanner) {
+          warnBanner.textContent = detailMsg || "Molnsynk tillfälligt nere – ändringar sparas lokalt och skickas upp automatiskt när anslutningen återkommer.";
+          warnBanner.classList.remove("hidden");
+        }
       } else {
         dot.className = "w-2 h-2 rounded-full bg-amber-400";
         label.textContent = "Lokal";
+        if (warnBanner) warnBanner.classList.add("hidden");
       }
     }
 
@@ -2604,13 +2668,27 @@
         updateSyncBadge("connected");
         if (data) {
           let changed = false;
-          if (typeof data.adminPin === "string" && data.adminPin.trim().length >= 4 && data.adminPin.trim() !== adminPin) {
-            adminPin = data.adminPin.trim();
-            localStorage.setItem(STORAGE_KEY_ADMIN_PIN, adminPin);
+          if (typeof data.adminPinHash === "string" && data.adminPinHash.indexOf(":") !== -1 && data.adminPinHash !== adminPinHash) {
+            adminPinHash = data.adminPinHash;
+            localStorage.setItem(STORAGE_KEY_ADMIN_PIN_HASH, adminPinHash);
+            localStorage.removeItem(STORAGE_KEY_ADMIN_PIN);
+          } else if (typeof data.adminPin === "string" && data.adminPin.trim().length >= 4) {
+            hashPinValue(data.adminPin.trim()).then(function (h) {
+              adminPinHash = h;
+              localStorage.setItem(STORAGE_KEY_ADMIN_PIN_HASH, h);
+              localStorage.removeItem(STORAGE_KEY_ADMIN_PIN);
+            });
           }
-          if (typeof data.mechPin === "string" && data.mechPin.trim().length >= 4 && data.mechPin.trim() !== mechPin) {
-            mechPin = data.mechPin.trim();
-            localStorage.setItem(STORAGE_KEY_MECH_PIN, mechPin);
+          if (typeof data.mechPinHash === "string" && data.mechPinHash.indexOf(":") !== -1 && data.mechPinHash !== mechPinHash) {
+            mechPinHash = data.mechPinHash;
+            localStorage.setItem(STORAGE_KEY_MECH_PIN_HASH, mechPinHash);
+            localStorage.removeItem(STORAGE_KEY_MECH_PIN);
+          } else if (typeof data.mechPin === "string" && data.mechPin.trim().length >= 4) {
+            hashPinValue(data.mechPin.trim()).then(function (h) {
+              mechPinHash = h;
+              localStorage.setItem(STORAGE_KEY_MECH_PIN_HASH, h);
+              localStorage.removeItem(STORAGE_KEY_MECH_PIN);
+            });
           }
           if (data.topBanner && typeof data.topBanner === "object") {
             const nextBanner = {
@@ -2730,8 +2808,10 @@
         if (sectionsToSync.indexOf("technicians") !== -1) payload.technicians = technicians;
         if (sectionsToSync.indexOf("resolvedLog") !== -1) payload.resolvedLog = resolvedLog;
         if (sectionsToSync.indexOf("pins") !== -1) {
-          payload.adminPin = adminPin;
-          payload.mechPin = mechPin;
+          if (adminPinHash) payload.adminPinHash = adminPinHash;
+          if (mechPinHash) payload.mechPinHash = mechPinHash;
+          payload.adminPin = null;
+          payload.mechPin = null;
         }
 
         const res = await fetch(`${cleanUrl}/andonBoard.json?auth=${encodeURIComponent(token)}`, {
@@ -2797,7 +2877,7 @@
           if (!document.hidden) {
             pullFromCloud();
           }
-        }, 3000);
+        }, 6000);
       }
     }
 
@@ -3609,12 +3689,38 @@
       render();
     }
 
-    function getAdminPin() {
-      return adminPin || localStorage.getItem(STORAGE_KEY_ADMIN_PIN) || DEFAULT_ADMIN_PIN;
+    async function verifyAdminPin(entered) {
+      const clean = String(entered || "").trim();
+      if (!clean) return false;
+      if (adminPinHash) {
+        const h = await hashPinValue(clean);
+        return h === adminPinHash;
+      }
+      const fallback = legacyAdminPin || localStorage.getItem(STORAGE_KEY_ADMIN_PIN) || DEFAULT_ADMIN_PIN;
+      if (clean === fallback) {
+        adminPinHash = await hashPinValue(clean);
+        localStorage.setItem(STORAGE_KEY_ADMIN_PIN_HASH, adminPinHash);
+        localStorage.removeItem(STORAGE_KEY_ADMIN_PIN);
+        return true;
+      }
+      return false;
     }
 
-    function getMechPin() {
-      return mechPin || localStorage.getItem(STORAGE_KEY_MECH_PIN) || DEFAULT_MECH_PIN;
+    async function verifyMechPin(entered) {
+      const clean = String(entered || "").trim();
+      if (!clean) return false;
+      if (mechPinHash) {
+        const h = await hashPinValue(clean);
+        return h === mechPinHash;
+      }
+      const fallback = legacyMechPin || localStorage.getItem(STORAGE_KEY_MECH_PIN) || DEFAULT_MECH_PIN;
+      if (clean === fallback) {
+        mechPinHash = await hashPinValue(clean);
+        localStorage.setItem(STORAGE_KEY_MECH_PIN_HASH, mechPinHash);
+        localStorage.removeItem(STORAGE_KEY_MECH_PIN);
+        return true;
+      }
+      return false;
     }
 
     function requireAuth(level, actionCallback) {
@@ -3650,10 +3756,10 @@
       flushDeferredSyncIfReady();
     }
 
-    function submitPin() {
+    async function submitPin() {
       const entered = document.getElementById("admin-pin-input").value.trim();
-      const isAdminPin = entered === getAdminPin();
-      const isMechPin = entered === getMechPin();
+      const isAdminPin = await verifyAdminPin(entered);
+      const isMechPin = await verifyMechPin(entered);
 
       if (pendingAuthLevel === "ADMIN") {
         if (isAdminPin) {
@@ -3744,24 +3850,27 @@
       flushDeferredSyncIfReady();
     }
 
-    function saveNewPin() {
+    async function saveNewPin() {
       const val = document.getElementById("new-pin-input").value.trim();
       if (val.length < 4) {
         document.getElementById("change-pin-error").classList.remove("hidden");
         return;
       }
+      const hashed = await hashPinValue(val);
       if (changingPinTarget === "MECH") {
-        mechPin = val;
-        localStorage.setItem(STORAGE_KEY_MECH_PIN, val);
+        mechPinHash = hashed;
+        localStorage.setItem(STORAGE_KEY_MECH_PIN_HASH, hashed);
+        localStorage.removeItem(STORAGE_KEY_MECH_PIN);
         if (firebaseUrl) scheduleCloudPush(["pins"]);
         closeChangePinModal();
-        showUndoToast("Ny Mekaniker-PIN sparad och synkad", null);
+        showUndoToast("Ny Mekaniker-PIN sparad (hashad) och synkad", null);
       } else {
-        adminPin = val;
-        localStorage.setItem(STORAGE_KEY_ADMIN_PIN, val);
+        adminPinHash = hashed;
+        localStorage.setItem(STORAGE_KEY_ADMIN_PIN_HASH, hashed);
+        localStorage.removeItem(STORAGE_KEY_ADMIN_PIN);
         if (firebaseUrl) scheduleCloudPush(["pins"]);
         closeChangePinModal();
-        showUndoToast("Ny Admin-PIN sparad och synkad", null);
+        showUndoToast("Ny Admin-PIN sparad (hashad) och synkad", null);
       }
     }
 
@@ -3795,11 +3904,16 @@
 
     function toggleTvMode() {
       tvMode = !tvMode;
+      document.documentElement.classList.toggle("tv-active", tvMode);
       if (tvMode && editMode) {
         toggleEditMode();
       }
       if (tvMode && activeViewTab === "SPARES") {
         setActiveViewTab("STATUS");
+      }
+      if (tvMode && layoutMode === "MOBILE") {
+        layoutMode = "DESKTOP";
+        updateLayoutModeUI();
       }
       document.getElementById("filter-bar").classList.toggle("hidden", tvMode);
       const tvHideIds = [
@@ -3819,6 +3933,7 @@
         updateViewTabsUI();
       }
       document.getElementById("btn-tv").textContent = tvMode ? "Avsluta TV-läge" : "TV-läge";
+      render();
     }
 
     function applyThemeUI() {
@@ -3952,6 +4067,8 @@
         document.getElementById("modal-user-input").value = savedSign;
       } else if (m.assignedTech && m.assignedTech.trim()) {
         document.getElementById("modal-user-input").value = m.assignedTech.trim();
+      } else {
+        document.getElementById("modal-user-input").value = "";
       }
       const existingPo = getMachinePartOrder(m);
       const hasPartState = Boolean(m.waitingParts || existingPo || (m.partsEta && m.partsEta.trim()));
@@ -4097,10 +4214,11 @@
         const clearChkEl = document.getElementById("modal-clear-parts-on-green");
         const clearPartsOnGreen = Boolean(clearChkEl && !clearChkEl.closest(".hidden") && clearChkEl.checked);
         const existingPoBeforeClear = getMachinePartOrder(m);
-        if (clearPartsOnGreen && existingPoBeforeClear && existingPoBeforeClear.spareId) {
+        const effectiveSpareId = selectedSpareId || (existingPoBeforeClear ? existingPoBeforeClear.spareId : "");
+        if (clearPartsOnGreen && effectiveSpareId) {
           const deductChk = document.getElementById("modal-deduct-stock-on-green");
           if (deductChk && deductChk.checked) {
-            const spItem = spareParts.find(function (sp) { return sp.id === existingPoBeforeClear.spareId; });
+            const spItem = spareParts.find(function (sp) { return sp.id === effectiveSpareId; });
             if (spItem) {
               spItem.stock = Math.max(0, (Number(spItem.stock) || 0) - 1);
               localStorage.setItem(STORAGE_KEY_SPARES, JSON.stringify(spareParts));
@@ -4734,6 +4852,12 @@
           document.getElementById("modal-part-name-input").value = label;
           const wpChk = document.getElementById("modal-waiting-parts");
           if (wpChk && !wpChk.checked) wpChk.checked = true;
+          const deductWrap = document.getElementById("modal-deduct-stock-wrap");
+          const deductLbl = document.getElementById("modal-deduct-stock-label");
+          if (deductWrap && deductLbl) {
+            deductWrap.classList.remove("hidden");
+            deductLbl.textContent = `Dra av 1 st från lagersaldot (${sp.artNo || sp.name}, saldo: ${sp.stock})`;
+          }
           togglePartsEtaField();
         });
       }
@@ -4837,6 +4961,7 @@
       document.getElementById("btn-app-dialog-confirm").addEventListener("click", function () { closeAppDialog(true); });
       document.getElementById("sp-dept-filter").addEventListener("change", renderSpareParts);
       document.addEventListener("visibilitychange", handleVisibilityChange);
+      window.addEventListener("focus", function () { if (firebaseUrl && !document.hidden) pullFromCloud(); });
     }
 
     function init() {
@@ -4909,6 +5034,18 @@
       if (authVerEl) authVerEl.textContent = APP_VERSION;
       if (appVerEl) appVerEl.textContent = APP_VERSION;
 
+      (async function migrateLegacyPins() {
+        if (!adminPinHash && legacyAdminPin) {
+          adminPinHash = await hashPinValue(legacyAdminPin);
+          localStorage.setItem(STORAGE_KEY_ADMIN_PIN_HASH, adminPinHash);
+          localStorage.removeItem(STORAGE_KEY_ADMIN_PIN);
+        }
+        if (!mechPinHash && legacyMechPin) {
+          mechPinHash = await hashPinValue(legacyMechPin);
+          localStorage.setItem(STORAGE_KEY_MECH_PIN_HASH, mechPinHash);
+          localStorage.removeItem(STORAGE_KEY_MECH_PIN);
+        }
+      })();
       authSession = loadAuthSession();
       bindEvents();
       updateAuthGateUI();
