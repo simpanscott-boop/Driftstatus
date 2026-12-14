@@ -86,6 +86,7 @@
     })();
   </script>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <style>
     @keyframes pulse-fast {
       0%, 100% { opacity: 1; transform: scale(1); }
@@ -273,6 +274,21 @@
     html.light .text-indigo-200 {
       color: #3730a3 !important;
     }
+    html.light .bg-purple-950,
+    html.light .bg-purple-950\/90,
+    html.light .bg-purple-950\/60,
+    html.light .bg-purple-950\/45,
+    html.light .bg-purple-950\/35 {
+      background-color: #f3e8ff !important;
+    }
+    html.light .hover\:bg-purple-900:hover {
+      background-color: #e9d5ff !important;
+    }
+    html.light .text-purple-400,
+    html.light .text-purple-300,
+    html.light .text-purple-200 {
+      color: #6b21a8 !important;
+    }
     html.light .bg-orange-950\/80,
     html.light .bg-orange-950\/65,
     html.light .bg-orange-950\/55,
@@ -381,7 +397,7 @@
       <div>
         <div class="flex items-center justify-between gap-2">
           <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-400">Andon • Driftstatus</span>
-          <span id="auth-version-badge" class="text-[11px] font-mono font-bold px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">v1.146</span>
+          <span id="auth-version-badge" class="text-[11px] font-mono font-bold px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">v1.147</span>
         </div>
         <h2 class="text-xl font-bold text-white mt-0.5">Logga in</h2>
         <p class="text-xs text-slate-400 mt-1">Logga in med ditt Firebase-användarkonto för att läsa och uppdatera driftstatus.</p>
@@ -434,7 +450,7 @@
         <div class="flex items-center gap-2">
           <span class="w-3 h-3 rounded-full bg-emerald-500 inline-block"></span>
           <h1 class="text-base sm:text-xl font-bold tracking-tight text-white">DRIFTSTATUS</h1>
-          <span id="app-version-badge" class="text-[10px] sm:text-xs font-mono font-bold px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700" title="Appversion">v1.146</span>
+          <span id="app-version-badge" class="text-[10px] sm:text-xs font-mono font-bold px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700" title="Appversion">v1.147</span>
         </div>
         <div class="flex items-center gap-1.5 text-xs sm:text-sm font-semibold">
           <span id="count-green" class="bg-emerald-950 text-emerald-400 border border-emerald-800/70 px-2 py-0.5 rounded-md">0 Drift</span>
@@ -624,7 +640,12 @@
             <span id="cal-week-range" class="text-xs text-slate-400"></span>
           </div>
 
-          <div class="flex items-center gap-1.5">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button type="button" id="btn-open-annual-wheel"
+              class="px-2.5 py-1 rounded-lg bg-purple-950 hover:bg-purple-900 border border-purple-700/80 text-purple-200 text-xs font-semibold transition flex items-center gap-1.5">
+              <span>🔄 Årshjul</span>
+              <span id="annual-wheel-upcoming-pill" class="hidden px-1.5 py-0.2 rounded-full bg-purple-600 text-white text-[10px] font-extrabold">0</span>
+            </button>
             <button type="button" id="btn-open-month-planner"
               class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition">
               Månadsvy &amp; Lägg in jobb
@@ -634,6 +655,21 @@
               Fäll ihop
             </button>
           </div>
+        </div>
+
+        <!-- KOMMANDE ÅRSHJUL (FÖRVARNINGAR) -->
+        <div id="annual-wheel-alert-box" class="hidden bg-purple-950/35 border border-purple-700/70 rounded-xl p-2.5 sm:p-3 space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="text-sm">🔄</span>
+              <span class="text-xs font-bold uppercase tracking-wider text-purple-200">Kommande årshjul (Förvarning)</span>
+              <span id="annual-wheel-alert-count" class="text-[11px] px-2 py-0.5 rounded bg-purple-950 border border-purple-700/70 text-purple-200 font-semibold">0 st</span>
+            </div>
+            <button type="button" id="btn-annual-alert-manage" class="text-[11px] font-semibold text-purple-300 hover:text-white underline">
+              Hantera årshjul / Excel
+            </button>
+          </div>
+          <div id="annual-wheel-alert-list" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2"></div>
         </div>
 
         <div id="cal-week-body" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-2"></div>
@@ -1143,6 +1179,155 @@
     </div>
   </div>
 
+  <!-- MODAL: ÅRSHJULSKALENDER (KVARTAL / HALVÅR / HELÅR + EXCEL-IMPORT) -->
+  <div id="annual-wheel-modal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-4 pb-16 lg:pb-4">
+    <div class="bg-slate-900 border border-slate-700 w-full max-w-5xl lg:max-w-[1380px] max-h-[90vh] overflow-y-auto rounded-2xl p-4 sm:p-5 lg:p-6 shadow-2xl space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-3">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="text-base">🔄</span>
+            <h3 class="text-base sm:text-xl font-bold text-white">Årshjulskalender – Kvartal, Halvår &amp; Helår</h3>
+            <span id="aw-total-badge" class="text-xs px-2 py-0.5 rounded bg-purple-950 border border-purple-700/70 text-purple-200 font-semibold">0 punkter</span>
+          </div>
+          <p class="text-xs text-slate-400 mt-0.5">
+            Återkommande kontroller, besiktningar och underhåll. Visas automatiskt i kalendern och som förvarning innan förfallodatum.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" id="btn-aw-download-template"
+            class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-semibold text-slate-200 transition">
+            📥 Ladda ner Excel-mall (.xlsx)
+          </button>
+          <button type="button" id="btn-aw-export-excel"
+            class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-semibold text-emerald-300 transition">
+            📤 Exportera lista (.xlsx)
+          </button>
+          <label for="aw-excel-file-input"
+            class="px-3 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-500 text-xs font-bold text-white cursor-pointer transition inline-flex items-center gap-1">
+            <span>📊 Importera Excel / CSV</span>
+            <input type="file" id="aw-excel-file-input" accept=".xlsx,.xls,.csv" class="hidden" />
+          </label>
+          <button type="button" id="btn-close-annual-wheel"
+            class="w-8 h-8 rounded-full bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center">X</button>
+        </div>
+      </div>
+
+      <!-- IMPORT-INFO & FILTER -->
+      <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-950/80 border border-slate-800 rounded-xl px-3 py-2 text-xs">
+        <div class="text-slate-300">
+          <span class="font-semibold text-purple-300">Excel-kolumner:</span>
+          <code class="text-[11px] bg-slate-900 px-1.5 py-0.5 rounded border border-slate-800">Rubrik</code>,
+          <code class="text-[11px] bg-slate-900 px-1.5 py-0.5 rounded border border-slate-800">Startdatum</code>,
+          <code class="text-[11px] bg-slate-900 px-1.5 py-0.5 rounded border border-slate-800">Intervall</code> (Kvartal / Halvår / Helår / Engångs),
+          <code class="text-[11px] bg-slate-900 px-1.5 py-0.5 rounded border border-slate-800">Förvarning</code> (dagar),
+          <code class="text-[11px] bg-slate-900 px-1.5 py-0.5 rounded border border-slate-800">Avdelning</code>,
+          <code class="text-[11px] bg-slate-900 px-1.5 py-0.5 rounded border border-slate-800">Ansvarig</code>,
+          <code class="text-[11px] bg-slate-900 px-1.5 py-0.5 rounded border border-slate-800">Notering</code>
+        </div>
+        <div class="flex items-center gap-2">
+          <select id="aw-interval-filter" class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1 text-xs text-white">
+            <option value="ALL">Alla intervall</option>
+            <option value="UPCOMING">Endast i förvarning / försenade</option>
+            <option value="Kvartal">Kvartal (var 3:e mån)</option>
+            <option value="Halvår">Halvår (var 6:e mån)</option>
+            <option value="Helår">Helår (var 12:e mån)</option>
+            <option value="Engångs">Engångs</option>
+          </select>
+          <input type="text" id="aw-search-input" placeholder="Sök i årshjul..."
+            class="w-40 sm:w-52 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1 text-xs text-white placeholder-slate-500" />
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <!-- LISTA MED ÅRSHJULSPUNKTER -->
+        <div class="lg:col-span-8 space-y-2">
+          <div id="aw-items-list" class="space-y-2 max-h-[56vh] overflow-y-auto pr-1"></div>
+        </div>
+
+        <!-- LÄGG TILL / REDIGERA ÅRSHJULSPUNKT MANUELLT -->
+        <div class="lg:col-span-4 bg-slate-950/90 border border-slate-800 rounded-xl p-3.5 space-y-2.5 h-fit">
+          <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+            <h4 id="aw-form-title" class="text-xs sm:text-sm font-bold uppercase tracking-wider text-purple-300">Lägg till årshjulspunkt</h4>
+            <span id="aw-auth-badge" class="text-[11px] px-2 py-0.5 rounded bg-slate-800 text-slate-300">Läsläge</span>
+          </div>
+
+          <div id="aw-locked-notice" class="hidden text-xs text-amber-300 bg-amber-950/50 border border-amber-800/70 rounded-lg p-2">
+            Lås upp Mekaniker eller Admin för att importera, lägga till eller bocka av årshjulspunkter.
+            <button type="button" id="btn-aw-unlock-prompt" class="ml-1 underline font-bold text-white">Lås upp</button>
+          </div>
+
+          <div id="aw-form-fields" class="space-y-2">
+            <div>
+              <label for="aw-title-input" class="block text-[11px] font-medium text-slate-400 mb-0.5">Rubrik / Arbete *</label>
+              <input type="text" id="aw-title-input" placeholder="T.ex. SBA-rond & brandsläckare"
+                class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs sm:text-sm text-white focus:outline-none focus:border-purple-500" />
+            </div>
+
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label for="aw-start-date-input" class="block text-[11px] font-medium text-slate-400 mb-0.5">Startdatum *</label>
+                <input type="date" id="aw-start-date-input"
+                  class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white focus:outline-none focus:border-purple-500" />
+              </div>
+              <div>
+                <label for="aw-interval-input" class="block text-[11px] font-medium text-slate-400 mb-0.5">Intervall</label>
+                <select id="aw-interval-input"
+                  class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white focus:outline-none focus:border-purple-500">
+                  <option value="Kvartal">Kvartal (var 3:e mån)</option>
+                  <option value="Halvår">Halvår (var 6:e mån)</option>
+                  <option value="Helår" selected>Helår (var 12:e mån)</option>
+                  <option value="Engångs">Engångs</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label for="aw-lead-days-input" class="block text-[11px] font-medium text-slate-400 mb-0.5">Förvarning (dagar före)</label>
+                <input type="number" id="aw-lead-days-input" min="0" max="365" value="14"
+                  class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-purple-500" />
+              </div>
+              <div>
+                <label for="aw-dept-input" class="block text-[11px] font-medium text-slate-400 mb-0.5">Avdelning / Område</label>
+                <input type="text" id="aw-dept-input" placeholder="T.ex. Fastighet, PVC..."
+                  class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-purple-500" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label for="aw-owner-input" class="block text-[11px] font-medium text-slate-400 mb-0.5">Ansvarig (valfritt)</label>
+                <input type="text" id="aw-owner-input" placeholder="T.ex. LÅA / Extern"
+                  class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-purple-500" />
+              </div>
+              <div>
+                <label for="aw-machine-input" class="block text-[11px] font-medium text-slate-400 mb-0.5">Linje (valfritt)</label>
+                <select id="aw-machine-input"
+                  class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white focus:outline-none focus:border-purple-500">
+                  <option value="">-- Ingen specifik --</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label for="aw-note-input" class="block text-[11px] font-medium text-slate-400 mb-0.5">Notering / Checklista</label>
+              <input type="text" id="aw-note-input" placeholder="T.ex. Kontaktperson, besiktningsorgan..."
+                class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-purple-500" />
+            </div>
+
+            <div class="flex gap-2 pt-1">
+              <button type="button" id="btn-aw-cancel-edit" class="hidden px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-300">Avbryt</button>
+              <button type="button" id="btn-aw-save-item" class="flex-1 py-2 rounded-lg bg-purple-600 hover:bg-purple-500 text-xs font-bold text-white">
+                Spara i årshjul
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL: MORGONFÖRDELNING (IDUS AO) -->
   <div id="morning-ao-modal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 pb-16">
     <div class="bg-slate-900 border border-slate-700 w-full max-w-md max-h-[85vh] overflow-y-auto rounded-2xl p-4 sm:p-5 shadow-2xl space-y-3.5">
@@ -1480,6 +1665,7 @@
     const STORAGE_KEY_MACHINES = "andon_machines_v15";
     const STORAGE_KEY_TOP_BANNER = "andon_top_banner_v1";
     const STORAGE_KEY_CAL_EVENTS = "andon_calendar_events_v1";
+    const STORAGE_KEY_ANNUAL_WHEEL = "andon_annual_wheel_v1";
     const STORAGE_KEY_USER = "andon_last_user_v1";
     const STORAGE_KEY_FB_URL = "andon_firebase_url_v1";
     const STORAGE_KEY_SOUND = "andon_sound_enabled_v1";
@@ -1488,7 +1674,7 @@
     const STORAGE_KEY_ADMIN_PIN = "andon_admin_pin_v1";
     const STORAGE_KEY_MECH_PIN = "andon_mech_pin_v1";
     const STORAGE_KEY_MECH_UNLOCKED = "andon_mech_unlocked_v1";
-    const APP_VERSION = "v1.146";
+    const APP_VERSION = "v1.147";
     const DEFAULT_ADMIN_PIN = "1979";
     const DEFAULT_MECH_PIN = "1234";
     const PIN_HASH_SALT = "andon_pipelife_v2_salt_";
@@ -1520,6 +1706,8 @@
     let machines = [];
     let topBanner = createDefaultTopBanner();
     let calendarEvents = [];
+    let annualWheelItems = [];
+    let editingAnnualId = null;
     let calCompactWeek = false;
     let calViewDate = new Date();
     let calSelectedIso = toIsoDateStr(new Date());
@@ -1718,6 +1906,7 @@
     function isAnyModalOpen() {
       const modalIds = [
         "month-planner-modal",
+        "annual-wheel-modal",
         "top-info-modal",
         "mobile-prio-view-modal",
         "status-modal",
@@ -2343,6 +2532,39 @@
         });
       });
 
+      const windowStart = new Date();
+      windowStart.setMonth(windowStart.getMonth() - 2);
+      const windowEnd = new Date();
+      windowEnd.setMonth(windowEnd.getMonth() + 14);
+      const wStartIso = toIsoDateStr(windowStart);
+      const wEndIso = toIsoDateStr(windowEnd);
+
+      annualWheelItems.forEach(function (aw) {
+        const occs = getAnnualOccurrencesInRange(aw, wStartIso, wEndIso);
+        occs.forEach(function (occIso) {
+          const isDone = Array.isArray(aw.completedDates) && aw.completedDates.indexOf(occIso) !== -1;
+          const meta = [aw.interval];
+          if (aw.dept) meta.push(aw.dept);
+          if (aw.owner) meta.push(`Ansv: ${aw.owner}`);
+          if (aw.note) meta.push(aw.note);
+          if (isDone) meta.push("Markerad klar");
+
+          combined.push({
+            id: `aw-${aw.id}-${occIso}`,
+            annualItemId: aw.id,
+            annualOccDate: occIso,
+            annualDone: isDone,
+            date: occIso,
+            title: `${isDone ? "✅" : "🔄"} ${aw.title}`,
+            category: `Årshjul (${aw.interval})`,
+            machineId: aw.machineId || "",
+            note: meta.join(" • "),
+            readonly: true,
+            isAnnualWheel: true
+          });
+        });
+      });
+
       return combined.sort(function (a, b) {
         return String(a.date || "").localeCompare(String(b.date || ""));
       });
@@ -2565,7 +2787,7 @@
       lastLocalSaveAt = Date.now();
       const targets = Array.isArray(sections) && sections.length > 0
         ? sections
-        : ["machines", "topBanner", "calendarEvents", "resolvedLog"];
+        : ["machines", "topBanner", "calendarEvents", "annualWheel", "resolvedLog"];
       if (targets.indexOf("machines") !== -1) {
         localStorage.setItem(STORAGE_KEY_MACHINES, JSON.stringify(machines));
       }
@@ -2574,6 +2796,9 @@
       }
       if (targets.indexOf("calendarEvents") !== -1) {
         localStorage.setItem(STORAGE_KEY_CAL_EVENTS, JSON.stringify(calendarEvents));
+      }
+      if (targets.indexOf("annualWheel") !== -1) {
+        localStorage.setItem(STORAGE_KEY_ANNUAL_WHEEL, JSON.stringify(annualWheelItems));
       }
       if (targets.indexOf("resolvedLog") !== -1) {
         localStorage.setItem(STORAGE_KEY_RESOLVED, JSON.stringify(resolvedLog));
@@ -2729,6 +2954,17 @@
               changed = true;
             }
           }
+          if (Array.isArray(data.annualWheel)) {
+            const sanitizedAw = sanitizeAnnualWheelItems(data.annualWheel);
+            if (JSON.stringify(sanitizedAw) !== JSON.stringify(annualWheelItems)) {
+              annualWheelItems = sanitizedAw;
+              localStorage.setItem(STORAGE_KEY_ANNUAL_WHEEL, JSON.stringify(annualWheelItems));
+              changed = true;
+              if (!document.getElementById("annual-wheel-modal").classList.contains("hidden")) {
+                renderAnnualWheelModal();
+              }
+            }
+          }
           if (Array.isArray(data.technicians) && data.technicians.length > 0) {
             const cleanTechs = data.technicians.map(function (t) { return String(t || "").trim(); }).filter(Boolean);
             if (cleanTechs.length > 0 && JSON.stringify(cleanTechs) !== JSON.stringify(technicians)) {
@@ -2789,7 +3025,7 @@
       }
       isPushing = true;
       const sectionsToSync = forceFull || dirtySections.size === 0
-        ? ["machines", "topBanner", "calendarEvents", "spareParts", "technicians", "resolvedLog", "pins"]
+        ? ["machines", "topBanner", "calendarEvents", "annualWheel", "spareParts", "technicians", "resolvedLog", "pins"]
         : Array.from(dirtySections);
       const machineIdsSnapshot = Array.from(dirtyMachineIds);
       dirtySections.clear();
@@ -2814,6 +3050,7 @@
         }
         if (sectionsToSync.indexOf("topBanner") !== -1) payload.topBanner = topBanner;
         if (sectionsToSync.indexOf("calendarEvents") !== -1) payload.calendarEvents = calendarEvents;
+        if (sectionsToSync.indexOf("annualWheel") !== -1) payload.annualWheel = annualWheelItems;
         if (sectionsToSync.indexOf("spareParts") !== -1) payload.spareParts = spareParts;
         if (sectionsToSync.indexOf("technicians") !== -1) payload.technicians = technicians;
         if (sectionsToSync.indexOf("resolvedLog") !== -1) payload.resolvedLog = resolvedLog;
@@ -3267,11 +3504,781 @@
         .sort(function (a, b) { return a.date.localeCompare(b.date); });
     }
 
+
+    function normalizeAnnualInterval(rawVal) {
+      const s = String(rawVal || "").trim().toLowerCase();
+      if (!s) return "Helår";
+      if (s.indexOf("kvart") !== -1 || s === "q" || s === "3" || s === "3m" || s === "quarterly") return "Kvartal";
+      if (s.indexOf("halv") !== -1 || s === "6" || s === "6m" || s === "semi" || s === "biannual") return "Halvår";
+      if (s.indexOf("eng") !== -1 || s.indexOf("once") !== -1 || s === "nej" || s === "no" || s === "0") return "Engångs";
+      return "Helår";
+    }
+
+    function parseFlexibleDateToIso(rawVal) {
+      if (rawVal === null || rawVal === undefined || rawVal === "") return "";
+      if (rawVal instanceof Date && !Number.isNaN(rawVal.getTime())) {
+        return toIsoDateStr(rawVal);
+      }
+      if (typeof rawVal === "number" && Number.isFinite(rawVal) && rawVal > 20000 && rawVal < 90000) {
+        // Excel serial date
+        const utcMs = Math.round((rawVal - 25569) * 86400 * 1000);
+        const d = new Date(utcMs);
+        if (!Number.isNaN(d.getTime())) {
+          const y = d.getUTCFullYear();
+          const m = String(d.getUTCMonth() + 1).padStart(2, "0");
+          const day = String(d.getUTCDate()).padStart(2, "0");
+          return `${y}-${m}-${day}`;
+        }
+      }
+      const str = String(rawVal).trim();
+      if (/^\d{4}-\d{2}-\d{2}/.test(str)) return str.slice(0, 10);
+      const slashMatch = str.match(/^(\d{4})\/(\d{1,2})\/(\d{1,2})$/);
+      if (slashMatch) {
+        return `${slashMatch[1]}-${slashMatch[2].padStart(2, "0")}-${slashMatch[3].padStart(2, "0")}`;
+      }
+      const svMatch = str.match(/^(\d{1,2})[\.\/-](\d{1,2})[\.\/-](\d{4})$/);
+      if (svMatch) {
+        return `${svMatch[3]}-${svMatch[2].padStart(2, "0")}-${svMatch[1].padStart(2, "0")}`;
+      }
+      const mmddMatch = str.match(/^(\d{1,2})[\/-](\d{1,2})$/);
+      if (mmddMatch) {
+        const yr = new Date().getFullYear();
+        return `${yr}-${mmddMatch[1].padStart(2, "0")}-${mmddMatch[2].padStart(2, "0")}`;
+      }
+      return "";
+    }
+
+    function sanitizeAnnualWheelItems(rawList) {
+      if (!Array.isArray(rawList)) return [];
+      return rawList
+        .filter(function (item) { return item && item.title && item.startDate; })
+        .map(function (item, idx) {
+          const iso = parseFlexibleDateToIso(item.startDate);
+          if (!iso) return null;
+          const leadNum = Number(item.leadDays);
+          const completed = Array.isArray(item.completedDates)
+            ? item.completedDates.map(function (d) { return String(d || "").slice(0, 10); }).filter(Boolean)
+            : [];
+          return {
+            id: String(item.id || `aw-${idx}-${Date.now()}`),
+            title: String(item.title || "").trim(),
+            startDate: iso,
+            interval: normalizeAnnualInterval(item.interval),
+            leadDays: Number.isFinite(leadNum) && leadNum >= 0 ? Math.min(365, Math.floor(leadNum)) : 14,
+            dept: String(item.dept || "Fastighet").trim(),
+            owner: String(item.owner || "").trim(),
+            machineId: String(item.machineId || "").trim(),
+            note: String(item.note || "").trim(),
+            completedDates: Array.from(new Set(completed))
+          };
+        })
+        .filter(Boolean);
+    }
+
+    function addMonthsClampedIso(baseIso, monthsToAdd) {
+      const parts = baseIso.split("-").map(Number);
+      if (parts.length !== 3) return baseIso;
+      const startYear = parts[0];
+      const startMonthIdx = parts[1] - 1;
+      const startDay = parts[2];
+      const totalMonths = startMonthIdx + monthsToAdd;
+      const targetYear = startYear + Math.floor(totalMonths / 12);
+      const targetMonthIdx = ((totalMonths % 12) + 12) % 12;
+      const maxDayInTarget = new Date(targetYear, targetMonthIdx + 1, 0).getDate();
+      const clampedDay = Math.min(startDay, maxDayInTarget);
+      return `${targetYear}-${String(targetMonthIdx + 1).padStart(2, "0")}-${String(clampedDay).padStart(2, "0")}`;
+    }
+
+    function getAnnualOccurrencesInRange(item, rangeStartIso, rangeEndIso) {
+      if (!item || !item.startDate) return [];
+      const results = [];
+      if (item.interval === "Engångs") {
+        if (item.startDate >= rangeStartIso && item.startDate <= rangeEndIso) {
+          results.push(item.startDate);
+        }
+        return results;
+      }
+      const stepMonths = item.interval === "Kvartal" ? 3 : (item.interval === "Halvår" ? 6 : 12);
+      const baseParts = item.startDate.split("-").map(Number);
+      const startParts = rangeStartIso.split("-").map(Number);
+      const diffMonthsApprox = (startParts[0] - baseParts[0]) * 12 + (startParts[1] - baseParts[1]);
+      let k = Math.max(0, Math.floor(diffMonthsApprox / stepMonths) - 1);
+      for (let guard = 0; guard < 120; guard += 1) {
+        const occIso = addMonthsClampedIso(item.startDate, k * stepMonths);
+        if (occIso > rangeEndIso) break;
+        if (occIso >= rangeStartIso && occIso >= item.startDate) {
+          results.push(occIso);
+        }
+        k += 1;
+      }
+      return results;
+    }
+
+    function diffDaysIso(fromIso, toIso) {
+      const a = parseIsoDateLocal(fromIso);
+      const b = parseIsoDateLocal(toIso);
+      return Math.round((b.getTime() - a.getTime()) / 86400000);
+    }
+
+    function getUpcomingAnnualAlerts(refDate) {
+      const now = refDate || new Date();
+      const todayIso = toIsoDateStr(now);
+      const pastWindow = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 30);
+      const futureWindow = new Date(now.getFullYear() + 1, now.getMonth(), now.getDate());
+      const startIso = toIsoDateStr(pastWindow);
+      const endIso = toIsoDateStr(futureWindow);
+
+      const alerts = [];
+      annualWheelItems.forEach(function (item) {
+        const occs = getAnnualOccurrencesInRange(item, startIso, endIso);
+        occs.forEach(function (occIso) {
+          if (Array.isArray(item.completedDates) && item.completedDates.indexOf(occIso) !== -1) return;
+          const daysLeft = diffDaysIso(todayIso, occIso);
+          const lead = Number(item.leadDays) || 0;
+          if (daysLeft <= lead && daysLeft >= -30) {
+            alerts.push({
+              item: item,
+              date: occIso,
+              daysLeft: daysLeft,
+              isOverdue: daysLeft < 0,
+              isToday: daysLeft === 0
+            });
+          }
+        });
+      });
+
+      return alerts.sort(function (a, b) {
+        return a.daysLeft - b.daysLeft;
+      });
+    }
+
+    function toggleAnnualOccurrenceDone(itemId, occIso) {
+      if (!mechUnlocked && !adminUnlocked) {
+        requireAuth("MECH", function () { toggleAnnualOccurrenceDone(itemId, occIso); });
+        return;
+      }
+      const item = annualWheelItems.find(function (x) { return x.id === itemId; });
+      if (!item) return;
+      if (!Array.isArray(item.completedDates)) item.completedDates = [];
+      const idx = item.completedDates.indexOf(occIso);
+      const wasDone = idx !== -1;
+      if (wasDone) {
+        item.completedDates.splice(idx, 1);
+      } else {
+        item.completedDates.push(occIso);
+      }
+      saveLocal(["annualWheel"]);
+      render();
+      if (!document.getElementById("annual-wheel-modal").classList.contains("hidden")) {
+        renderAnnualWheelModal();
+      }
+      if (!document.getElementById("month-planner-modal").classList.contains("hidden")) {
+        renderMonthPlanner();
+      }
+      showUndoToast(
+        wasDone ? `Återställde "${item.title}" (${occIso})` : `Årshjulspunkten "${item.title}" markerad klar för ${occIso}`,
+        null
+      );
+    }
+
+    function promoteAnnualToCalendarEvent(itemId, occIso) {
+      if (!mechUnlocked && !adminUnlocked) {
+        requireAuth("MECH", function () { promoteAnnualToCalendarEvent(itemId, occIso); });
+        return;
+      }
+      const item = annualWheelItems.find(function (x) { return x.id === itemId; });
+      if (!item) return;
+      const noteParts = [`Årshjul (${item.interval})`];
+      if (item.dept) noteParts.push(item.dept);
+      if (item.owner) noteParts.push(`Ansvarig: ${item.owner}`);
+      if (item.note) noteParts.push(item.note);
+
+      calendarEvents.push({
+        id: `cal-aw-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+        title: `🔄 ${item.title}`,
+        date: occIso,
+        category: item.dept === "Fastighet" ? "Fastighet" : "Underhåll",
+        machineId: item.machineId || "",
+        note: noteParts.join(" • ")
+      });
+      calendarEvents = sanitizeCalendarEvents(calendarEvents);
+      saveLocal(["calendarEvents"]);
+      render();
+      if (!document.getElementById("month-planner-modal").classList.contains("hidden")) {
+        renderMonthPlanner();
+      }
+      showUndoToast(`Lade in "${item.title}" som planerat jobb ${occIso}`, null);
+    }
+
+    function renderAnnualWheelBanner() {
+      const box = document.getElementById("annual-wheel-alert-box");
+      const listEl = document.getElementById("annual-wheel-alert-list");
+      const countEl = document.getElementById("annual-wheel-alert-count");
+      const pillEl = document.getElementById("annual-wheel-upcoming-pill");
+      if (!box || !listEl) return;
+
+      const alerts = getUpcomingAnnualAlerts(new Date());
+      if (pillEl) {
+        pillEl.textContent = String(alerts.length);
+        pillEl.classList.toggle("hidden", alerts.length === 0);
+      }
+
+      if (alerts.length === 0) {
+        box.classList.add("hidden");
+        listEl.replaceChildren();
+        return;
+      }
+
+      box.classList.remove("hidden");
+      if (countEl) countEl.textContent = `${alerts.length} kommande`;
+      listEl.replaceChildren();
+
+      alerts.slice(0, 6).forEach(function (al) {
+        const it = al.item;
+        const cardCls = al.isOverdue
+          ? "bg-red-950/60 border border-red-700/80 rounded-lg p-2.5 flex flex-col justify-between gap-1.5"
+          : (al.isToday
+            ? "bg-amber-950/60 border border-amber-600/80 rounded-lg p-2.5 flex flex-col justify-between gap-1.5"
+            : "bg-slate-950/90 border border-purple-700/60 rounded-lg p-2.5 flex flex-col justify-between gap-1.5");
+
+        const card = createEl("div", cardCls);
+        const topRow = createEl("div", "flex items-center justify-between gap-1.5");
+        const leftBadges = createEl("div", "flex items-center gap-1 flex-wrap");
+
+        const dueLabel = al.isOverdue
+          ? `⚠️ Försenad ${Math.abs(al.daysLeft)} d`
+          : (al.isToday ? "⏰ Idag" : `Om ${al.daysLeft} d (${formatShortSvDate(al.date)})`);
+        const dueCls = al.isOverdue
+          ? "text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-red-600 text-white"
+          : (al.isToday
+            ? "text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-amber-500 text-slate-950"
+            : "text-[10px] font-bold px-1.5 py-0.5 rounded bg-purple-950 text-purple-200 border border-purple-700/70");
+        leftBadges.appendChild(createEl("span", dueCls, dueLabel));
+        leftBadges.appendChild(createEl("span", "text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700", it.interval));
+        if (it.dept) {
+          leftBadges.appendChild(createEl("span", "text-[10px] font-semibold text-indigo-300", it.dept));
+        }
+        topRow.appendChild(leftBadges);
+
+        const doneBtn = createEl("button", "px-2 py-0.5 rounded bg-emerald-950 hover:bg-emerald-900 border border-emerald-700/70 text-[10px] font-bold text-emerald-300 shrink-0", "✓ Klar");
+        doneBtn.type = "button";
+        doneBtn.title = "Markera utförd för denna period";
+        doneBtn.addEventListener("click", function () {
+          toggleAnnualOccurrenceDone(it.id, al.date);
+        });
+        topRow.appendChild(doneBtn);
+        card.appendChild(topRow);
+
+        card.appendChild(createEl("div", "text-xs font-bold text-white leading-snug", it.title));
+
+        const metaParts = [];
+        if (it.owner) metaParts.push(`Ansv: ${it.owner}`);
+        if (it.note) metaParts.push(it.note);
+        if (metaParts.length > 0) {
+          card.appendChild(createEl("div", "text-[11px] text-slate-400 truncate", metaParts.join(" • ")));
+        }
+
+        listEl.appendChild(card);
+      });
+    }
+
+    function populateAnnualMachineOptions() {
+      const sel = document.getElementById("aw-machine-input");
+      if (!sel) return;
+      const prev = sel.value;
+      while (sel.options.length > 1) sel.remove(1);
+      machines.forEach(function (m) {
+        const opt = document.createElement("option");
+        opt.value = m.id;
+        opt.textContent = `${m.dept} – ${m.name}`;
+        sel.appendChild(opt);
+      });
+      if (prev) sel.value = prev;
+    }
+
+    function resetAnnualForm() {
+      editingAnnualId = null;
+      document.getElementById("aw-form-title").textContent = "Lägg till årshjulspunkt";
+      document.getElementById("aw-title-input").value = "";
+      document.getElementById("aw-start-date-input").value = toIsoDateStr(new Date());
+      document.getElementById("aw-interval-input").value = "Helår";
+      document.getElementById("aw-lead-days-input").value = "14";
+      document.getElementById("aw-dept-input").value = "Fastighet";
+      document.getElementById("aw-owner-input").value = "";
+      populateAnnualMachineOptions();
+      document.getElementById("aw-machine-input").value = "";
+      document.getElementById("aw-note-input").value = "";
+      document.getElementById("btn-aw-save-item").textContent = "Spara i årshjul";
+      document.getElementById("btn-aw-cancel-edit").classList.add("hidden");
+    }
+
+    function openAnnualWheelModal() {
+      resetAnnualForm();
+      renderAnnualWheelModal();
+      document.getElementById("annual-wheel-modal").classList.remove("hidden");
+    }
+
+    function closeAnnualWheelModal() {
+      editingAnnualId = null;
+      document.getElementById("annual-wheel-modal").classList.add("hidden");
+      flushDeferredSyncIfReady();
+    }
+
+    function startEditAnnualItem(itemId) {
+      if (!mechUnlocked && !adminUnlocked) {
+        requireAuth("MECH", function () { startEditAnnualItem(itemId); });
+        return;
+      }
+      const it = annualWheelItems.find(function (x) { return x.id === itemId; });
+      if (!it) return;
+      editingAnnualId = it.id;
+      document.getElementById("aw-form-title").textContent = "Redigera årshjulspunkt";
+      document.getElementById("aw-title-input").value = it.title;
+      document.getElementById("aw-start-date-input").value = it.startDate;
+      document.getElementById("aw-interval-input").value = it.interval;
+      document.getElementById("aw-lead-days-input").value = String(it.leadDays);
+      document.getElementById("aw-dept-input").value = it.dept || "";
+      document.getElementById("aw-owner-input").value = it.owner || "";
+      populateAnnualMachineOptions();
+      document.getElementById("aw-machine-input").value = it.machineId || "";
+      document.getElementById("aw-note-input").value = it.note || "";
+      document.getElementById("btn-aw-save-item").textContent = "Spara ändring";
+      document.getElementById("btn-aw-cancel-edit").classList.remove("hidden");
+    }
+
+    function saveAnnualWheelItem() {
+      if (!mechUnlocked && !adminUnlocked) {
+        requireAuth("MECH", function () { saveAnnualWheelItem(); });
+        return;
+      }
+      const title = document.getElementById("aw-title-input").value.trim();
+      const startDate = document.getElementById("aw-start-date-input").value.trim();
+      const interval = normalizeAnnualInterval(document.getElementById("aw-interval-input").value);
+      const leadDays = Math.max(0, Math.min(365, parseInt(document.getElementById("aw-lead-days-input").value, 10) || 0));
+      const dept = document.getElementById("aw-dept-input").value.trim() || "Fastighet";
+      const owner = document.getElementById("aw-owner-input").value.trim();
+      const machineId = document.getElementById("aw-machine-input").value;
+      const note = document.getElementById("aw-note-input").value.trim();
+
+      if (!title || !startDate) return;
+
+      if (editingAnnualId) {
+        const existing = annualWheelItems.find(function (x) { return x.id === editingAnnualId; });
+        if (existing) {
+          existing.title = title;
+          existing.startDate = startDate;
+          existing.interval = interval;
+          existing.leadDays = leadDays;
+          existing.dept = dept;
+          existing.owner = owner;
+          existing.machineId = machineId;
+          existing.note = note;
+        }
+      } else {
+        annualWheelItems.push({
+          id: `aw-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+          title: title,
+          startDate: startDate,
+          interval: interval,
+          leadDays: leadDays,
+          dept: dept,
+          owner: owner,
+          machineId: machineId,
+          note: note,
+          completedDates: []
+        });
+      }
+
+      annualWheelItems = sanitizeAnnualWheelItems(annualWheelItems);
+      saveLocal(["annualWheel"]);
+      resetAnnualForm();
+      render();
+      renderAnnualWheelModal();
+      showUndoToast("Årshjul sparat", null);
+    }
+
+    async function deleteAnnualWheelItem(itemId) {
+      if (!mechUnlocked && !adminUnlocked) {
+        requireAuth("MECH", function () { deleteAnnualWheelItem(itemId); });
+        return;
+      }
+      const it = annualWheelItems.find(function (x) { return x.id === itemId; });
+      if (!it) return;
+      const ok = await showAppDialog({
+        title: "Ta bort årshjulspunkt?",
+        message: `Vill du ta bort "${it.title}" (${it.interval}) från årshjulet?`,
+        confirmText: "Ta bort",
+        cancelText: "Avbryt",
+        danger: true
+      });
+      if (!ok) return;
+      annualWheelItems = annualWheelItems.filter(function (x) { return x.id !== itemId; });
+      if (editingAnnualId === itemId) resetAnnualForm();
+      saveLocal(["annualWheel"]);
+      render();
+      renderAnnualWheelModal();
+      showUndoToast("Årshjulspunkt borttagen", null);
+    }
+
+    function getNextOccurrenceInfoForItem(item, todayIso) {
+      const pastIso = addMonthsClampedIso(todayIso, -1);
+      const futureIso = addMonthsClampedIso(todayIso, 15);
+      const occs = getAnnualOccurrencesInRange(item, pastIso, futureIso);
+      for (let i = 0; i < occs.length; i += 1) {
+        const occ = occs[i];
+        const isDone = Array.isArray(item.completedDates) && item.completedDates.indexOf(occ) !== -1;
+        if (!isDone && occ >= pastIso) {
+          return { date: occ, daysLeft: diffDaysIso(todayIso, occ), done: false };
+        }
+      }
+      if (occs.length > 0) {
+        const last = occs[occs.length - 1];
+        return { date: last, daysLeft: diffDaysIso(todayIso, last), done: true };
+      }
+      return { date: item.startDate, daysLeft: diffDaysIso(todayIso, item.startDate), done: false };
+    }
+
+    function renderAnnualWheelModal() {
+      const canWrite = mechUnlocked || adminUnlocked;
+      const badge = document.getElementById("aw-auth-badge");
+      const lockedBox = document.getElementById("aw-locked-notice");
+      const formFields = document.getElementById("aw-form-fields");
+      const totalBadge = document.getElementById("aw-total-badge");
+      if (totalBadge) totalBadge.textContent = `${annualWheelItems.length} punkter`;
+
+      if (canWrite) {
+        badge.textContent = adminUnlocked ? "Admin" : "Mekaniker";
+        badge.className = "text-[11px] px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-700/70";
+        lockedBox.classList.add("hidden");
+        formFields.classList.remove("opacity-50", "pointer-events-none");
+      } else {
+        badge.textContent = "Läsläge";
+        badge.className = "text-[11px] px-2 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-700/70";
+        lockedBox.classList.remove("hidden");
+        formFields.classList.add("opacity-50", "pointer-events-none");
+      }
+
+      const listEl = document.getElementById("aw-items-list");
+      if (!listEl) return;
+      listEl.replaceChildren();
+
+      const intervalFilter = (document.getElementById("aw-interval-filter")?.value || "ALL");
+      const query = (document.getElementById("aw-search-input")?.value || "").trim().toLowerCase();
+      const todayIso = toIsoDateStr(new Date());
+
+      const enriched = annualWheelItems.map(function (it) {
+        const nextInfo = getNextOccurrenceInfoForItem(it, todayIso);
+        const inWarning = !nextInfo.done && nextInfo.daysLeft <= (Number(it.leadDays) || 0);
+        return { item: it, next: nextInfo, inWarning: inWarning };
+      }).filter(function (row) {
+        if (intervalFilter === "UPCOMING" && !row.inWarning) return false;
+        if (intervalFilter !== "ALL" && intervalFilter !== "UPCOMING" && row.item.interval !== intervalFilter) return false;
+        if (!query) return true;
+        const hay = `${row.item.title} ${row.item.dept} ${row.item.owner} ${row.item.interval} ${row.item.note}`.toLowerCase();
+        return hay.indexOf(query) !== -1;
+      }).sort(function (a, b) {
+        return a.next.date.localeCompare(b.next.date);
+      });
+
+      if (enriched.length === 0) {
+        listEl.appendChild(createEl("div", "bg-slate-950/80 border border-slate-800 rounded-xl p-6 text-center text-xs text-slate-400",
+          annualWheelItems.length === 0
+            ? "Inga årshjulspunkter inlagda ännu. Ladda ner Excel-mallen, fyll i era kvartals-, halvårs- och helårsarbeten och importera – eller lägg till direkt till höger."
+            : "Inga årshjulspunkter matchar valt filter."
+        ));
+        return;
+      }
+
+      enriched.forEach(function (row) {
+        const it = row.item;
+        const nx = row.next;
+        const card = createEl("div", row.inWarning
+          ? "bg-purple-950/35 border border-purple-700/70 rounded-xl p-3 space-y-1.5"
+          : "bg-slate-950/90 border border-slate-800 rounded-xl p-3 space-y-1.5"
+        );
+
+        const top = createEl("div", "flex flex-wrap items-center justify-between gap-2");
+        const badges = createEl("div", "flex flex-wrap items-center gap-1.5");
+
+        const intCls = it.interval === "Kvartal"
+          ? "bg-sky-950 text-sky-300 border-sky-700/70"
+          : (it.interval === "Halvår"
+            ? "bg-amber-950 text-amber-300 border-amber-700/70"
+            : (it.interval === "Helår"
+              ? "bg-purple-950 text-purple-200 border-purple-700/70"
+              : "bg-slate-800 text-slate-300 border-slate-700"));
+        badges.appendChild(createEl("span", `text-[10px] font-bold px-2 py-0.5 rounded border ${intCls}`, it.interval));
+        badges.appendChild(createEl("span", "text-[11px] font-mono font-semibold text-slate-200", `Nästa: ${nx.date}`));
+
+        if (nx.done) {
+          badges.appendChild(createEl("span", "text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-700/70", "✓ Klar"));
+        } else if (nx.daysLeft < 0) {
+          badges.appendChild(createEl("span", "text-[10px] font-bold px-1.5 py-0.5 rounded bg-red-600 text-white", `Försenad ${Math.abs(nx.daysLeft)} d`));
+        } else if (nx.daysLeft === 0) {
+          badges.appendChild(createEl("span", "text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-500 text-slate-950", "Idag"));
+        } else {
+          badges.appendChild(createEl("span", "text-[10px] text-slate-400", `(om ${nx.daysLeft} d, varning ${it.leadDays} d före)`));
+        }
+
+        if (it.dept) {
+          badges.appendChild(createEl("span", "text-[10px] font-semibold px-1.5 py-0.5 rounded bg-indigo-950 text-indigo-300 border border-indigo-800/70", it.dept));
+        }
+        top.appendChild(badges);
+
+        if (canWrite) {
+          const actions = createEl("div", "flex items-center gap-1 flex-wrap");
+          const doneBtn = createEl("button", nx.done
+            ? "px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[11px] text-slate-300"
+            : "px-2 py-0.5 rounded bg-emerald-950 hover:bg-emerald-900 border border-emerald-700/70 text-[11px] font-semibold text-emerald-300",
+            nx.done ? "Ångra klar" : "✓ Markera klar"
+          );
+          doneBtn.type = "button";
+          doneBtn.addEventListener("click", function () { toggleAnnualOccurrenceDone(it.id, nx.date); });
+
+          const calBtn = createEl("button", "px-2 py-0.5 rounded bg-indigo-950 hover:bg-indigo-900 border border-indigo-700/70 text-[11px] text-indigo-200", "+ Kalenderjobb");
+          calBtn.type = "button";
+          calBtn.addEventListener("click", function () { promoteAnnualToCalendarEvent(it.id, nx.date); });
+
+          const editBtn = createEl("button", "px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[11px] text-slate-200", "Ändra");
+          editBtn.type = "button";
+          editBtn.addEventListener("click", function () { startEditAnnualItem(it.id); });
+
+          const delBtn = createEl("button", "px-2 py-0.5 rounded bg-red-950 hover:bg-red-900 text-[11px] text-red-300", "Ta bort");
+          delBtn.type = "button";
+          delBtn.addEventListener("click", function () { deleteAnnualWheelItem(it.id); });
+
+          actions.appendChild(doneBtn);
+          actions.appendChild(calBtn);
+          actions.appendChild(editBtn);
+          actions.appendChild(delBtn);
+          top.appendChild(actions);
+        }
+
+        card.appendChild(top);
+        card.appendChild(createEl("div", "text-xs sm:text-sm font-bold text-white", it.title));
+
+        const sub = [];
+        sub.push(`Start: ${it.startDate}`);
+        if (it.owner) sub.push(`Ansvarig: ${it.owner}`);
+        if (it.machineId) {
+          const mm = machines.find(function (m) { return m.id === it.machineId; });
+          if (mm) sub.push(`Linje: ${mm.dept} ${mm.name}`);
+        }
+        if (it.note) sub.push(it.note);
+        card.appendChild(createEl("div", "text-xs text-slate-400", sub.join(" • ")));
+
+        listEl.appendChild(card);
+      });
+    }
+
+    function downloadAnnualWheelTemplate() {
+      const sampleRows = [
+        {
+          Rubrik: "SBA-rond & brandsläckare",
+          Startdatum: "2027-01-15",
+          Intervall: "Kvartal",
+          Forvarning: 14,
+          Avdelning: "Fastighet",
+          Ansvarig: "LÅA",
+          Notering: "Kontrollera tryckmätare, nödutgångar och rökluckor"
+        },
+        {
+          Rubrik: "Byte ventilationsfilter produktion",
+          Startdatum: "2027-03-01",
+          Intervall: "Halvår",
+          Forvarning: 21,
+          Avdelning: "Fastighet",
+          Ansvarig: "Extern",
+          Notering: "Beställ filter i god tid före byte"
+        },
+        {
+          Rubrik: "Årlig besiktning traverser & lyftdon",
+          Startdatum: "2027-05-10",
+          Intervall: "Helår",
+          Forvarning: 30,
+          Avdelning: "Verkstad",
+          Ansvarig: "Extern",
+          Notering: "Boka ackrediterat besiktningsorgan"
+        },
+        {
+          Rubrik: "Rengöring kyltorn & kylvattensystem",
+          Startdatum: "2027-07-12",
+          Intervall: "Helår",
+          Forvarning: 30,
+          Avdelning: "Formsprutning",
+          Ansvarig: "HCa",
+          Notering: "Genomförs under semesterstopp"
+        }
+      ];
+
+      if (window.XLSX && window.XLSX.utils) {
+        const ws = window.XLSX.utils.json_to_sheet(sampleRows);
+        ws["!cols"] = [
+          { wch: 36 },
+          { wch: 14 },
+          { wch: 12 },
+          { wch: 12 },
+          { wch: 16 },
+          { wch: 14 },
+          { wch: 44 }
+        ];
+        const wb = window.XLSX.utils.book_new();
+        window.XLSX.utils.book_append_sheet(wb, ws, "Årshjul");
+        window.XLSX.writeFile(wb, "arshjul-mall.xlsx");
+        showUndoToast("Excel-mall (arshjul-mall.xlsx) nedladdad", null);
+      } else {
+        const csvLines = ["Rubrik;Startdatum;Intervall;Forvarning;Avdelning;Ansvarig;Notering"];
+        sampleRows.forEach(function (r) {
+          csvLines.push([r.Rubrik, r.Startdatum, r.Intervall, r.Forvarning, r.Avdelning, r.Ansvarig, r.Notering].join(";"));
+        });
+        const blob = new Blob(["\uFEFF" + csvLines.join("\n")], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "arshjul-mall.csv";
+        a.click();
+        URL.revokeObjectURL(url);
+        showUndoToast("CSV-mall nedladdad", null);
+      }
+    }
+
+    function exportAnnualWheelExcel() {
+      const rows = annualWheelItems.map(function (it) {
+        return {
+          Rubrik: it.title,
+          Startdatum: it.startDate,
+          Intervall: it.interval,
+          Forvarning: it.leadDays,
+          Avdelning: it.dept,
+          Ansvarig: it.owner,
+          Notering: it.note
+        };
+      });
+      if (window.XLSX && window.XLSX.utils) {
+        const ws = window.XLSX.utils.json_to_sheet(rows.length > 0 ? rows : [{ Rubrik: "", Startdatum: "", Intervall: "Helår", Forvarning: 14, Avdelning: "", Ansvarig: "", Notering: "" }]);
+        const wb = window.XLSX.utils.book_new();
+        window.XLSX.utils.book_append_sheet(wb, ws, "Årshjul");
+        window.XLSX.writeFile(wb, `arshjul-export-${toIsoDateStr(new Date())}.xlsx`);
+        showUndoToast("Årshjul exporterat till Excel", null);
+      }
+    }
+
+    function pickRowField(rowObj, candidateKeys) {
+      const keys = Object.keys(rowObj || {});
+      for (let i = 0; i < candidateKeys.length; i += 1) {
+        const target = candidateKeys[i].toLowerCase();
+        for (let j = 0; j < keys.length; j += 1) {
+          const cleanKey = keys[j].toLowerCase().replace(/[^a-zåäö0-9]/g, "");
+          if (cleanKey === target || cleanKey.indexOf(target) !== -1) {
+            const val = rowObj[keys[j]];
+            if (val !== undefined && val !== null && String(val).trim() !== "") return val;
+          }
+        }
+      }
+      return "";
+    }
+
+    async function handleAnnualWheelFileImport(event) {
+      const file = event.target.files && event.target.files[0];
+      event.target.value = "";
+      if (!file) return;
+      if (!mechUnlocked && !adminUnlocked) {
+        requireAuth("MECH", function () {});
+        return;
+      }
+
+      try {
+        let rawRows = [];
+        if (window.XLSX && window.XLSX.read) {
+          const buf = await file.arrayBuffer();
+          const wb = window.XLSX.read(buf, { type: "array", cellDates: true });
+          const firstSheet = wb.SheetNames[0];
+          rawRows = window.XLSX.utils.sheet_to_json(wb.Sheets[firstSheet], { defval: "" });
+        } else {
+          const text = await file.text();
+          const lines = text.split(/\r?\n/).filter(Boolean);
+          if (lines.length > 1) {
+            const sep = lines[0].indexOf(";") !== -1 ? ";" : ",";
+            const headers = lines[0].split(sep).map(function (h) { return h.trim(); });
+            for (let i = 1; i < lines.length; i += 1) {
+              const cols = lines[i].split(sep);
+              const obj = {};
+              headers.forEach(function (h, idx) { obj[h] = (cols[idx] || "").trim(); });
+              rawRows.push(obj);
+            }
+          }
+        }
+
+        const imported = [];
+        rawRows.forEach(function (r, idx) {
+          const title = String(pickRowField(r, ["rubrik", "arbete", "aktivitet", "namn", "title", "uppgift"]) || "").trim();
+          const rawDate = pickRowField(r, ["startdatum", "datum", "date", "start"]);
+          const startDate = parseFlexibleDateToIso(rawDate);
+          if (!title || !startDate) return;
+          const interval = normalizeAnnualInterval(pickRowField(r, ["intervall", "period", "frekvens", "interval", "aterkommande"]));
+          const leadRaw = Number(pickRowField(r, ["forvarning", "förvarning", "dagar", "varning", "lead"]));
+          const leadDays = Number.isFinite(leadRaw) && leadRaw >= 0 ? Math.min(365, Math.floor(leadRaw)) : (interval === "Helår" ? 30 : 14);
+          const dept = String(pickRowField(r, ["avdelning", "omrade", "område", "dept", "kategori"]) || "Fastighet").trim();
+          const owner = String(pickRowField(r, ["ansvarig", "signatur", "owner", "utförare"]) || "").trim();
+          const note = String(pickRowField(r, ["notering", "anteckning", "kommentar", "note", "beskrivning"]) || "").trim();
+
+          imported.push({
+            id: `aw-imp-${Date.now()}-${idx}`,
+            title: title,
+            startDate: startDate,
+            interval: interval,
+            leadDays: leadDays,
+            dept: dept,
+            owner: owner,
+            machineId: "",
+            note: note,
+            completedDates: []
+          });
+        });
+
+        if (imported.length === 0) {
+          await showAppDialog({
+            title: "Inga giltiga rader hittades",
+            message: "Kontrollera att Excel-filen har kolumnerna Rubrik och Startdatum (t.ex. 2027-01-15) samt valfritt Intervall (Kvartal, Halvår, Helår).",
+            confirmText: "Stäng",
+            alertOnly: true
+          });
+          return;
+        }
+
+        const replaceAll = annualWheelItems.length > 0 ? await showAppDialog({
+          title: `Importera ${imported.length} årshjulspunkter`,
+          message: `Hittade ${imported.length} giltiga rader i "${file.name}". Vill du ersätta befintligt årshjul (${annualWheelItems.length} st) eller lägga till dem i listan?`,
+          confirmText: "Ersätt befintliga",
+          cancelText: "Lägg till (slå ihop)"
+        }) : true;
+
+        if (replaceAll) {
+          annualWheelItems = sanitizeAnnualWheelItems(imported);
+        } else {
+          annualWheelItems = sanitizeAnnualWheelItems(annualWheelItems.concat(imported));
+        }
+
+        saveLocal(["annualWheel"]);
+        render();
+        renderAnnualWheelModal();
+        showUndoToast(`Importerade ${imported.length} punkter till årshjulet`, null);
+      } catch (err) {
+        await showAppDialog({
+          title: "Kunde inte läsa Excel-filen",
+          message: "Kontrollera att filen är en giltig .xlsx-, .xls- eller .csv-fil och försök igen.",
+          confirmText: "Stäng",
+          alertOnly: true
+        });
+      }
+    }
+
     function getCategoryBadgeClass(cat) {
       if (cat === "Extern firma") return "bg-amber-950 text-amber-300 border-amber-700/70";
       if (cat === "Fastighet") return "bg-emerald-950 text-emerald-300 border-emerald-700/70";
       if (cat === "Försenad leverans") return "bg-red-950 text-red-200 border-red-600/80";
       if (cat === "Leverans") return "bg-sky-950 text-sky-300 border-sky-700/70";
+      if (cat && cat.indexOf("Årshjul") === 0) return "bg-purple-950 text-purple-200 border-purple-700/80";
       return "bg-rose-950 text-rose-300 border-rose-700/70";
     }
 
@@ -3290,6 +4297,7 @@
     }
 
     function renderActiveWeekCalendar() {
+      renderAnnualWheelBanner();
       const heading = document.getElementById("cal-week-heading");
       const rangeEl = document.getElementById("cal-week-range");
       const bodyEl = document.getElementById("cal-week-body");
@@ -3604,7 +4612,27 @@
 
           if (ev.readonly) {
             const autoWrap = createEl("div", "flex items-center gap-1.5 flex-wrap justify-end");
-            if (canWrite && ev.machineId) {
+            if (ev.isAnnualWheel && ev.annualItemId) {
+              if (canWrite) {
+                const awDoneBtn = createEl("button", ev.annualDone
+                  ? "px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[11px] text-slate-300"
+                  : "px-2 py-0.5 rounded bg-emerald-950 hover:bg-emerald-900 border border-emerald-700/70 text-[11px] font-semibold text-emerald-300",
+                  ev.annualDone ? "Ångra klar" : "✓ Markera klar"
+                );
+                awDoneBtn.type = "button";
+                awDoneBtn.addEventListener("click", function () {
+                  toggleAnnualOccurrenceDone(ev.annualItemId, ev.annualOccDate);
+                });
+                autoWrap.appendChild(awDoneBtn);
+              }
+              const openAwBtn = createEl("button", "px-2 py-0.5 rounded bg-purple-950 hover:bg-purple-900 border border-purple-700/70 text-[11px] text-purple-200", "Öppna årshjul");
+              openAwBtn.type = "button";
+              openAwBtn.addEventListener("click", function () {
+                closeMonthPlanner();
+                openAnnualWheelModal();
+              });
+              autoWrap.appendChild(openAwBtn);
+            } else if (canWrite && ev.machineId) {
               const openLineBtn = createEl("button", "px-2 py-0.5 rounded bg-sky-950 hover:bg-sky-900 border border-sky-700/70 text-[11px] text-sky-200", "Öppna linje");
               openLineBtn.type = "button";
               openLineBtn.addEventListener("click", function () {
@@ -4042,9 +5070,19 @@
 
     function undoLastAction() {
       if (!undoSnapshot) return;
-      machines = undoSnapshot;
+      const secs = ["machines"];
+      if (Array.isArray(undoSnapshot)) {
+        machines = undoSnapshot;
+      } else if (undoSnapshot && Array.isArray(undoSnapshot.machines)) {
+        machines = undoSnapshot.machines;
+        if (Array.isArray(undoSnapshot.spareParts)) {
+          spareParts = undoSnapshot.spareParts;
+          localStorage.setItem(STORAGE_KEY_SPARES, JSON.stringify(spareParts));
+          secs.push("spareParts");
+        }
+      }
       lastRedIds = new Set(machines.filter(function (m) { return m.status === "RED"; }).map(function (m) { return m.id; }));
-      saveLocal();
+      saveLocal(secs);
       render();
       document.getElementById("undo-toast").classList.add("hidden");
       undoSnapshot = null;
@@ -4176,6 +5214,7 @@
       // Om användaren uttryckligen bockat ur rutan ska reservdelen rensas även om text/datum stod kvar i fälten.
       const user = document.getElementById("modal-user-input").value.trim();
       if (user) localStorage.setItem(STORAGE_KEY_USER, user);
+      const previousSpareParts = JSON.parse(JSON.stringify(spareParts));
       let spareStockChanged = false;
 
       if (newStatus === "RED") {
@@ -4265,7 +5304,7 @@
           keepWaitingParts
             ? `${m.name} klarmarkerad (reservdel kvarstår)`
             : (spareStockChanged ? `${m.name} klarmarkerad & lagersaldo uppdaterat` : `${m.name} klarmarkerad`),
-          previousMachines
+          { machines: previousMachines, spareParts: previousSpareParts }
         );
       }
 
@@ -4548,6 +5587,7 @@
         machines: machines,
         topBanner: topBanner,
         calendarEvents: calendarEvents,
+        annualWheel: annualWheelItems,
         spareParts: spareParts,
         technicians: technicians,
         resolvedLog: resolvedLog
@@ -4650,6 +5690,11 @@
           if (Array.isArray(parsed.calendarEvents)) {
             calendarEvents = sanitizeCalendarEvents(parsed.calendarEvents);
             sectionsUpdated.push("calendarEvents");
+          }
+          if (Array.isArray(parsed.annualWheel)) {
+            annualWheelItems = sanitizeAnnualWheelItems(parsed.annualWheel);
+            localStorage.setItem(STORAGE_KEY_ANNUAL_WHEEL, JSON.stringify(annualWheelItems));
+            sectionsUpdated.push("annualWheel");
           }
           if (Array.isArray(parsed.spareParts)) {
             spareParts = sanitizeSpareParts(parsed.spareParts);
@@ -4932,6 +5977,22 @@
       document.getElementById("btn-cancel-change-pin").addEventListener("click", closeChangePinModal);
       document.getElementById("btn-save-new-pin").addEventListener("click", saveNewPin);
 
+      document.getElementById("btn-open-annual-wheel").addEventListener("click", openAnnualWheelModal);
+      document.getElementById("btn-annual-alert-manage").addEventListener("click", openAnnualWheelModal);
+      document.getElementById("btn-close-annual-wheel").addEventListener("click", closeAnnualWheelModal);
+      document.getElementById("btn-aw-download-template").addEventListener("click", downloadAnnualWheelTemplate);
+      document.getElementById("btn-aw-export-excel").addEventListener("click", exportAnnualWheelExcel);
+      document.getElementById("aw-excel-file-input").addEventListener("change", handleAnnualWheelFileImport);
+      document.getElementById("aw-interval-filter").addEventListener("change", renderAnnualWheelModal);
+      document.getElementById("aw-search-input").addEventListener("input", debounce(renderAnnualWheelModal, 150));
+      document.getElementById("btn-aw-unlock-prompt").addEventListener("click", function () {
+        requireAuth("MECH", function () { renderAnnualWheelModal(); });
+      });
+      document.getElementById("btn-aw-save-item").addEventListener("click", saveAnnualWheelItem);
+      document.getElementById("btn-aw-cancel-edit").addEventListener("click", function () {
+        resetAnnualForm();
+        renderAnnualWheelModal();
+      });
       document.getElementById("btn-open-month-planner").addEventListener("click", function () { openMonthPlanner(null); });
       document.getElementById("btn-toggle-week-compact").addEventListener("click", function () {
         calCompactWeek = !calCompactWeek;
@@ -5000,6 +6061,15 @@
           calendarEvents = sanitizeCalendarEvents(JSON.parse(savedCal));
         } catch (e) {
           calendarEvents = [];
+        }
+      }
+
+      const savedAw = localStorage.getItem(STORAGE_KEY_ANNUAL_WHEEL);
+      if (savedAw) {
+        try {
+          annualWheelItems = sanitizeAnnualWheelItems(JSON.parse(savedAw));
+        } catch (e) {
+          annualWheelItems = [];
         }
       }
 
