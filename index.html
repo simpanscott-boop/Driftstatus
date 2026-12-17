@@ -636,7 +636,7 @@
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="flex items-center gap-2">
             <span class="w-2.5 h-2.5 rounded-full bg-indigo-400"></span>
-            <h2 id="cal-week-heading" class="text-xs sm:text-sm font-bold uppercase tracking-wider text-indigo-300">Aktiva veckan</h2>
+            <h2 id="cal-week-heading" class="text-xs sm:text-sm font-bold uppercase tracking-wider text-indigo-300">Vecka</h2>
             <span id="cal-week-range" class="text-xs text-slate-400"></span>
           </div>
 
@@ -842,7 +842,8 @@
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-5">
         <!-- MÅNADSRUTNÄT -->
         <div class="lg:col-span-9 space-y-2">
-          <div class="grid grid-cols-7 gap-1 lg:gap-1.5 text-center text-[11px] lg:text-xs font-bold uppercase tracking-wider text-slate-400">
+          <div class="grid grid-cols-[2.25rem_repeat(7,minmax(0,1fr))] gap-1 lg:gap-1.5 text-center text-[11px] lg:text-xs font-bold uppercase tracking-wider text-slate-400">
+            <div>V.</div>
             <div>Mån</div>
             <div>Tis</div>
             <div>Ons</div>
@@ -851,7 +852,7 @@
             <div>Lör</div>
             <div>Sön</div>
           </div>
-          <div id="cal-month-grid" class="grid grid-cols-7 gap-1 lg:gap-1.5"></div>
+          <div id="cal-month-grid" class="grid grid-cols-[2.25rem_repeat(7,minmax(0,1fr))] gap-1 lg:gap-1.5"></div>
         </div>
 
         <!-- HÄNDELSER FÖR VALT DATUM + FORMULÄR -->
@@ -1298,8 +1299,10 @@
             <div class="grid grid-cols-2 gap-2">
               <div>
                 <label for="aw-owner-input" class="block text-[11px] font-medium text-slate-400 mb-0.5">Ansvarig (valfritt)</label>
-                <input type="text" id="aw-owner-input" placeholder="T.ex. LÅA / Extern"
-                  class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-purple-500" />
+                <select id="aw-owner-input"
+                  class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white focus:outline-none focus:border-purple-500">
+                  <option value="">-- Välj ansvarig --</option>
+                </select>
               </div>
               <div>
                 <label for="aw-machine-input" class="block text-[11px] font-medium text-slate-400 mb-0.5">Linje (valfritt)</label>
@@ -2333,6 +2336,7 @@
           document.getElementById("modal-user-input").value = code;
           localStorage.setItem(STORAGE_KEY_USER, code);
           renderQuickTechPills();
+              populateAnnualOwnerOptions();
         });
         wrap.appendChild(b);
       });
@@ -3796,6 +3800,32 @@
       if (prev) sel.value = prev;
     }
 
+    function populateAnnualOwnerOptions(selectedOwner) {
+      const sel = document.getElementById("aw-owner-input");
+      if (!sel) return;
+      const targetVal = selectedOwner !== undefined ? String(selectedOwner || "").trim() : sel.value;
+      while (sel.options.length > 1) sel.remove(1);
+      technicians.forEach(function (code) {
+        const opt = document.createElement("option");
+        opt.value = code;
+        opt.textContent = code;
+        sel.appendChild(opt);
+      });
+      if (!technicians.some(function (t) { return t.toLowerCase() === "extern"; })) {
+        const extOpt = document.createElement("option");
+        extOpt.value = "Extern";
+        extOpt.textContent = "Extern";
+        sel.appendChild(extOpt);
+      }
+      if (targetVal && !Array.from(sel.options).some(function (o) { return o.value === targetVal; })) {
+        const customOpt = document.createElement("option");
+        customOpt.value = targetVal;
+        customOpt.textContent = targetVal;
+        sel.appendChild(customOpt);
+      }
+      sel.value = targetVal;
+    }
+
     function resetAnnualForm() {
       editingAnnualId = null;
       document.getElementById("aw-form-title").textContent = "Lägg till årshjulspunkt";
@@ -3804,7 +3834,7 @@
       document.getElementById("aw-interval-input").value = "Helår";
       document.getElementById("aw-lead-days-input").value = "14";
       document.getElementById("aw-dept-input").value = "Fastighet";
-      document.getElementById("aw-owner-input").value = "";
+      populateAnnualOwnerOptions("");
       populateAnnualMachineOptions();
       document.getElementById("aw-machine-input").value = "";
       document.getElementById("aw-note-input").value = "";
@@ -3838,7 +3868,7 @@
       document.getElementById("aw-interval-input").value = it.interval;
       document.getElementById("aw-lead-days-input").value = String(it.leadDays);
       document.getElementById("aw-dept-input").value = it.dept || "";
-      document.getElementById("aw-owner-input").value = it.owner || "";
+      populateAnnualOwnerOptions(it.owner || "");
       populateAnnualMachineOptions();
       document.getElementById("aw-machine-input").value = it.machineId || "";
       document.getElementById("aw-note-input").value = it.note || "";
@@ -4309,7 +4339,7 @@
       const firstLabel = weekDays[0].toLocaleDateString("sv-SE", { day: "numeric", month: "short" });
       const lastLabel = weekDays[6].toLocaleDateString("sv-SE", { day: "numeric", month: "short" });
 
-      heading.textContent = `Aktiva veckan (v.${weekNum})`;
+      heading.textContent = `Vecka ${weekNum}`;
       rangeEl.textContent = `${firstLabel} – ${lastLabel}`;
 
       const toggleBtn = document.getElementById("btn-toggle-week-compact");
@@ -4543,12 +4573,29 @@
       const todayIso = toIsoDateStr(new Date());
       const allCalEvents = getCombinedCalendarEvents();
 
-      for (let empty = 0; empty < startOffset; empty += 1) {
-        grid.appendChild(createEl("div", "min-h-[64px] sm:min-h-[76px] lg:min-h-[112px] bg-slate-950/40 border border-slate-900 rounded-lg"));
-      }
+      const totalSlots = Math.ceil((startOffset + daysInMonth) / 7) * 7;
 
-      for (let day = 1; day <= daysInMonth; day += 1) {
-        const dObj = new Date(year, month, day);
+      for (let slot = 0; slot < totalSlots; slot += 1) {
+        const dayNumVal = slot - startOffset + 1;
+        const dObj = new Date(year, month, dayNumVal);
+
+        if (slot % 7 === 0) {
+          const wk = getIsoWeekNumber(dObj);
+          const wkCell = createEl(
+            "div",
+            "min-h-[64px] sm:min-h-[76px] lg:min-h-[112px] rounded-lg border border-slate-800/80 bg-slate-900/70 flex items-center justify-center text-[11px] font-mono font-bold text-indigo-300",
+            `v${wk}`
+          );
+          wkCell.title = `Vecka ${wk}`;
+          grid.appendChild(wkCell);
+        }
+
+        if (dayNumVal < 1 || dayNumVal > daysInMonth) {
+          grid.appendChild(createEl("div", "min-h-[64px] sm:min-h-[76px] lg:min-h-[112px] bg-slate-950/40 border border-slate-900 rounded-lg"));
+          continue;
+        }
+
+        const day = dayNumVal;
         const iso = toIsoDateStr(dObj);
         const evList = allCalEvents.filter(function (ev) { return ev.date === iso; });
         const isSelected = iso === calSelectedIso;
