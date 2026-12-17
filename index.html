@@ -397,7 +397,7 @@
       <div>
         <div class="flex items-center justify-between gap-2">
           <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-400">Andon • Driftstatus</span>
-          <span id="auth-version-badge" class="text-[11px] font-mono font-bold px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">v1.147</span>
+          <span id="auth-version-badge" class="text-[11px] font-mono font-bold px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">v1.149</span>
         </div>
         <h2 class="text-xl font-bold text-white mt-0.5">Logga in</h2>
         <p class="text-xs text-slate-400 mt-1">Logga in med ditt Firebase-användarkonto för att läsa och uppdatera driftstatus.</p>
@@ -450,7 +450,7 @@
         <div class="flex items-center gap-2">
           <span class="w-3 h-3 rounded-full bg-emerald-500 inline-block"></span>
           <h1 class="text-base sm:text-xl font-bold tracking-tight text-white">DRIFTSTATUS</h1>
-          <span id="app-version-badge" class="text-[10px] sm:text-xs font-mono font-bold px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700" title="Appversion">v1.147</span>
+          <span id="app-version-badge" class="text-[10px] sm:text-xs font-mono font-bold px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700" title="Appversion">v1.149</span>
         </div>
         <div class="flex items-center gap-1.5 text-xs sm:text-sm font-semibold">
           <span id="count-green" class="bg-emerald-950 text-emerald-400 border border-emerald-800/70 px-2 py-0.5 rounded-md">0 Drift</span>
@@ -709,23 +709,78 @@
       <div id="departments-container" class="space-y-6"></div>
     </div>
 
-    <!-- EGEN FLIK: RESERVDELSBAS (DATORLÄGE / ADMIN) -->
+    <!-- EGEN FLIK: RESERVDELSBAS (DATORLÄGE / ADMIN) - v1.149 -->
     <section id="spare-parts-view" class="hidden space-y-4">
       <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 shadow-lg space-y-4">
+        <!-- HEADER & EXCEL ACTIONS -->
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-3">
           <div>
-            <div class="flex items-center gap-2">
+            <div class="flex items-center gap-2 flex-wrap">
               <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
-              <h2 class="text-base sm:text-lg font-bold text-white">Reservdelsbas</h2>
+              <h2 class="text-base sm:text-lg font-bold text-white">Reservdelslager</h2>
               <span id="sp-total-count" class="text-xs px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">0 artiklar</span>
+              <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-amber-950/70 text-amber-300 border border-amber-700/60">v1.149</span>
             </div>
-            <p class="text-xs text-slate-400 mt-0.5">Artikelregister, hyllplats, lagersaldo och koppling till maskin/linje.</p>
+            <p class="text-xs text-slate-400 mt-0.5">Artikelregister, flerlinjetaggar, hyllplats, min-saldo &amp; varningar, Excel/CSV-import och transaktionslogg.</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
+            <button type="button" id="btn-sp-download-template"
+              class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-semibold text-slate-200 transition">
+              📥 Excel-mall (.xlsx)
+            </button>
+            <button type="button" id="btn-sp-export-excel"
+              class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-semibold text-emerald-300 transition">
+              📤 Exportera (.xlsx)
+            </button>
+            <label for="sp-excel-file-input"
+              class="px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs font-bold text-white cursor-pointer transition inline-flex items-center gap-1">
+              <span>📊 Importera Excel / CSV</span>
+              <input type="file" id="sp-excel-file-input" accept=".xlsx,.xls,.csv" class="hidden" />
+            </label>
+            <button type="button" id="btn-sp-add-item"
+              class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-bold transition">
+              + Ny reservdel
+            </button>
+          </div>
+        </div>
+
+        <!-- KPI / VARNINGSKORT -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+          <button type="button" data-sp-alert="ALL" class="sp-kpi-btn text-left bg-slate-950/90 hover:bg-slate-900 border border-slate-800 rounded-xl p-3 transition">
+            <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Totalt artiklar</div>
+            <div id="sp-kpi-total" class="text-xl font-extrabold text-white mt-0.5">0</div>
+          </button>
+          <button type="button" data-sp-alert="OK" class="sp-kpi-btn text-left bg-emerald-950/40 hover:bg-emerald-950/60 border border-emerald-800/70 rounded-xl p-3 transition">
+            <div class="text-[11px] font-bold uppercase tracking-wider text-emerald-400">OK Saldo</div>
+            <div id="sp-kpi-ok" class="text-xl font-extrabold text-emerald-300 mt-0.5">0</div>
+          </button>
+          <button type="button" data-sp-alert="LOW" class="sp-kpi-btn text-left bg-amber-950/40 hover:bg-amber-950/60 border border-amber-700/70 rounded-xl p-3 transition">
+            <div class="text-[11px] font-bold uppercase tracking-wider text-amber-400">Lågt saldo (Beställ)</div>
+            <div id="sp-kpi-low" class="text-xl font-extrabold text-amber-300 mt-0.5">0</div>
+          </button>
+          <button type="button" data-sp-alert="OUT" class="sp-kpi-btn text-left bg-red-950/40 hover:bg-red-950/60 border border-red-700/70 rounded-xl p-3 transition">
+            <div class="text-[11px] font-bold uppercase tracking-wider text-red-400">Slut i lager (0 st)</div>
+            <div id="sp-kpi-out" class="text-xl font-extrabold text-red-300 mt-0.5">0</div>
+          </button>
+        </div>
+
+        <!-- UNDERFLIKAR: LAGERSALDO / LOGG -->
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5">
+            <button type="button" id="btn-sp-subtab-inv"
+              class="px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-slate-950 transition">
+              Lagersaldo
+            </button>
+            <button type="button" id="btn-sp-subtab-log"
+              class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
+              Transaktionslogg (<span id="sp-log-count">0</span>)
+            </button>
+          </div>
+          <div id="sp-inv-filters" class="flex flex-wrap items-center gap-2 w-full lg:w-auto">
             <input type="text" id="sp-search-input" aria-label="Sök i reservdelsbas" placeholder="Sök art.nr, benämning, hylla, linje..."
-              class="w-full sm:w-64 bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-500" />
+              class="w-full sm:w-56 bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-500" />
             <select id="sp-dept-filter" aria-label="Filtrera reservdelar på avdelning"
-              class="bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs sm:text-sm text-white focus:outline-none focus:border-amber-500">
+              class="bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-amber-500">
               <option value="ALL">Alla avdelningar</option>
               <option value="PVC">PVC</option>
               <option value="PoEx">PoEx</option>
@@ -734,13 +789,32 @@
               <option value="Kvarnar">Kvarnar</option>
               <option value="Generellt">Generellt</option>
             </select>
-            <button type="button" id="btn-sp-add-item"
-              class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-bold transition">
-              + Ny reservdel
+            <select id="sp-line-filter" aria-label="Filtrera reservdelar på linje"
+              class="bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-amber-500">
+              <option value="ALL">Alla linjer</option>
+            </select>
+            <select id="sp-alert-filter" aria-label="Filtrera på saldostatus"
+              class="bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-amber-500">
+              <option value="ALL">Alla statusar</option>
+              <option value="ALERT">Endast varningar (Låg/Slut)</option>
+              <option value="OUT">Endast Slut (0 st)</option>
+              <option value="LOW">Endast Lågt saldo</option>
+              <option value="OK">Endast OK</option>
+            </select>
+          </div>
+          <div id="sp-log-actions" class="hidden flex items-center gap-2">
+            <button type="button" id="btn-sp-export-log"
+              class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-semibold text-emerald-300 transition">
+              📤 Exportera logg (.xlsx)
+            </button>
+            <button type="button" id="btn-sp-clear-log"
+              class="px-2.5 py-1.5 rounded-lg bg-red-950 hover:bg-red-900 border border-red-700/70 text-xs font-semibold text-red-200 transition">
+              Rensa logg
             </button>
           </div>
         </div>
 
+        <!-- FORMULÄR: LÄGG TILL / REDIGERA -->
         <div id="sp-form-panel" class="hidden bg-slate-950/90 border border-amber-700/60 rounded-xl p-3.5 space-y-3">
           <div class="flex items-center justify-between">
             <h3 id="sp-form-title" class="text-sm font-bold text-amber-300">Lägg till reservdel</h3>
@@ -786,8 +860,8 @@
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <div>
-              <label for="sp-input-machine" class="block text-[11px] text-slate-400 mb-0.5">Maskin / Linje (valfritt)</label>
-              <input type="text" id="sp-input-machine" placeholder="T.ex. 304, 205, Kvarn 2"
+              <label for="sp-input-machine" class="block text-[11px] text-slate-400 mb-0.5">Linje / Maskin (separera flera med komma, t.ex. 304, 305, 601)</label>
+              <input type="text" id="sp-input-machine" placeholder="T.ex. 304, 305, Kvarn 2"
                 class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-amber-500" />
             </div>
             <div>
@@ -804,21 +878,42 @@
           </div>
         </div>
 
-        <div class="overflow-x-auto rounded-xl border border-slate-800">
+        <!-- TABELL: LAGERSALDO -->
+        <div id="sp-inv-table-wrap" class="overflow-x-auto rounded-xl border border-slate-800">
           <table class="w-full text-left border-collapse text-xs sm:text-sm">
             <thead>
               <tr class="bg-slate-950/95 text-slate-400 border-b border-slate-800 text-[11px] uppercase tracking-wider">
                 <th class="py-2.5 px-3">Art.nr</th>
                 <th class="py-2.5 px-3">Benämning</th>
                 <th class="py-2.5 px-3">Avdelning</th>
-                <th class="py-2.5 px-3">Linje</th>
+                <th class="py-2.5 px-3">Linje / Taggar</th>
                 <th class="py-2.5 px-3">Hylla</th>
+                <th class="py-2.5 px-3">Status</th>
                 <th class="py-2.5 px-3">Saldo</th>
                 <th class="py-2.5 px-3">Anteckning</th>
                 <th class="py-2.5 px-3 text-right">Åtgärd</th>
               </tr>
             </thead>
             <tbody id="sp-table-body" class="divide-y divide-slate-800/80 bg-slate-950/50"></tbody>
+          </table>
+        </div>
+
+        <!-- TABELL: TRANSAKTIONSLOGG -->
+        <div id="sp-log-table-wrap" class="hidden overflow-x-auto rounded-xl border border-slate-800">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="bg-slate-950/95 text-slate-400 border-b border-slate-800 text-[11px] uppercase tracking-wider">
+                <th class="py-2.5 px-3">Tid</th>
+                <th class="py-2.5 px-3">Art.nr</th>
+                <th class="py-2.5 px-3">Benämning</th>
+                <th class="py-2.5 px-3">Händelse</th>
+                <th class="py-2.5 px-3">Antal</th>
+                <th class="py-2.5 px-3">Nytt saldo</th>
+                <th class="py-2.5 px-3">Signatur</th>
+                <th class="py-2.5 px-3">Notering</th>
+              </tr>
+            </thead>
+            <tbody id="sp-log-body" class="divide-y divide-slate-800/80 bg-slate-950/50"></tbody>
           </table>
         </div>
       </div>
@@ -1677,7 +1772,7 @@
     const STORAGE_KEY_ADMIN_PIN = "andon_admin_pin_v1";
     const STORAGE_KEY_MECH_PIN = "andon_mech_pin_v1";
     const STORAGE_KEY_MECH_UNLOCKED = "andon_mech_unlocked_v1";
-    const APP_VERSION = "v1.147";
+    const APP_VERSION = "v1.149";
     const DEFAULT_ADMIN_PIN = "1979";
     const DEFAULT_MECH_PIN = "1234";
     const PIN_HASH_SALT = "andon_pipelife_v2_salt_";
@@ -1882,9 +1977,13 @@
     const STORAGE_KEY_TECHS = "andon_techs_v1";
     const STORAGE_KEY_RESOLVED = "andon_resolved_log_v1";
     const STORAGE_KEY_SPARES = "andon_spare_parts_v1";
+    const STORAGE_KEY_SPARES_LOG = "andon_spare_parts_log_v1";
     let technicians = [];
     let resolvedLog = [];
     let spareParts = [];
+    let sparePartsLog = [];
+    let spActiveSubTab = "INV";
+    let spAlertFilter = "ALL";
     let activeViewTab = "STATUS"; // "STATUS" or "SPARES"
     let editingSpareId = null;
     let deferredCloudSync = false;
@@ -2100,6 +2199,16 @@
     function saveSparePartsLocal() {
       lastLocalSaveAt = Date.now();
       localStorage.setItem(STORAGE_KEY_SPARES, JSON.stringify(spareParts));
+
+      const savedSpLog = localStorage.getItem(STORAGE_KEY_SPARES_LOG);
+      if (savedSpLog) {
+        try {
+          const parsedLog = JSON.parse(savedSpLog);
+          sparePartsLog = Array.isArray(parsedLog) ? parsedLog.slice(0, 300) : [];
+        } catch (e) {
+          sparePartsLog = [];
+        }
+      }
       if (firebaseUrl) scheduleCloudPush(["spareParts"]);
     }
 
@@ -2196,6 +2305,243 @@
       showUndoToast("Reservdelsbas uppdaterad", null);
     }
 
+
+    function parseSpareLines(lineStr) {
+      if (!lineStr) return [];
+      return String(lineStr).split(/[,;/|]+/).map(function (s) { return s.trim(); }).filter(Boolean);
+    }
+
+    function getSpareStatus(item) {
+      const stock = Number(item.stock) || 0;
+      const min = Number(item.minStock) || 0;
+      if (stock <= 0) return "OUT";
+      if (min > 0 && stock <= min) return "LOW";
+      return "OK";
+    }
+
+    function loadSparePartsLogFromStorage() {
+      const savedSpLog = localStorage.getItem(STORAGE_KEY_SPARES_LOG);
+      if (!savedSpLog) return [];
+      try {
+        const parsedLog = JSON.parse(savedSpLog);
+        return Array.isArray(parsedLog) ? parsedLog.slice(0, 300) : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveSparePartsLogLocal() {
+      lastLocalSaveAt = Date.now();
+      localStorage.setItem(STORAGE_KEY_SPARES_LOG, JSON.stringify(sparePartsLog.slice(0, 300)));
+      if (firebaseUrl) scheduleCloudPush(["sparePartsLog"]);
+    }
+
+    function addSpareLogEntry(item, actionLabel, delta, noteStr) {
+      const by = (localStorage.getItem(STORAGE_KEY_USER) || "").trim() || (adminUnlocked ? "Admin" : (mechUnlocked ? "Mekaniker" : "-"));
+      sparePartsLog.unshift({
+        id: `spl-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+        time: new Date().toLocaleString("sv-SE", { year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }),
+        artNo: item.artNo || "-",
+        name: item.name || "-",
+        action: actionLabel,
+        delta: delta,
+        newStock: Number(item.stock) || 0,
+        by: by,
+        note: noteStr || ""
+      });
+      sparePartsLog = sparePartsLog.slice(0, 300);
+      saveSparePartsLogLocal();
+    }
+
+    function setSpareSubTab(subTab) {
+      spActiveSubTab = subTab;
+      const invBtn = document.getElementById("btn-sp-subtab-inv");
+      const logBtn = document.getElementById("btn-sp-subtab-log");
+      const invWrap = document.getElementById("sp-inv-table-wrap");
+      const logWrap = document.getElementById("sp-log-table-wrap");
+      const invFilters = document.getElementById("sp-inv-filters");
+      const logActions = document.getElementById("sp-log-actions");
+      const isLog = subTab === "LOG";
+      if (invWrap) invWrap.classList.toggle("hidden", isLog);
+      if (invFilters) invFilters.classList.toggle("hidden", isLog);
+      if (logWrap) logWrap.classList.toggle("hidden", !isLog);
+      if (logActions) logActions.classList.toggle("hidden", !isLog);
+      if (invBtn && logBtn) {
+        invBtn.className = isLog
+          ? "px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition"
+          : "px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-slate-950 transition";
+        logBtn.className = isLog
+          ? "px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-slate-950 transition"
+          : "px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition";
+      }
+      if (isLog) renderSparePartsLog();
+      else renderSpareParts();
+    }
+
+    function renderSparePartsLog() {
+      const tbody = document.getElementById("sp-log-body");
+      const countEl = document.getElementById("sp-log-count");
+      if (countEl) countEl.textContent = String(sparePartsLog.length);
+      if (!tbody) return;
+      tbody.replaceChildren();
+      if (sparePartsLog.length === 0) {
+        const tr = createEl("tr");
+        const td = createEl("td", "py-6 px-4 text-center text-slate-500 italic", "Inga transaktioner loggade ännu.");
+        td.colSpan = 8;
+        tr.appendChild(td);
+        tbody.appendChild(tr);
+        return;
+      }
+      sparePartsLog.forEach(function (entry) {
+        const tr = createEl("tr", "hover:bg-slate-900/70");
+        tr.appendChild(createEl("td", "py-2 px-3 text-xs text-slate-400 whitespace-nowrap font-mono", entry.time || "-"));
+        tr.appendChild(createEl("td", "py-2 px-3 text-xs text-amber-300 font-mono whitespace-nowrap", entry.artNo || "-"));
+        tr.appendChild(createEl("td", "py-2 px-3 text-xs text-white font-semibold", entry.name || "-"));
+        tr.appendChild(createEl("td", "py-2 px-3 text-xs text-slate-300 whitespace-nowrap", entry.action || "-"));
+        const dNum = Number(entry.delta) || 0;
+        const dStr = dNum > 0 ? `+${dNum}` : String(dNum);
+        const dCls = dNum > 0 ? "text-emerald-400" : (dNum < 0 ? "text-red-400" : "text-slate-400");
+        tr.appendChild(createEl("td", `py-2 px-3 text-xs font-mono font-bold whitespace-nowrap ${dCls}`, dStr));
+        tr.appendChild(createEl("td", "py-2 px-3 text-xs font-mono text-white whitespace-nowrap", String(entry.newStock)));
+        tr.appendChild(createEl("td", "py-2 px-3 text-xs text-indigo-300 whitespace-nowrap", entry.by || "-"));
+        tr.appendChild(createEl("td", "py-2 px-3 text-xs text-slate-400", entry.note || "-"));
+        tbody.appendChild(tr);
+      });
+    }
+
+    function updateSpareLineFilterOptions() {
+      const sel = document.getElementById("sp-line-filter");
+      if (!sel) return;
+      const prev = sel.value || "ALL";
+      const lineSet = new Set();
+      spareParts.forEach(function (item) {
+        parseSpareLines(item.line).forEach(function (ln) { lineSet.add(ln); });
+      });
+      const sorted = Array.from(lineSet).sort(function (a, b) {
+        return a.localeCompare(b, "sv", { numeric: true });
+      });
+      while (sel.options.length > 1) sel.remove(1);
+      sorted.forEach(function (ln) {
+        const opt = document.createElement("option");
+        opt.value = ln;
+        opt.textContent = ln;
+        sel.appendChild(opt);
+      });
+      sel.value = sorted.indexOf(prev) !== -1 ? prev : "ALL";
+    }
+
+    function downloadSparePartsTemplate() {
+      const rows = [
+        { ArtNr: "PV-401-01", Benämning: "Magnetventil 24V DC 5/2", Avdelning: "PVC", Linje: "401, 402, 403", Hylla: "A-04-2", Saldo: 3, MinSaldo: 2, Anteckning: "Standard ventil" },
+        { ArtNr: "PX-304-12", Benämning: "Induktiv givare M18 NPN", Avdelning: "PoEx", Linje: "304, 601", Hylla: "B-02-1", Saldo: 1, MinSaldo: 2, Anteckning: "Kabel 2m" }
+      ];
+      if (window.XLSX && window.XLSX.utils) {
+        const ws = window.XLSX.utils.json_to_sheet(rows);
+        const wb = window.XLSX.utils.book_new();
+        window.XLSX.utils.book_append_sheet(wb, ws, "Reservdelar");
+        window.XLSX.writeFile(wb, "reservdelsmall.xlsx");
+        showUndoToast("Excel-mall (reservdelsmall.xlsx) nedladdad", null);
+      }
+    }
+
+    function exportSparePartsExcel() {
+      const rows = spareParts.map(function (it) {
+        return {
+          ArtNr: it.artNo,
+          Benämning: it.name,
+          Avdelning: it.dept,
+          Linje: it.line,
+          Hylla: it.shelf,
+          Saldo: it.stock,
+          MinSaldo: it.minStock,
+          Status: getSpareStatus(it) === "OUT" ? "SLUT" : (getSpareStatus(it) === "LOW" ? "LÅGT" : "OK"),
+          Anteckning: it.note
+        };
+      });
+      if (window.XLSX && window.XLSX.utils) {
+        const ws = window.XLSX.utils.json_to_sheet(rows);
+        const wb = window.XLSX.utils.book_new();
+        window.XLSX.utils.book_append_sheet(wb, ws, "Reservdelar");
+        window.XLSX.writeFile(wb, `reservdelar-${toIsoDateStr(new Date())}.xlsx`);
+        showUndoToast("Reservdelar exporterade till Excel", null);
+      }
+    }
+
+    function exportSparePartsLogExcel() {
+      const rows = sparePartsLog.map(function (e) {
+        return { Tid: e.time, ArtNr: e.artNo, Benämning: e.name, Händelse: e.action, Antal: e.delta, NyttSaldo: e.newStock, Signatur: e.by, Notering: e.note };
+      });
+      if (window.XLSX && window.XLSX.utils) {
+        const ws = window.XLSX.utils.json_to_sheet(rows.length ? rows : [{ Tid: "", ArtNr: "", Benämning: "", Händelse: "", Antal: 0, NyttSaldo: 0, Signatur: "", Notering: "" }]);
+        const wb = window.XLSX.utils.book_new();
+        window.XLSX.utils.book_append_sheet(wb, ws, "Logg");
+        window.XLSX.writeFile(wb, `reservdelslogg-${toIsoDateStr(new Date())}.xlsx`);
+        showUndoToast("Transaktionslogg exporterad", null);
+      }
+    }
+
+    async function handleSparePartsFileImport(event) {
+      const file = event.target.files && event.target.files[0];
+      event.target.value = "";
+      if (!file) return;
+      if (!mechUnlocked && !adminUnlocked) {
+        requireAuth("MECH", function () {});
+        return;
+      }
+      try {
+        let rawRows = [];
+        if (window.XLSX && window.XLSX.read) {
+          const buf = await file.arrayBuffer();
+          const wb = window.XLSX.read(buf, { type: "array" });
+          rawRows = window.XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: "" });
+        }
+        const imported = [];
+        rawRows.forEach(function (r, idx) {
+          const artNo = String(pickRowField(r, ["artnr", "artikelnummer", "artikelnr", "artikel", "sku", "id"]) || "").trim();
+          const name = String(pickRowField(r, ["benamning", "benämning", "namn", "beskrivning", "name", "description"]) || "").trim();
+          if (!artNo && !name) return;
+          const dept = String(pickRowField(r, ["avdelning", "dept", "omrade", "område", "kategori"]) || "Generellt").trim();
+          const line = String(pickRowField(r, ["linje", "maskin", "line", "machine", "taggar", "tag"]) || "").trim();
+          const shelf = String(pickRowField(r, ["hylla", "hyllplats", "plats", "lagerplats", "shelf", "location"]) || "").trim();
+          const stockNum = Number(pickRowField(r, ["saldo", "lagersaldo", "antal", "stock", "qty"]));
+          const minNum = Number(pickRowField(r, ["minsaldo", "min", "miniminiva", "miniminivå", "bestallningspunkt", "reorder"]));
+          const note = String(pickRowField(r, ["anteckning", "notering", "kommentar", "leverantor", "leverantör", "note"]) || "").trim();
+          imported.push({
+            id: `sp-imp-${Date.now()}-${idx}`,
+            artNo: artNo,
+            name: name || artNo,
+            dept: dept,
+            line: line,
+            shelf: shelf,
+            stock: Number.isFinite(stockNum) && stockNum >= 0 ? Math.floor(stockNum) : 0,
+            minStock: Number.isFinite(minNum) && minNum >= 0 ? Math.floor(minNum) : 0,
+            note: note
+          });
+        });
+        if (imported.length === 0) {
+          await showAppDialog({ title: "Inga giltiga rader", message: "Kontrollera att Excel-filen innehåller kolumner som ArtNr / Benämning / Saldo.", confirmText: "OK", alertOnly: true });
+          return;
+        }
+        const replace = spareParts.length > 0 ? await showAppDialog({
+          title: `Importera ${imported.length} reservdelar`,
+          message: `Hittade ${imported.length} artiklar i "${file.name}". Vill du ersätta befintligt lager (${spareParts.length} st) eller slå ihop / lägga till?`,
+          confirmText: "Ersätt befintliga",
+          cancelText: "Lägg till"
+        }) : true;
+        if (replace) {
+          spareParts = sanitizeSpareParts(imported);
+        } else {
+          spareParts = sanitizeSpareParts(spareParts.concat(imported));
+        }
+        saveSparePartsLocal();
+        addSpareLogEntry({ artNo: "-", name: `Excel-import (${file.name})` }, replace ? "Import (Ersätt)" : "Import (Lägg till)", imported.length, `${imported.length} artiklar inlästa`);
+        renderSpareParts();
+        showUndoToast(`Importerade ${imported.length} reservdelar`, null);
+      } catch (err) {
+        await showAppDialog({ title: "Importfel", message: "Kunde inte läsa Excel/CSV-filen.", confirmText: "OK", alertOnly: true });
+      }
+    }
+
     function adjustSpareStock(itemId, delta) {
       if (!mechUnlocked && !adminUnlocked) {
         requireAuth("MECH", function () { adjustSpareStock(itemId, delta); });
@@ -2203,7 +2549,12 @@
       }
       const item = spareParts.find(function (x) { return x.id === itemId; });
       if (!item) return;
-      item.stock = Math.max(0, (Number(item.stock) || 0) + delta);
+      const before = Number(item.stock) || 0;
+      item.stock = Math.max(0, before + delta);
+      const actualDelta = item.stock - before;
+      if (actualDelta !== 0) {
+        addSpareLogEntry(item, actualDelta > 0 ? 'Påfyllnad' : 'Uttag', actualDelta, 'Snabbjustering');
+      }
       saveSparePartsLocal();
       renderSpareParts();
     }
@@ -2222,14 +2573,47 @@
     function renderSpareParts() {
       const tbody = document.getElementById("sp-table-body");
       const countEl = document.getElementById("sp-total-count");
+      const logCountEl = document.getElementById("sp-log-count");
+      if (logCountEl) logCountEl.textContent = String(sparePartsLog.length);
+
+      let okCount = 0;
+      let lowCount = 0;
+      let outCount = 0;
+      spareParts.forEach(function (it) {
+        const st = getSpareStatus(it);
+        if (st === "OUT") outCount += 1;
+        else if (st === "LOW") lowCount += 1;
+        else okCount += 1;
+      });
+      const kpiTotal = document.getElementById("sp-kpi-total");
+      const kpiOk = document.getElementById("sp-kpi-ok");
+      const kpiLow = document.getElementById("sp-kpi-low");
+      const kpiOut = document.getElementById("sp-kpi-out");
+      if (kpiTotal) kpiTotal.textContent = String(spareParts.length);
+      if (kpiOk) kpiOk.textContent = String(okCount);
+      if (kpiLow) kpiLow.textContent = String(lowCount);
+      if (kpiOut) kpiOut.textContent = String(outCount);
+
+      updateSpareLineFilterOptions();
+
       if (!tbody) return;
       tbody.replaceChildren();
 
       const q = (document.getElementById("sp-search-input") ? document.getElementById("sp-search-input").value : "").trim().toLowerCase();
       const deptFilter = document.getElementById("sp-dept-filter") ? document.getElementById("sp-dept-filter").value : "ALL";
+      const lineFilter = document.getElementById("sp-line-filter") ? document.getElementById("sp-line-filter").value : "ALL";
+      const alertSel = document.getElementById("sp-alert-filter");
+      const alertFilter = alertSel ? alertSel.value : spAlertFilter;
 
       const filtered = spareParts.filter(function (item) {
         if (deptFilter !== "ALL" && item.dept !== deptFilter) return false;
+        const lines = parseSpareLines(item.line);
+        if (lineFilter !== "ALL" && lines.indexOf(lineFilter) === -1) return false;
+        const st = getSpareStatus(item);
+        if (alertFilter === "ALERT" && st === "OK") return false;
+        if (alertFilter === "OUT" && st !== "OUT") return false;
+        if (alertFilter === "LOW" && st !== "LOW") return false;
+        if (alertFilter === "OK" && st !== "OK") return false;
         if (!q) return true;
         const hay = `${item.artNo} ${item.name} ${item.dept} ${item.line} ${item.shelf} ${item.note}`.toLowerCase();
         return hay.indexOf(q) !== -1;
@@ -2242,21 +2626,53 @@
       if (filtered.length === 0) {
         const tr = createEl("tr");
         const td = createEl("td", "py-6 px-4 text-center text-slate-500 italic", "Inga reservdelar matchar filtret.");
-        td.colSpan = 8;
+        td.colSpan = 9;
         tr.appendChild(td);
         tbody.appendChild(tr);
         return;
       }
 
       filtered.forEach(function (item) {
-        const isLow = item.minStock > 0 && item.stock <= item.minStock;
-        const tr = createEl("tr", isLow ? "bg-amber-950/20 hover:bg-amber-950/35" : "hover:bg-slate-900/70");
+        const st = getSpareStatus(item);
+        const rowCls = st === "OUT"
+          ? "bg-red-950/25 hover:bg-red-950/40"
+          : (st === "LOW" ? "bg-amber-950/20 hover:bg-amber-950/35" : "hover:bg-slate-900/70");
+        const tr = createEl("tr", rowCls);
 
         tr.appendChild(createEl("td", "py-2.5 px-3 font-mono text-xs text-amber-300 font-semibold whitespace-nowrap", item.artNo || "-"));
         tr.appendChild(createEl("td", "py-2.5 px-3 font-semibold text-white", item.name || "-"));
         tr.appendChild(createEl("td", "py-2.5 px-3 text-xs text-slate-300 whitespace-nowrap", item.dept || "-"));
-        tr.appendChild(createEl("td", "py-2.5 px-3 text-xs text-indigo-300 whitespace-nowrap", item.line || "-"));
+
+        const lineTd = createEl("td", "py-2.5 px-3");
+        const lines = parseSpareLines(item.line);
+        if (lines.length === 0) {
+          lineTd.appendChild(createEl("span", "text-xs text-slate-500", "-"));
+        } else {
+          const tagWrap = createEl("div", "flex flex-wrap gap-1");
+          lines.forEach(function (ln) {
+            const tag = createEl("button", "px-1.5 py-0.5 rounded bg-indigo-950/80 hover:bg-indigo-900 text-indigo-300 border border-indigo-700/60 text-[10px] font-bold transition", ln);
+            tag.type = "button";
+            tag.addEventListener("click", function () {
+              const ls = document.getElementById("sp-line-filter");
+              if (ls) { ls.value = ln; renderSpareParts(); }
+            });
+            tagWrap.appendChild(tag);
+          });
+          lineTd.appendChild(tagWrap);
+        }
+        tr.appendChild(lineTd);
+
         tr.appendChild(createEl("td", "py-2.5 px-3 font-mono text-xs text-slate-200 whitespace-nowrap", item.shelf || "-"));
+
+        const stTd = createEl("td", "py-2.5 px-3 whitespace-nowrap");
+        if (st === "OUT") {
+          stTd.appendChild(createEl("span", "px-2 py-0.5 rounded bg-red-950 border border-red-600/80 text-red-300 font-bold text-[10px] uppercase", "Slut"));
+        } else if (st === "LOW") {
+          stTd.appendChild(createEl("span", "px-2 py-0.5 rounded bg-amber-950 border border-amber-600/80 text-amber-300 font-bold text-[10px] uppercase", "Lågt"));
+        } else {
+          stTd.appendChild(createEl("span", "px-2 py-0.5 rounded bg-emerald-950 border border-emerald-700/70 text-emerald-300 font-bold text-[10px] uppercase", "OK"));
+        }
+        tr.appendChild(stTd);
 
         const stockTd = createEl("td", "py-2.5 px-3 whitespace-nowrap");
         const stockWrap = createEl("div", "inline-flex items-center gap-1.5");
@@ -2264,17 +2680,16 @@
         minusBtn.type = "button";
         minusBtn.addEventListener("click", function () { adjustSpareStock(item.id, -1); });
 
-        const badgeClass = isLow
-          ? "px-2 py-0.5 rounded bg-amber-950 border border-amber-600/80 text-amber-300 font-mono font-bold text-xs"
-          : "px-2 py-0.5 rounded bg-emerald-950 border border-emerald-700/70 text-emerald-300 font-mono font-bold text-xs";
-        const stockBadge = createEl("span", badgeClass, String(item.stock));
-
+        const badgeClass = st === "OUT"
+          ? "px-2 py-0.5 rounded bg-red-950 border border-red-600/80 text-red-300 font-mono font-bold text-xs"
+          : (st === "LOW"
+            ? "px-2 py-0.5 rounded bg-amber-950 border border-amber-600/80 text-amber-300 font-mono font-bold text-xs"
+            : "px-2 py-0.5 rounded bg-emerald-950 border border-emerald-700/70 text-emerald-300 font-mono font-bold text-xs");
+        stockWrap.appendChild(minusBtn);
+        stockWrap.appendChild(createEl("span", badgeClass, String(item.stock)));
         const plusBtn = createEl("button", "w-6 h-6 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs", "+");
         plusBtn.type = "button";
         plusBtn.addEventListener("click", function () { adjustSpareStock(item.id, 1); });
-
-        stockWrap.appendChild(minusBtn);
-        stockWrap.appendChild(stockBadge);
         stockWrap.appendChild(plusBtn);
         if (item.minStock > 0) {
           stockWrap.appendChild(createEl("span", "text-[10px] text-slate-500", `(min ${item.minStock})`));
@@ -2289,11 +2704,9 @@
         const editBtn = createEl("button", "px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-xs text-slate-200", "Ändra");
         editBtn.type = "button";
         editBtn.addEventListener("click", function () { openSpareForm(item.id); });
-
         const delBtn = createEl("button", "px-2.5 py-1 rounded bg-red-950 hover:bg-red-900 text-xs text-red-300", "Ta bort");
         delBtn.type = "button";
         delBtn.addEventListener("click", function () { deleteSparePartItem(item.id); });
-
         actWrap.appendChild(editBtn);
         actWrap.appendChild(delBtn);
         actTd.appendChild(actWrap);
@@ -2947,7 +3360,22 @@
             if (JSON.stringify(cleanSpares) !== JSON.stringify(spareParts)) {
               spareParts = cleanSpares;
               localStorage.setItem(STORAGE_KEY_SPARES, JSON.stringify(spareParts));
+
+      sparePartsLog = loadSparePartsLogFromStorage();
               if (activeViewTab === "SPARES") renderSpareParts();
+            }
+          }
+          if (Array.isArray(data.sparePartsLog)) {
+            const cleanLog = data.sparePartsLog
+              .filter(function (entry) { return entry && typeof entry === "object"; })
+              .slice(0, 300);
+            if (JSON.stringify(cleanLog) !== JSON.stringify(sparePartsLog)) {
+              sparePartsLog = cleanLog;
+              localStorage.setItem(STORAGE_KEY_SPARES_LOG, JSON.stringify(sparePartsLog));
+              if (activeViewTab === "SPARES") {
+                renderSpareParts();
+                if (spActiveSubTab === "LOG") renderSparePartsLog();
+              }
             }
           }
           if (Array.isArray(data.calendarEvents)) {
@@ -3056,6 +3484,7 @@
         if (sectionsToSync.indexOf("calendarEvents") !== -1) payload.calendarEvents = calendarEvents;
         if (sectionsToSync.indexOf("annualWheel") !== -1) payload.annualWheel = annualWheelItems;
         if (sectionsToSync.indexOf("spareParts") !== -1) payload.spareParts = spareParts;
+        if (sectionsToSync.indexOf("sparePartsLog") !== -1) payload.sparePartsLog = sparePartsLog;
         if (sectionsToSync.indexOf("technicians") !== -1) payload.technicians = technicians;
         if (sectionsToSync.indexOf("resolvedLog") !== -1) payload.resolvedLog = resolvedLog;
         if (sectionsToSync.indexOf("pins") !== -1) {
@@ -5125,6 +5554,8 @@
         if (Array.isArray(undoSnapshot.spareParts)) {
           spareParts = undoSnapshot.spareParts;
           localStorage.setItem(STORAGE_KEY_SPARES, JSON.stringify(spareParts));
+
+      sparePartsLog = loadSparePartsLogFromStorage();
           secs.push("spareParts");
         }
       }
@@ -5320,8 +5751,13 @@
           if (deductChk && deductChk.checked) {
             const spItem = spareParts.find(function (sp) { return sp.id === effectiveSpareId; });
             if (spItem) {
-              spItem.stock = Math.max(0, (Number(spItem.stock) || 0) - 1);
+              const beforeStock = Number(spItem.stock) || 0;
+              spItem.stock = Math.max(0, beforeStock - 1);
+              const actualDelta = spItem.stock - beforeStock;
               localStorage.setItem(STORAGE_KEY_SPARES, JSON.stringify(spareParts));
+              if (actualDelta !== 0) {
+                addSpareLogEntry(spItem, "Uttag", actualDelta, `Klarmarkering: ${m.name}`);
+              }
               spareStockChanged = true;
             }
           }
@@ -5356,7 +5792,7 @@
       }
 
       lastRedIds = new Set(machines.filter(function (x) { return x.status === "RED"; }).map(function (x) { return x.id; }));
-      const syncSecs = spareStockChanged ? ["machines", "resolvedLog", "spareParts"] : ["machines", "resolvedLog"];
+      const syncSecs = spareStockChanged ? ["machines", "resolvedLog", "spareParts", "sparePartsLog"] : ["machines", "resolvedLog"];
       saveLocal(syncSecs);
       closeStatusModal();
       render();
@@ -5581,7 +6017,7 @@
         }
       } else {
         machines.push(normalizeMachineRecord({
-          id: `custom-${Date.now()}`,
+          id: `custom-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
           name: name,
           dept: dept,
           status: "GREEN"
@@ -5746,6 +6182,8 @@
           if (Array.isArray(parsed.spareParts)) {
             spareParts = sanitizeSpareParts(parsed.spareParts);
             localStorage.setItem(STORAGE_KEY_SPARES, JSON.stringify(spareParts));
+
+      sparePartsLog = loadSparePartsLogFromStorage();
             sectionsUpdated.push("spareParts");
           }
           if (Array.isArray(parsed.technicians) && parsed.technicians.length > 0) {
@@ -6084,6 +6522,31 @@
       document.getElementById("btn-app-dialog-cancel").addEventListener("click", function () { closeAppDialog(false); });
       document.getElementById("btn-app-dialog-confirm").addEventListener("click", function () { closeAppDialog(true); });
       document.getElementById("sp-dept-filter").addEventListener("change", renderSpareParts);
+      document.getElementById("sp-line-filter").addEventListener("change", renderSpareParts);
+      document.getElementById("sp-alert-filter").addEventListener("change", renderSpareParts);
+      document.getElementById("btn-sp-subtab-inv").addEventListener("click", function () { setSpareSubTab("INV"); });
+      document.getElementById("btn-sp-subtab-log").addEventListener("click", function () { setSpareSubTab("LOG"); });
+      document.getElementById("btn-sp-download-template").addEventListener("click", downloadSparePartsTemplate);
+      document.getElementById("btn-sp-export-excel").addEventListener("click", exportSparePartsExcel);
+      document.getElementById("btn-sp-export-log").addEventListener("click", exportSparePartsLogExcel);
+      document.getElementById("btn-sp-clear-log").addEventListener("click", async function () {
+        if (!mechUnlocked && !adminUnlocked) { requireAuth("MECH", function () {}); return; }
+        const ok = await showAppDialog({ title: "Rensa logg?", message: "Vill du rensa hela transaktionsloggen för reservdelar?", confirmText: "Rensa", cancelText: "Avbryt", danger: true });
+        if (!ok) return;
+        sparePartsLog = [];
+        saveSparePartsLogLocal();
+        renderSparePartsLog();
+        showUndoToast("Transaktionslogg rensad", null);
+      });
+      document.getElementById("sp-excel-file-input").addEventListener("change", handleSparePartsFileImport);
+      document.querySelectorAll(".sp-kpi-btn").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          const val = btn.getAttribute("data-sp-alert") || "ALL";
+          const sel = document.getElementById("sp-alert-filter");
+          if (sel) sel.value = val;
+          setSpareSubTab("INV");
+        });
+      });
       document.addEventListener("visibilitychange", handleVisibilityChange);
       window.addEventListener("focus", function () { if (firebaseUrl && !document.hidden) pullFromCloud(); });
     }
@@ -6132,6 +6595,8 @@
         spareParts = createDefaultSpareParts();
       }
       localStorage.setItem(STORAGE_KEY_SPARES, JSON.stringify(spareParts));
+
+      sparePartsLog = loadSparePartsLogFromStorage();
 
       const savedBanner = localStorage.getItem(STORAGE_KEY_TOP_BANNER);
       if (savedBanner) {
