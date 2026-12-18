@@ -18,7 +18,7 @@
     })();
   </script>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Underh&aring;ll &amp; Driftstatus - Andon</title>
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -88,6 +88,34 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <style>
+    :root {
+      --bg-page: #0b1120;
+      --bg-surface: #111827;
+      --bg-elevated: #1e293b;
+      --bg-input: #0f172a;
+      --border-subtle: #334155;
+      --text-primary: #f8fafc;
+      --text-secondary: #94a3b8;
+      --status-ok: #10b981;
+      --status-warn: #f59e0b;
+      --status-stop: #ef4444;
+      --z-modal: 50;
+      --z-submodal: 60;
+      --z-confirm: 70;
+    }
+    html.light {
+      --bg-page: #f1f5f9;
+      --bg-surface: #ffffff;
+      --bg-elevated: #e2e8f0;
+      --bg-input: #f8fafc;
+      --border-subtle: #cbd5e1;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+    }
+    .ui-surface { background: var(--bg-surface); color: var(--text-primary); border-color: var(--border-subtle); }
+    .ui-elevated { background: var(--bg-elevated); color: var(--text-primary); border-color: var(--border-subtle); }
+    .ui-input { background: var(--bg-input); color: var(--text-primary); border-color: var(--border-subtle); }
+    .ui-muted { color: var(--text-secondary); }
     @keyframes pulse-fast {
       0%, 100% { opacity: 1; transform: scale(1); }
       50% { opacity: 0.45; transform: scale(1.15); }
@@ -397,7 +425,7 @@
       <div>
         <div class="flex items-center justify-between gap-2">
           <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-400">Andon • Driftstatus</span>
-          <span id="auth-version-badge" class="text-[11px] font-mono font-bold px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">v1.152</span>
+          <span id="auth-version-badge" class="text-[11px] font-mono font-bold px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">v1.153</span>
         </div>
         <h2 class="text-xl font-bold text-white mt-0.5">Logga in</h2>
         <p class="text-xs text-slate-400 mt-1">Logga in med ditt Firebase-användarkonto för att läsa och uppdatera driftstatus.</p>
@@ -450,7 +478,7 @@
         <div class="flex items-center gap-2">
           <span class="w-3 h-3 rounded-full bg-emerald-500 inline-block"></span>
           <h1 class="text-base sm:text-xl font-bold tracking-tight text-white">DRIFTSTATUS</h1>
-          <span id="app-version-badge" class="text-[10px] sm:text-xs font-mono font-bold px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700" title="Appversion">v1.152</span>
+          <span id="app-version-badge" class="text-[10px] sm:text-xs font-mono font-bold px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700" title="Appversion">v1.153</span>
         </div>
         <div class="flex items-center gap-1.5 text-xs sm:text-sm font-semibold">
           <span id="count-green" class="bg-emerald-950 text-emerald-400 border border-emerald-800/70 px-2 py-0.5 rounded-md">0 Drift</span>
@@ -709,7 +737,7 @@
       <div id="departments-container" class="space-y-6"></div>
     </div>
 
-    <!-- EGEN FLIK: RESERVDELSBAS (DATORLÄGE / ADMIN) - v1.152 -->
+    <!-- EGEN FLIK: RESERVDELSBAS (DATORLÄGE / ADMIN) - v1.153 -->
     <section id="spare-parts-view" class="hidden space-y-4">
       <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 shadow-lg space-y-4">
         <!-- HEADER & EXCEL ACTIONS -->
@@ -719,7 +747,7 @@
               <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
               <h2 class="text-base sm:text-lg font-bold text-white">Reservdelslager</h2>
               <span id="sp-total-count" class="text-xs px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">0 artiklar</span>
-              <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-amber-950/70 text-amber-300 border border-amber-700/60">v1.152</span>
+              <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-amber-950/70 text-amber-300 border border-amber-700/60">v1.153</span>
             </div>
             <p class="text-xs text-slate-400 mt-0.5">Artikelregister, flerlinjetaggar, hyllplats, min-saldo &amp; varningar, Excel/CSV-import och transaktionslogg.</p>
           </div>
@@ -1107,170 +1135,196 @@
   </div>
 
   <!-- MODAL: ANDRA STATUS (MEKANIKER) -->
-  <div id="status-modal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-2.5 pb-16 sm:p-4">
-    <div class="bg-slate-900 border border-slate-700 w-full max-w-md max-h-[82vh] overflow-y-auto rounded-2xl p-3.5 sm:p-5 shadow-2xl space-y-2.5 sm:space-y-4">
-      <div class="flex items-center justify-between gap-2">
-        <div class="min-w-0">
-          <span id="modal-dept" class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Avdelning</span>
-          <h3 id="modal-title" class="text-lg sm:text-2xl font-bold text-white truncate">Maskin 201</h3>
+  <div id="status-modal" style="z-index: var(--z-modal);" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-2.5 pb-16 sm:p-4">
+    <div id="status-modal-card" class="ui-surface border border-slate-700 w-full max-w-md max-h-[84vh] flex flex-col rounded-2xl shadow-2xl overflow-hidden">
+      <!-- Fast header -->
+      <div class="p-3.5 sm:px-5 sm:pt-4 sm:pb-2 shrink-0 border-b border-slate-800/80">
+        <div class="flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <span id="modal-dept" class="text-[11px] font-semibold uppercase tracking-wider ui-muted">Avdelning</span>
+            <h3 id="modal-title" class="text-lg sm:text-2xl font-bold truncate">Maskin 201</h3>
+          </div>
+          <button type="button" id="btn-close-status" class="w-8 h-8 rounded-full ui-elevated text-slate-400 hover:text-white flex items-center justify-center shrink-0">X</button>
         </div>
-        <button type="button" id="btn-close-status" class="w-8 h-8 rounded-full bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center shrink-0">X</button>
+
+        <!-- Flikrad: 1. Läge & AO | 2. Reservdelar | 3. Klar -->
+        <div class="grid grid-cols-3 gap-1 p-1 rounded-lg ui-elevated mt-3" role="tablist">
+          <button type="button" data-status-tab="status" onclick="setStatusModalTab('status')"
+            class="status-tab-btn py-2 text-xs font-semibold rounded-md ui-surface shadow transition">1. Läge &amp; AO</button>
+          <button type="button" data-status-tab="parts" onclick="setStatusModalTab('parts')"
+            class="status-tab-btn py-2 text-xs font-semibold rounded-md ui-muted transition">2. Reservdelar</button>
+          <button type="button" data-status-tab="resolve" onclick="setStatusModalTab('resolve')"
+            class="status-tab-btn py-2 text-xs font-semibold rounded-md ui-muted transition">3. Klar</button>
+        </div>
       </div>
 
-      <div id="modal-stop-info" class="hidden bg-red-950/60 border border-red-800/80 rounded-lg p-2.5 text-xs sm:text-sm text-red-200 space-y-1.5">
-        <div class="flex justify-between font-semibold">
-          <span>Pågående stopp:</span>
-          <span id="modal-timer" class="font-mono text-red-400">00:00</span>
-        </div>
-        <div id="modal-current-note" class="text-xs text-red-300"></div>
-        <div id="modal-stop-reminder-alert" class="hidden bg-amber-500/95 text-slate-950 rounded-md px-2.5 py-1.5 text-xs font-bold flex items-center justify-between gap-2">
-          <span id="modal-stop-reminder-text" class="truncate">PASSA PÅ: </span>
-          <button type="button" id="btn-done-reminder-on-stop" class="px-2 py-0.5 rounded bg-slate-950 text-amber-300 text-[10px] uppercase shrink-0">Klar</button>
-        </div>
-      </div>
-
-      <div class="space-y-2 sm:space-y-3">
-        <div>
-          <label class="block text-[11px] font-medium text-slate-400 mb-1">Snabbval / Orsak</label>
-          <div class="flex flex-wrap gap-1">
-            <button type="button" data-quick-note="Felsökning pågår" class="quick-note-btn px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[11px] text-slate-200 border border-slate-700">Felsökning pågår</button>
-            <button type="button" data-quick-note="Elfel / Givare" class="quick-note-btn px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[11px] text-slate-200 border border-slate-700">Elfel / Givare</button>
-            <button type="button" data-quick-note="Mekaniskt haveri" class="quick-note-btn px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[11px] text-slate-200 border border-slate-700">Mekaniskt haveri</button>
-            <button type="button" data-quick-note="Väntar på reservdel" class="quick-note-btn px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[11px] text-slate-200 border border-slate-700">Väntar på reservdel</button>
+      <!-- Scrollbart innehåll -->
+      <div id="status-modal-scroll" class="flex-1 overflow-y-auto p-3.5 sm:px-5 sm:py-3.5 space-y-3">
+        <!-- FLIK 1: LÄGE & AO -->
+        <div id="status-tab-panel-status" class="space-y-3">
+          <div id="modal-stop-info" class="hidden bg-red-950/60 border border-red-800/80 rounded-lg p-2.5 text-xs sm:text-sm text-red-200 space-y-1.5">
+            <div class="flex justify-between font-semibold">
+              <span>Pågående stopp:</span>
+              <span id="modal-timer" class="font-mono text-red-400">00:00</span>
+            </div>
+            <div id="modal-current-note" class="text-xs text-red-300"></div>
+            <div id="modal-stop-reminder-alert" class="hidden bg-amber-500/95 text-slate-950 rounded-md px-2.5 py-1.5 text-xs font-bold flex items-center justify-between gap-2">
+              <span id="modal-stop-reminder-text" class="truncate">PASSA PÅ: </span>
+              <button type="button" id="btn-done-reminder-on-stop" class="px-2 py-0.5 rounded bg-slate-950 text-amber-300 text-[10px] uppercase shrink-0">Klar</button>
+            </div>
           </div>
-        </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
           <div>
-            <label for="modal-ao-input" class="block text-[11px] font-medium text-indigo-300 mb-0.5">Idus AO-nummer (valfritt)</label>
-            <input type="text" id="modal-ao-input" placeholder="T.ex. AO 4821"
-              class="w-full bg-slate-950 border border-indigo-700/70 rounded-lg px-2.5 py-1.5 text-sm text-white focus:outline-none focus:border-indigo-400" />
-          </div>
-          <div>
-            <label for="modal-note-input" class="block text-[11px] font-medium text-slate-400 mb-0.5">Kommentar / Felbeskrivning</label>
-            <input type="text" id="modal-note-input" placeholder="T.ex. Byter magnetventil..."
-              class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-sm text-white focus:outline-none focus:border-blue-500" />
-          </div>
-        </div>
-
-        <div>
-          <label for="modal-ao-note-input" class="block text-[11px] font-medium text-indigo-200/90 mb-0.5">Planerad åtgärd (valfritt)</label>
-          <input type="text" id="modal-ao-note-input" placeholder="T.ex. Givarbyte, smörjning, ventilbyte..."
-            class="w-full bg-slate-950 border border-indigo-800/60 rounded-lg px-2.5 py-1.5 text-xs sm:text-sm text-white focus:outline-none focus:border-indigo-400" />
-        </div>
-
-        <div>
-          <div class="flex items-center justify-between gap-2 mb-1">
-            <label class="block text-[11px] font-medium text-slate-400">Ditt namn / Signatur</label>
-            <span class="text-[10px] text-slate-500">Snabbval initialer</span>
-          </div>
-          <div id="quick-tech-pills" class="flex flex-wrap gap-1 mb-1.5"></div>
-          <input type="text" id="modal-user-input" placeholder="T.ex. LÅA eller valfri signatur"
-            class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-sm text-white focus:outline-none focus:border-blue-500" />
-        </div>
-
-        <div class="bg-orange-950/30 border border-orange-800/60 rounded-xl p-2.5 space-y-2">
-          <label class="flex items-center gap-2 cursor-pointer">
-            <input type="checkbox" id="modal-waiting-parts" class="w-4 h-4 accent-orange-500 rounded" />
-            <span class="text-xs font-semibold text-orange-300">Reservdel beställd / väntar på leverans</span>
-          </label>
-          <div id="modal-parts-eta-wrap" class="hidden space-y-2 pt-0.5">
-            <div>
-              <label for="modal-spare-base-select" class="block text-[11px] text-amber-200/90 mb-0.5">Hämta från Reservdelsbas (valfritt)</label>
-              <select id="modal-spare-base-select"
-                class="w-full bg-slate-950 border border-amber-700/60 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-amber-400">
-                <option value="">-- Välj artikel från lagret --</option>
-              </select>
-            </div>
-            <div>
-              <label for="modal-part-name-input" class="block text-[11px] text-orange-200/80 mb-0.5">Vad är beställt? (artikel / ordernr)</label>
-              <input type="text" id="modal-part-name-input" placeholder="T.ex. SSR-relä 40A (Order 8841)"
-                class="w-full bg-slate-950 border border-orange-700/60 rounded-lg px-2.5 py-1.5 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-orange-400" />
-            </div>
-            <div>
-              <label for="modal-part-eta-date-input" class="block text-[11px] text-orange-200/80 mb-0.5">Beräknad leverans (ETA-datum för kalendern)</label>
-              <input type="date" id="modal-part-eta-date-input"
-                class="w-full bg-slate-950 border border-orange-700/60 rounded-lg px-2.5 py-1.5 text-xs sm:text-sm text-white focus:outline-none focus:border-orange-400" />
-            </div>
-            <button type="button" id="btn-clear-parts-order"
-              class="hidden w-full py-1.5 px-3 rounded-lg bg-red-950/90 hover:bg-red-900 border border-red-600/80 text-xs font-bold text-red-200 transition flex items-center justify-center gap-1.5">
-              <span>🗑️</span>
-              <span>Rensa / Ta bort reservdel</span>
-            </button>
-          </div>
-        </div>
-
-        <div class="bg-amber-950/35 border border-amber-800/60 rounded-xl p-2.5 space-y-1.5">
-          <div class="flex items-center justify-between gap-2">
-            <button type="button" id="btn-toggle-reminder-panel" aria-expanded="false" aria-controls="modal-reminder-body"
-              class="flex items-center gap-1.5 text-left text-[11px] font-semibold uppercase tracking-wider text-amber-300 hover:text-amber-200">
-              <span id="modal-reminder-chevron" class="font-mono text-xs transition-transform">▸</span>
-              <span>Påminnelse (jobb vid stopp)</span>
-              <span id="modal-reminder-active-badge" class="hidden px-1.5 py-0.5 rounded bg-amber-500 text-slate-950 text-[10px] font-bold normal-case">Sparad</span>
-            </button>
-            <button type="button" id="btn-clear-reminder" class="hidden text-[11px] text-amber-300/80 hover:text-amber-200 underline">Rensa</button>
-          </div>
-          <div id="modal-reminder-body" class="hidden space-y-1.5 pt-1">
+            <label class="block text-[11px] font-medium ui-muted mb-1">Snabbval / Orsak</label>
             <div class="flex flex-wrap gap-1">
-              <button type="button" data-quick-reminder="Smörjning" class="quick-reminder-btn px-2 py-1 rounded bg-amber-950 hover:bg-amber-900 text-[11px] text-amber-200 border border-amber-700/70">Smörjning</button>
-              <button type="button" data-quick-reminder="Byt givare / ventil" class="quick-reminder-btn px-2 py-1 rounded bg-amber-950 hover:bg-amber-900 text-[11px] text-amber-200 border border-amber-700/70">Byt givare / ventil</button>
-              <button type="button" data-quick-reminder="Rengöring" class="quick-reminder-btn px-2 py-1 rounded bg-amber-950 hover:bg-amber-900 text-[11px] text-amber-200 border border-amber-700/70">Rengöring</button>
-              <button type="button" data-quick-reminder="Kontrollera slitage / lager" class="quick-reminder-btn px-2 py-1 rounded bg-amber-950 hover:bg-amber-900 text-[11px] text-amber-200 border border-amber-700/70">Slitage / lager</button>
+              <button type="button" data-quick-note="Felsökning pågår" class="quick-note-btn px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[11px] text-slate-200 border border-slate-700">Felsökning pågår</button>
+              <button type="button" data-quick-note="Elfel / Givare" class="quick-note-btn px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[11px] text-slate-200 border border-slate-700">Elfel / Givare</button>
+              <button type="button" data-quick-note="Mekaniskt haveri" class="quick-note-btn px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[11px] text-slate-200 border border-slate-700">Mekaniskt haveri</button>
+              <button type="button" data-quick-note="Väntar på reservdel" class="quick-note-btn px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[11px] text-slate-200 border border-slate-700">Väntar på reservdel</button>
             </div>
-            <input type="text" id="modal-reminder-input" placeholder="T.ex. Byt lager eller smörj kedja vid stopp..."
-              class="w-full bg-slate-950 border border-amber-700/60 rounded-lg px-2.5 py-1.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-400" />
-            <button type="button" id="btn-save-reminder"
-              class="w-full py-2 rounded-lg bg-amber-600 hover:bg-amber-500 text-slate-950 font-bold text-xs transition">
-              SPARA PÅMINNELSE PÅ LINJEN
-            </button>
           </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div>
+              <label for="modal-ao-input" class="block text-[11px] font-medium text-indigo-300 mb-0.5">Idus AO-nummer (valfritt)</label>
+              <input type="text" id="modal-ao-input" placeholder="T.ex. AO 4821"
+                class="w-full ui-input border border-indigo-700/70 rounded-lg px-2.5 py-1.5 text-sm focus:outline-none focus:border-indigo-400" />
+            </div>
+            <div>
+              <label for="modal-note-input" class="block text-[11px] font-medium ui-muted mb-0.5">Kommentar / Felbeskrivning</label>
+              <input type="text" id="modal-note-input" placeholder="T.ex. Byter magnetventil..."
+                class="w-full ui-input border rounded-lg px-2.5 py-1.5 text-sm focus:outline-none focus:border-blue-500" />
+            </div>
+          </div>
+
+          <div>
+            <label for="modal-ao-note-input" class="block text-[11px] font-medium text-indigo-200/90 mb-0.5">Planerad åtgärd (valfritt)</label>
+            <input type="text" id="modal-ao-note-input" placeholder="T.ex. Givarbyte, smörjning, ventilbyte..."
+              class="w-full ui-input border border-indigo-800/60 rounded-lg px-2.5 py-1.5 text-xs sm:text-sm focus:outline-none focus:border-indigo-400" />
+          </div>
+
+          <div class="bg-amber-950/35 border border-amber-800/60 rounded-xl p-2.5 space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <button type="button" id="btn-toggle-reminder-panel" aria-expanded="false" aria-controls="modal-reminder-body"
+                class="flex items-center gap-1.5 text-left text-[11px] font-semibold uppercase tracking-wider text-amber-300 hover:text-amber-200">
+                <span id="modal-reminder-chevron" class="font-mono text-xs transition-transform">▸</span>
+                <span>Påminnelse (jobb vid stopp)</span>
+                <span id="modal-reminder-active-badge" class="hidden px-1.5 py-0.5 rounded bg-amber-500 text-slate-950 text-[10px] font-bold normal-case">Sparad</span>
+              </button>
+              <button type="button" id="btn-clear-reminder" class="hidden text-[11px] text-amber-300/80 hover:text-amber-200 underline">Rensa</button>
+            </div>
+            <div id="modal-reminder-body" class="hidden space-y-1.5 pt-1">
+              <div class="flex flex-wrap gap-1">
+                <button type="button" data-quick-reminder="Smörjning" class="quick-reminder-btn px-2 py-1 rounded bg-amber-950 hover:bg-amber-900 text-[11px] text-amber-200 border border-amber-700/70">Smörjning</button>
+                <button type="button" data-quick-reminder="Byt givare / ventil" class="quick-reminder-btn px-2 py-1 rounded bg-amber-950 hover:bg-amber-900 text-[11px] text-amber-200 border border-amber-700/70">Byt givare / ventil</button>
+                <button type="button" data-quick-reminder="Rengöring" class="quick-reminder-btn px-2 py-1 rounded bg-amber-950 hover:bg-amber-900 text-[11px] text-amber-200 border border-amber-700/70">Rengöring</button>
+                <button type="button" data-quick-reminder="Kontrollera slitage / lager" class="quick-reminder-btn px-2 py-1 rounded bg-amber-950 hover:bg-amber-900 text-[11px] text-amber-200 border border-amber-700/70">Slitage / lager</button>
+              </div>
+              <input type="text" id="modal-reminder-input" placeholder="T.ex. Byt lager eller smörj kedja vid stopp..."
+                class="w-full ui-input border border-amber-700/60 rounded-lg px-2.5 py-1.5 text-sm placeholder-slate-500 focus:outline-none focus:border-amber-400" />
+              <button type="button" id="btn-save-reminder"
+                class="w-full py-2 rounded-lg bg-amber-600 hover:bg-amber-500 text-slate-950 font-bold text-xs transition">
+                SPARA PÅMINNELSE PÅ LINJEN
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- FLIK 2: RESERVDELAR -->
+        <div id="status-tab-panel-parts" class="hidden space-y-3">
+          <div class="bg-orange-950/30 border border-orange-800/60 rounded-xl p-3 space-y-2.5">
+            <label class="flex items-center gap-2 cursor-pointer">
+              <input type="checkbox" id="modal-waiting-parts" class="w-4 h-4 accent-orange-500 rounded" />
+              <span class="text-xs font-semibold text-orange-300">Reservdel beställd / väntar på leverans</span>
+            </label>
+            <div id="modal-parts-eta-wrap" class="hidden space-y-2.5 pt-0.5">
+              <div>
+                <label for="modal-spare-base-select" class="block text-[11px] text-amber-200/90 mb-0.5">Hämta från Reservdelsbas (valfritt)</label>
+                <select id="modal-spare-base-select"
+                  class="w-full ui-input border border-amber-700/60 rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:border-amber-400">
+                  <option value="">-- Välj artikel från lagret --</option>
+                </select>
+                <p id="spare-zero-stock-warn" class="hidden mt-1 text-[11px] font-bold text-red-400 bg-red-950/60 border border-red-700/60 rounded px-2 py-1">
+                  Varning: Lagersaldot är 0 st för vald artikel.
+                </p>
+              </div>
+              <div>
+                <label for="modal-part-name-input" class="block text-[11px] text-orange-200/80 mb-0.5">Vad är beställt? (artikel / ordernr)</label>
+                <input type="text" id="modal-part-name-input" placeholder="T.ex. SSR-relä 40A (Order 8841)"
+                  class="w-full ui-input border border-orange-700/60 rounded-lg px-2.5 py-1.5 text-xs sm:text-sm placeholder-slate-500 focus:outline-none focus:border-orange-400" />
+              </div>
+              <div>
+                <label for="modal-part-eta-date-input" class="block text-[11px] text-orange-200/80 mb-0.5">Beräknad leverans (ETA-datum för kalendern)</label>
+                <input type="date" id="modal-part-eta-date-input"
+                  class="w-full ui-input border border-orange-700/60 rounded-lg px-2.5 py-1.5 text-xs sm:text-sm focus:outline-none focus:border-orange-400" />
+              </div>
+              <button type="button" id="btn-clear-parts-order"
+                class="hidden w-full py-1.5 px-3 rounded-lg bg-red-950/90 hover:bg-red-900 border border-red-600/80 text-xs font-bold text-red-200 transition flex items-center justify-center gap-1.5">
+                <span>🗑️</span>
+                <span>Rensa / Ta bort reservdel</span>
+              </button>
+            </div>
+          </div>
+
+          <button type="button" id="btn-save-parts-only"
+            class="w-full py-2.5 rounded-xl bg-orange-600 hover:bg-orange-500 text-white font-bold text-xs transition">
+            SPARA RESERVDELSSTATUS
+          </button>
+        </div>
+
+        <!-- FLIK 3: KLARMARKERING & SIGNATUR -->
+        <div id="status-tab-panel-resolve" class="hidden space-y-3">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <label class="block text-[11px] font-medium ui-muted">Ditt namn / Signatur</label>
+              <span class="text-[10px] ui-muted">Snabbval initialer</span>
+            </div>
+            <div id="quick-tech-pills" class="flex flex-wrap gap-1 mb-1.5"></div>
+            <input type="text" id="modal-user-input" placeholder="T.ex. LÅA eller valfri signatur"
+              class="w-full ui-input border rounded-lg px-2.5 py-1.5 text-sm focus:outline-none focus:border-blue-500" />
+          </div>
+
+          <div id="modal-resolve-parts-wrap" class="hidden bg-slate-950/90 border border-orange-700/60 rounded-xl px-3 py-2 space-y-1.5">
+            <label class="flex items-center gap-2 cursor-pointer">
+              <input type="checkbox" id="modal-clear-parts-on-green" class="w-4 h-4 accent-orange-500 rounded" />
+              <span class="text-xs font-medium text-orange-200">Rensa reservdelsväntan vid klarmarkering (delen är monterad)</span>
+            </label>
+            <label id="modal-deduct-stock-wrap" class="hidden flex items-center gap-2 cursor-pointer pl-6">
+              <input type="checkbox" id="modal-deduct-stock-on-green" checked class="w-4 h-4 accent-amber-500 rounded" />
+              <span id="modal-deduct-stock-label" class="text-[11px] font-medium text-amber-300">Dra av 1 st från lagersaldot i Reservdelsbas</span>
+            </label>
+          </div>
+
+          <div id="modal-resolve-ao-wrap" class="hidden bg-slate-950/90 border border-indigo-700/60 rounded-xl px-3 py-2">
+            <label class="flex items-center gap-2 cursor-pointer">
+              <input type="checkbox" id="modal-clear-ao-on-green" checked class="w-4 h-4 accent-indigo-500 rounded" />
+              <span class="text-xs font-medium text-indigo-200">Rensa Idus AO-märkning vid klarmarkering</span>
+            </label>
+          </div>
+
+          <button type="button" id="btn-set-green"
+            class="hidden w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white font-bold text-sm transition">
+            KLARMARKERA (SLÅ TILL GRÖN)
+          </button>
         </div>
       </div>
 
-      <div class="pt-1 space-y-1.5 sticky bottom-0 bg-slate-900">
+      <!-- Sticky footer -->
+      <div class="p-3 sm:px-5 sm:py-3 shrink-0 border-t border-slate-800/80 ui-surface space-y-1.5">
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
           <button type="button" id="btn-save-ao-only"
             class="w-full py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs transition">
             SPARA IDUS AO / SIGNATUR
           </button>
-          <button type="button" id="btn-save-parts-only"
-            class="w-full py-2 rounded-xl bg-orange-600 hover:bg-orange-500 text-white font-bold text-xs transition">
-            SPARA RESERVDELSSTATUS
+          <button type="button" id="btn-update-red"
+            class="hidden w-full py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-bold text-xs transition">
+            UPPDATERA KOMMENTAR / AO
+          </button>
+          <button type="button" id="btn-set-red"
+            class="w-full py-2.5 rounded-xl bg-red-600 hover:bg-red-500 active:bg-red-700 text-white font-bold text-xs transition">
+            RAPPORTERA FEL / STOPP (RÖD)
           </button>
         </div>
-
-        <button type="button" id="btn-set-red"
-          class="w-full py-2.5 sm:py-3 rounded-xl bg-red-600 hover:bg-red-500 active:bg-red-700 text-white font-bold text-xs sm:text-base transition">
-          RAPPORTERA FEL / STOPP (RÖD)
-        </button>
-
-        <button type="button" id="btn-update-red"
-          class="hidden w-full py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-bold text-xs sm:text-sm transition">
-          UPPDATERA KOMMENTAR / AO
-        </button>
-
-        <div id="modal-resolve-parts-wrap" class="hidden bg-slate-950/90 border border-orange-700/60 rounded-xl px-3 py-2 space-y-1.5">
-          <label class="flex items-center gap-2 cursor-pointer">
-            <input type="checkbox" id="modal-clear-parts-on-green" class="w-4 h-4 accent-orange-500 rounded" />
-            <span class="text-xs font-medium text-orange-200">Rensa reservdelsväntan vid klarmarkering (delen är monterad)</span>
-          </label>
-          <label id="modal-deduct-stock-wrap" class="hidden flex items-center gap-2 cursor-pointer pl-6">
-            <input type="checkbox" id="modal-deduct-stock-on-green" checked class="w-4 h-4 accent-amber-500 rounded" />
-            <span id="modal-deduct-stock-label" class="text-[11px] font-medium text-amber-300">Dra av 1 st från lagersaldot i Reservdelsbas</span>
-          </label>
-        </div>
-
-        <div id="modal-resolve-ao-wrap" class="hidden bg-slate-950/90 border border-indigo-700/60 rounded-xl px-3 py-2">
-          <label class="flex items-center gap-2 cursor-pointer">
-            <input type="checkbox" id="modal-clear-ao-on-green" checked class="w-4 h-4 accent-indigo-500 rounded" />
-            <span class="text-xs font-medium text-indigo-200">Rensa Idus AO-märkning vid klarmarkering</span>
-          </label>
-        </div>
-
-        <button type="button" id="btn-set-green"
-          class="hidden w-full py-2.5 sm:py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white font-bold text-xs sm:text-base transition">
-          KLARMARKERA (SLÅ TILL GRÖN)
-        </button>
       </div>
     </div>
   </div>
@@ -1792,7 +1846,7 @@
     const STORAGE_KEY_ADMIN_PIN = "andon_admin_pin_v1";
     const STORAGE_KEY_MECH_PIN = "andon_mech_pin_v1";
     const STORAGE_KEY_MECH_UNLOCKED = "andon_mech_unlocked_v1";
-    const APP_VERSION = "v1.152";
+    const APP_VERSION = "v1.153";
     const DEFAULT_ADMIN_PIN = "1979";
     const DEFAULT_MECH_PIN = "1234";
     const PIN_HASH_SALT = "andon_pipelife_v2_salt_";
@@ -5585,7 +5639,7 @@
       if (topInfoSec) topInfoSec.classList.toggle("hidden", isMobile);
       if (calSec) calSec.classList.toggle("hidden", isMobile);
 
-      const effectiveResolvedMin = resolvedLogMinimized || isMobile;
+      const effectiveResolvedMin = resolvedLogMinimized;
       const resBody = document.getElementById("resolved-log-body");
       const resBtn = document.getElementById("btn-toggle-resolved-log");
       if (resBody) resBody.classList.toggle("hidden", effectiveResolvedMin);
@@ -5599,14 +5653,6 @@
     }
 
     function toggleResolvedLogMinimize() {
-      if (layoutMode === "MOBILE") {
-        layoutMode = "DESKTOP";
-        localStorage.setItem(STORAGE_KEY_LAYOUT_MODE, layoutMode);
-        resolvedLogMinimized = false;
-        localStorage.setItem(STORAGE_KEY_RESOLVED_MIN, "false");
-        updateLayoutModeUI();
-        return;
-      }
       resolvedLogMinimized = !resolvedLogMinimized;
       localStorage.setItem(STORAGE_KEY_RESOLVED_MIN, String(resolvedLogMinimized));
       updateLayoutModeUI();
@@ -5667,6 +5713,25 @@
       if (chev) chev.textContent = expanded ? "\u25be" : "\u25b8";
       if (badge) badge.classList.toggle("hidden", !hasSavedReminder);
       if (clearBtn) clearBtn.classList.toggle("hidden", !expanded);
+    }
+
+    let activeStatusTab = "status";
+
+    function setStatusModalTab(tab) {
+      activeStatusTab = tab;
+      ["status", "parts", "resolve"].forEach(function (key) {
+        const panel = document.getElementById(`status-tab-panel-${key}`);
+        const btn = document.querySelector(`[data-status-tab="${key}"]`);
+        const isActive = key === tab;
+        if (panel) panel.classList.toggle("hidden", !isActive);
+        if (btn) {
+          btn.classList.toggle("ui-surface", isActive);
+          btn.classList.toggle("shadow", isActive);
+          btn.classList.toggle("ui-muted", !isActive);
+        }
+      });
+      const body = document.getElementById("status-modal-scroll");
+      if (body) body.scrollTop = 0;
     }
 
     function openStatusModal(id) {
@@ -5757,6 +5822,7 @@
         btnSetGreen.classList.add("hidden");
       }
 
+      setStatusModalTab("status");
       document.getElementById("status-modal").classList.remove("hidden");
     }
 
@@ -6497,6 +6563,8 @@
           if (!sp) return;
           const label = sp.artNo ? `${sp.artNo} – ${sp.name}` : sp.name;
           document.getElementById("modal-part-name-input").value = label;
+          const zeroWarn = document.getElementById("spare-zero-stock-warn");
+          if (zeroWarn) zeroWarn.classList.toggle("hidden", Number(sp.stock) > 0);
           const wpChk = document.getElementById("modal-waiting-parts");
           if (wpChk && !wpChk.checked) wpChk.checked = true;
           const deductWrap = document.getElementById("modal-deduct-stock-wrap");
