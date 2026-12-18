@@ -1772,7 +1772,7 @@
     const STORAGE_KEY_ADMIN_PIN = "andon_admin_pin_v1";
     const STORAGE_KEY_MECH_PIN = "andon_mech_pin_v1";
     const STORAGE_KEY_MECH_UNLOCKED = "andon_mech_unlocked_v1";
-    const APP_VERSION = "v1.149";
+    const APP_VERSION = "v1.150";
     const DEFAULT_ADMIN_PIN = "1979";
     const DEFAULT_MECH_PIN = "1234";
     const PIN_HASH_SALT = "andon_pipelife_v2_salt_";
@@ -2199,17 +2199,58 @@
     function saveSparePartsLocal() {
       lastLocalSaveAt = Date.now();
       localStorage.setItem(STORAGE_KEY_SPARES, JSON.stringify(spareParts));
+      sparePartsLog = Array.isArray(sparePartsLog) ? sparePartsLog.slice(0, 300) : [];
+      localStorage.setItem(STORAGE_KEY_SPARES_LOG, JSON.stringify(sparePartsLog));
+      if (firebaseUrl) scheduleCloudPush(["spareParts", "sparePartsLog"]);
+    }
 
-      const savedSpLog = localStorage.getItem(STORAGE_KEY_SPARES_LOG);
-      if (savedSpLog) {
-        try {
-          const parsedLog = JSON.parse(savedSpLog);
-          sparePartsLog = Array.isArray(parsedLog) ? parsedLog.slice(0, 300) : [];
-        } catch (e) {
-          sparePartsLog = [];
+    function appendSparePartsLog(entry) {
+      sparePartsLog = Array.isArray(sparePartsLog) ? sparePartsLog.slice() : [];
+      sparePartsLog.unshift(Object.assign({
+        id: "spl-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6),
+        time: new Date().toISOString()
+      }, entry));
+      sparePartsLog = sparePartsLog.slice(0, 300);
+      localStorage.setItem(STORAGE_KEY_SPARES_LOG, JSON.stringify(sparePartsLog));
+      if (firebaseUrl) scheduleCloudPush(["sparePartsLog"]);
+    }
+
+    function adjustSpareStockWithLog(itemId, delta, reasonText, lineName) {
+      const idx = spareParts.findIndex(function (s) { return s.id === itemId; });
+      if (idx === -1) return;
+      const item = spareParts[idx];
+      const prevStock = Number(item.stock) || 0;
+      const nextStock = Math.max(0, prevStock + Number(delta || 0));
+      if (nextStock === prevStock) return;
+      const prevSnapshot = spareParts.map(function (s) { return Object.assign({}, s); });
+      const prevLogSnapshot = sparePartsLog.slice();
+      item.stock = nextStock;
+      item.updatedAt = new Date().toISOString();
+      const unit = item.unit || "st";
+      const diff = nextStock - prevStock;
+      appendSparePartsLog({
+        artNo: item.artNo || "",
+        name: item.name || "",
+        dept: item.dept || "",
+        delta: diff,
+        stockAfter: nextStock,
+        unit: unit,
+        line: lineName || "",
+        note: reasonText || (diff < 0 ? "Uttag från lager" : "Påfyllning lager")
+      });
+      saveSparePartsLocal();
+      renderSpareParts();
+      renderSparePartsLog();
+      showUndoToast(
+        `${item.name}: ${prevStock} → ${nextStock} ${unit}`,
+        function () {
+          spareParts = prevSnapshot;
+          sparePartsLog = prevLogSnapshot;
+          saveSparePartsLocal();
+          renderSpareParts();
+          renderSparePartsLog();
         }
-      }
-      if (firebaseUrl) scheduleCloudPush(["spareParts"]);
+      );
     }
 
     function openSpareForm(itemId) {
@@ -6072,6 +6113,7 @@
         calendarEvents: calendarEvents,
         annualWheel: annualWheelItems,
         spareParts: spareParts,
+        sparePartsLog: sparePartsLog,
         technicians: technicians,
         resolvedLog: resolvedLog
       };
@@ -6200,6 +6242,10 @@
             resolvedLog = parsed.resolvedLog.slice(0, 5);
             sectionsUpdated.push("resolvedLog");
           }
+        }
+        if (Array.isArray(parsed.sparePartsLog)) {
+          sparePartsLog = parsed.sparePartsLog.slice(0, 300);
+          localStorage.setItem(STORAGE_KEY_SPARES_LOG, JSON.stringify(sparePartsLog));
         }
 
         lastRedIds = new Set(machines.filter(function (x) { return x.status === "RED"; }).map(function (x) { return x.id; }));
