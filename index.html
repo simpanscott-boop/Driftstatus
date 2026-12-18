@@ -397,7 +397,7 @@
       <div>
         <div class="flex items-center justify-between gap-2">
           <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-400">Andon • Driftstatus</span>
-          <span id="auth-version-badge" class="text-[11px] font-mono font-bold px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">v1.151</span>
+          <span id="auth-version-badge" class="text-[11px] font-mono font-bold px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">v1.152</span>
         </div>
         <h2 class="text-xl font-bold text-white mt-0.5">Logga in</h2>
         <p class="text-xs text-slate-400 mt-1">Logga in med ditt Firebase-användarkonto för att läsa och uppdatera driftstatus.</p>
@@ -450,7 +450,7 @@
         <div class="flex items-center gap-2">
           <span class="w-3 h-3 rounded-full bg-emerald-500 inline-block"></span>
           <h1 class="text-base sm:text-xl font-bold tracking-tight text-white">DRIFTSTATUS</h1>
-          <span id="app-version-badge" class="text-[10px] sm:text-xs font-mono font-bold px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700" title="Appversion">v1.151</span>
+          <span id="app-version-badge" class="text-[10px] sm:text-xs font-mono font-bold px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700" title="Appversion">v1.152</span>
         </div>
         <div class="flex items-center gap-1.5 text-xs sm:text-sm font-semibold">
           <span id="count-green" class="bg-emerald-950 text-emerald-400 border border-emerald-800/70 px-2 py-0.5 rounded-md">0 Drift</span>
@@ -709,7 +709,7 @@
       <div id="departments-container" class="space-y-6"></div>
     </div>
 
-    <!-- EGEN FLIK: RESERVDELSBAS (DATORLÄGE / ADMIN) - v1.151 -->
+    <!-- EGEN FLIK: RESERVDELSBAS (DATORLÄGE / ADMIN) - v1.152 -->
     <section id="spare-parts-view" class="hidden space-y-4">
       <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 shadow-lg space-y-4">
         <!-- HEADER & EXCEL ACTIONS -->
@@ -719,7 +719,7 @@
               <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
               <h2 class="text-base sm:text-lg font-bold text-white">Reservdelslager</h2>
               <span id="sp-total-count" class="text-xs px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">0 artiklar</span>
-              <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-amber-950/70 text-amber-300 border border-amber-700/60">v1.151</span>
+              <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-amber-950/70 text-amber-300 border border-amber-700/60">v1.152</span>
             </div>
             <p class="text-xs text-slate-400 mt-0.5">Artikelregister, flerlinjetaggar, hyllplats, min-saldo &amp; varningar, Excel/CSV-import och transaktionslogg.</p>
           </div>
@@ -1671,6 +1671,26 @@
       return el;
     }
 
+    function safeStorageSet(key, value) {
+      try {
+        localStorage.setItem(key, value);
+        return true;
+      } catch (e) {
+        const banner = document.getElementById("sync-warning-banner");
+        if (banner) {
+          banner.textContent = "Lokalt lagringsutrymme är fullt – ändringar sparas bara i minnet tills du rensar gamla loggar eller synkar mot molnet.";
+          banner.classList.remove("hidden");
+        }
+        return false;
+      }
+    }
+
+    function safeStorageRemove(key) {
+      try {
+        localStorage.removeItem(key);
+      } catch (e) {}
+    }
+
     function normalizeMachineRecord(raw, fallbackIdx) {
       const base = raw && typeof raw === "object" ? raw : {};
       return {
@@ -1772,7 +1792,7 @@
     const STORAGE_KEY_ADMIN_PIN = "andon_admin_pin_v1";
     const STORAGE_KEY_MECH_PIN = "andon_mech_pin_v1";
     const STORAGE_KEY_MECH_UNLOCKED = "andon_mech_unlocked_v1";
-    const APP_VERSION = "v1.151";
+    const APP_VERSION = "v1.152";
     const DEFAULT_ADMIN_PIN = "1979";
     const DEFAULT_MECH_PIN = "1234";
     const PIN_HASH_SALT = "andon_pipelife_v2_salt_";
@@ -2202,9 +2222,9 @@
 
     function saveSparePartsLocal() {
       lastLocalSaveAt = Date.now();
-      localStorage.setItem(STORAGE_KEY_SPARES, JSON.stringify(spareParts));
+      safeStorageSet(STORAGE_KEY_SPARES, JSON.stringify(spareParts));
       sparePartsLog = Array.isArray(sparePartsLog) ? sparePartsLog.slice(0, 300) : [];
-      localStorage.setItem(STORAGE_KEY_SPARES_LOG, JSON.stringify(sparePartsLog));
+      safeStorageSet(STORAGE_KEY_SPARES_LOG, JSON.stringify(sparePartsLog));
       if (firebaseUrl) scheduleCloudPush(["spareParts", "sparePartsLog"]);
     }
 
@@ -2377,7 +2397,7 @@
 
     function saveSparePartsLogLocal() {
       lastLocalSaveAt = Date.now();
-      localStorage.setItem(STORAGE_KEY_SPARES_LOG, JSON.stringify(sparePartsLog.slice(0, 300)));
+      safeStorageSet(STORAGE_KEY_SPARES_LOG, JSON.stringify(sparePartsLog.slice(0, 300)));
       if (firebaseUrl) scheduleCloudPush(["sparePartsLog"]);
     }
 
@@ -2539,6 +2559,19 @@
           const buf = await file.arrayBuffer();
           const wb = window.XLSX.read(buf, { type: "array" });
           rawRows = window.XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: "" });
+        } else {
+          const text = await file.text();
+          const lines = text.split(/\r?\n/).filter(Boolean);
+          if (lines.length > 1) {
+            const sep = lines[0].indexOf(";") !== -1 ? ";" : ",";
+            const headers = lines[0].split(sep).map(function (h) { return h.trim(); });
+            for (let i = 1; i < lines.length; i += 1) {
+              const cols = lines[i].split(sep);
+              const obj = {};
+              headers.forEach(function (h, idx) { obj[h] = (cols[idx] || "").trim(); });
+              rawRows.push(obj);
+            }
+          }
         }
         const imported = [];
         rawRows.forEach(function (r, idx) {
@@ -3251,19 +3284,19 @@
         ? sections
         : ["machines", "topBanner", "calendarEvents", "annualWheel", "resolvedLog"];
       if (targets.indexOf("machines") !== -1) {
-        localStorage.setItem(STORAGE_KEY_MACHINES, JSON.stringify(machines));
+        safeStorageSet(STORAGE_KEY_MACHINES, JSON.stringify(machines));
       }
       if (targets.indexOf("topBanner") !== -1) {
-        localStorage.setItem(STORAGE_KEY_TOP_BANNER, JSON.stringify(topBanner));
+        safeStorageSet(STORAGE_KEY_TOP_BANNER, JSON.stringify(topBanner));
       }
       if (targets.indexOf("calendarEvents") !== -1) {
-        localStorage.setItem(STORAGE_KEY_CAL_EVENTS, JSON.stringify(calendarEvents));
+        safeStorageSet(STORAGE_KEY_CAL_EVENTS, JSON.stringify(calendarEvents));
       }
       if (targets.indexOf("annualWheel") !== -1) {
-        localStorage.setItem(STORAGE_KEY_ANNUAL_WHEEL, JSON.stringify(annualWheelItems));
+        safeStorageSet(STORAGE_KEY_ANNUAL_WHEEL, JSON.stringify(annualWheelItems));
       }
       if (targets.indexOf("resolvedLog") !== -1) {
-        localStorage.setItem(STORAGE_KEY_RESOLVED, JSON.stringify(resolvedLog));
+        safeStorageSet(STORAGE_KEY_RESOLVED, JSON.stringify(resolvedLog));
       }
       if (firebaseUrl) scheduleCloudPush(targets);
     }
@@ -3467,14 +3500,23 @@
           }
           if (data.machines && (Array.isArray(data.machines) || typeof data.machines === "object")) {
             const normalizedMachines = machinesMapOrArrayToList(data.machines);
-            const beforeLen = normalizedMachines.length;
-            const mergedMachines = ensurePermanentLines(normalizedMachines);
+            const localById = {};
+            machines.forEach(function (lm) { localById[lm.id] = lm; });
+            const mergedById = normalizedMachines.map(function (rm) {
+              const lm = localById[rm.id];
+              if (lm && (Number(lm.updatedAt) || 0) > (Number(rm.updatedAt) || 0)) {
+                return lm;
+              }
+              return rm;
+            });
+            const beforeLen = mergedById.length;
+            const mergedMachines = ensurePermanentLines(mergedById);
             const incomingReds = mergedMachines.filter(function (m) { return m.status === "RED"; }).map(function (m) { return m.id; });
             const hasNewStop = incomingReds.some(function (id) { return !lastRedIds.has(id); });
             lastRedIds = new Set(incomingReds);
             if (JSON.stringify(mergedMachines) !== JSON.stringify(machines)) {
               machines = mergedMachines;
-              localStorage.setItem(STORAGE_KEY_MACHINES, JSON.stringify(machines));
+              safeStorageSet(STORAGE_KEY_MACHINES, JSON.stringify(machines));
               changed = true;
             }
             if (mergedMachines.length !== beforeLen || Array.isArray(data.machines)) {
@@ -5589,6 +5631,13 @@
 
     function undoLastAction() {
       if (!undoSnapshot) return;
+      if (typeof undoSnapshot === "function") {
+        const fn = undoSnapshot;
+        undoSnapshot = null;
+        document.getElementById("undo-toast").classList.add("hidden");
+        fn();
+        return;
+      }
       const secs = ["machines"];
       if (Array.isArray(undoSnapshot)) {
         machines = undoSnapshot;
@@ -5596,9 +5645,7 @@
         machines = undoSnapshot.machines;
         if (Array.isArray(undoSnapshot.spareParts)) {
           spareParts = undoSnapshot.spareParts;
-          localStorage.setItem(STORAGE_KEY_SPARES, JSON.stringify(spareParts));
-
-      sparePartsLog = loadSparePartsLogFromStorage();
+          safeStorageSet(STORAGE_KEY_SPARES, JSON.stringify(spareParts));
           secs.push("spareParts");
         }
       }
@@ -6057,20 +6104,25 @@
         if (m) {
           m.dept = dept;
           m.name = name;
+          m.updatedAt = Date.now();
+          dirtyMachineIds.add(m.id);
         }
       } else {
-        machines.push(normalizeMachineRecord({
+        const newMachine = normalizeMachineRecord({
           id: `custom-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
           name: name,
           dept: dept,
-          status: "GREEN"
-        }, machines.length));
+          status: "GREEN",
+          updatedAt: Date.now()
+        }, machines.length);
+        machines.push(newMachine);
+        dirtyMachineIds.add(newMachine.id);
       }
 
       machines.sort(function (a, b) {
         return a.name.localeCompare(b.name, "sv", { numeric: true });
       });
-      saveLocal();
+      saveLocal(["machines"]);
       closeMachineModal();
       render();
     }
@@ -6081,7 +6133,8 @@
       if (!m) return;
       const previousMachines = JSON.parse(JSON.stringify(machines));
       machines = machines.filter(function (x) { return x.id !== id; });
-      saveLocal();
+      dirtyMachineIds.add(id);
+      saveLocal(["machines"]);
       render();
       showUndoToast(`Raderade ${m.dept} ${m.name}`, previousMachines);
     }
@@ -6597,6 +6650,31 @@
       });
       document.addEventListener("visibilitychange", handleVisibilityChange);
       window.addEventListener("focus", function () { if (firebaseUrl && !document.hidden) pullFromCloud(); });
+      document.addEventListener("keydown", function (e) {
+        if (e.key !== "Escape") return;
+        const closeMap = [
+          ["app-dialog-modal", function () { closeAppDialog(false); }],
+          ["change-pin-modal", closeChangePinModal],
+          ["pin-modal", closePinModal],
+          ["sync-modal", closeSyncModal],
+          ["import-modal", closeImportModal],
+          ["tech-modal", closeTechModal],
+          ["machine-modal", closeMachineModal],
+          ["morning-ao-modal", closeMorningAoModal],
+          ["status-modal", closeStatusModal],
+          ["top-info-modal", closeTopInfoModal],
+          ["annual-wheel-modal", closeAnnualWheelModal],
+          ["month-planner-modal", closeMonthPlanner],
+          ["mobile-prio-view-modal", closeMobilePrioViewModal]
+        ];
+        for (let i = 0; i < closeMap.length; i += 1) {
+          const el = document.getElementById(closeMap[i][0]);
+          if (el && !el.classList.contains("hidden")) {
+            closeMap[i][1]();
+            break;
+          }
+        }
+      });
     }
 
     function init() {
